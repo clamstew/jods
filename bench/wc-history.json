@@ -893,25 +893,20 @@
             "app": 60
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 17.1,
+            "update_1k_ms": 11.8,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
-            }
-          ],
-          "notes": ""
+          "not_measured": [],
+          "notes": "Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports jods + jods/element + jods/html, jods 6.2.1, shared store: yes. Keyed table using store(), JodsElement, and jods/html tagged templates."
         },
         {
           "name": "Lit",
@@ -927,25 +922,20 @@
             "app": 82
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 18.7,
+            "update_1k_ms": 10.6,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
-            }
-          ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more."
+          "not_measured": [],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. The app binds checkboxes with live(), the smaller of Lit's two fixes for a stale tick. Keyed rows with repeat() cost more. Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports lit + lit/directives/repeat.js, Lit 3.3.3, shared store: no. Light DOM LitElement with lit repeat() directive."
         },
         {
           "name": "FAST Element",
@@ -961,25 +951,20 @@
             "app": 73
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 41.4,
+            "update_1k_ms": 29.9,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
-            }
-          ],
-          "notes": "The two elements share an instance of a plain class with observable properties."
+          "not_measured": [],
+          "notes": "The two elements share an instance of a plain class with observable properties. Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports @microsoft/fast-element, FAST Element 3.1.4, shared store: no. Light DOM FASTElement (shadowOptions: null) with repeat(). Schedules DOM commits on requestAnimationFrame (includes rAF wait)."
         },
         {
           "name": "Hybrids",
@@ -995,25 +980,20 @@
             "app": 63
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 20.6,
+            "update_1k_ms": 12.4,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
-            }
-          ],
-          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element."
+          "not_measured": [],
+          "notes": "Only the app imports the Hybrids store. The counter keeps its count on the element. Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports hybrids, Hybrids 9.2.3, shared store: no. Light DOM Hybrids define() with html().key(id)."
         },
         {
           "name": "Atomico",
@@ -1029,25 +1009,20 @@
             "app": 74
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 21.9,
+            "update_1k_ms": 13.9,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
-            }
-          ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget."
+          "not_measured": [],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports atomico, Atomico 2.2.0, shared store: no. Light DOM Atomico c() + h() with keyed tr elements."
         },
         {
           "name": "Stencil",
@@ -1063,25 +1038,20 @@
             "app": 98
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 37.9,
+            "update_1k_ms": 30.7,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
-            }
-          ],
-          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget."
+          "not_measured": [],
+          "notes": "Compiled by Stencil (dist-custom-elements, auto-define-custom-elements, externalRuntime: false), then bundled with esbuild. No shared store in this package: the two elements share a module object and an EventTarget. Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports @stencil/core (dist-custom-elements), Stencil 4.45.8, shared store: no. Light DOM Stencil dist-custom-elements build (externalRuntime: false). Schedules DOM commits on requestAnimationFrame (includes rAF wait)."
         },
         {
           "name": "Lume Element",
@@ -1097,25 +1067,20 @@
             "app": 60
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 17.9,
+            "update_1k_ms": 10.6,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
-          "not_measured": [
-            {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
-            }
-          ],
-          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals."
+          "not_measured": [],
+          "notes": "Bundled with solid-js 1.9.21. The two elements share Solid signals. Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports @lume/element + solid-js/html, Lume Element 0.17.1, shared store: no. Light DOM Lume Element (hasShadow = false) with solid-js/html and <Index>."
         },
         {
           "name": "Web Component Base",
@@ -1131,25 +1096,1353 @@
             "app": 80
           },
           "runtime": {
-            "create_1k_ms": null,
-            "update_1k_ms": null,
-            "runs": null,
+            "create_1k_ms": 18.9,
+            "update_1k_ms": 16.8,
+            "runs": 11,
             "stat": "median",
             "env": {
-              "browser": null,
-              "os": null,
-              "cpu": null,
-              "cpu_throttle": null,
-              "headless": null
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [],
+          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list. Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports web-component-base, Web Component Base 6.2.1, shared store: no. Light DOM WebComponent with built-in html template tag."
+        },
+        {
+          "name": "jods",
+          "version": "6.2.1",
+          "entry": "jods + jods/element + jods/h + jods/list",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 18.1,
+            "update_1k_ms": 12.7,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
             }
           },
           "not_measured": [
             {
-              "field": "runtime",
-              "reason": "runtime benchmark not recorded for this release"
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
             }
           ],
-          "notes": "No shared store in this package: the two elements share a module object and an EventTarget. Rows have no keys, so the app resets a ticked checkbox before it updates the list."
+          "notes": "Runtime table fixture: jods 6.2.1 at 8c4d83ea9, imports jods + jods/element + jods/h + jods/list, jods 6.2.1, shared store: yes. Keyed table using store(), JodsElement, jods/h, and jods/list reconcileList()."
+        }
+      ]
+    },
+    {
+      "jods_version": "6.2.5",
+      "jods_commit": "15181a8d7",
+      "measured_at": "2027-01-01T18:40:00Z",
+      "tools": {
+        "node": "24.24.0",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.21.5",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "chrome 157.0.8103.78 (playwright-core 1.66.1)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.2.5",
+          "entry": "jods + jods/element + jods/h + jods/list",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.9,
+            "update_1k_ms": 12.1,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Keyed table using store(), JodsElement, jods/h, and jods/list reconcileList()."
+        },
+        {
+          "name": "jods",
+          "version": "6.2.5",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 16.3,
+            "update_1k_ms": 11.3,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Keyed table using store(), JodsElement, and jods/html tagged templates."
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "entry": "lit + lit/directives/repeat.js",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.4,
+            "update_1k_ms": 9.6,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM LitElement with lit repeat() directive."
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 38.9,
+            "update_1k_ms": 28.8,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM FASTElement (shadowOptions: null) with repeat(). Schedules DOM commits on requestAnimationFrame (includes rAF wait)."
+        },
+        {
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 18.9,
+            "update_1k_ms": 11.2,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Hybrids define() with html().key(id)."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 20.5,
+            "update_1k_ms": 11.7,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Atomico c() + h() with keyed tr elements."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core (dist-custom-elements)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 35.4,
+            "update_1k_ms": 28.8,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Stencil dist-custom-elements build (externalRuntime: false). Schedules DOM commits on requestAnimationFrame (includes rAF wait)."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 15.9,
+            "update_1k_ms": 9.9,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Lume Element (hasShadow = false) with solid-js/html and <Index>."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.9,
+            "update_1k_ms": 13.8,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM WebComponent with built-in html template tag."
+        }
+      ]
+    },
+    {
+      "jods_version": "6.2.6",
+      "jods_commit": "3f179a167",
+      "measured_at": "2027-01-01T19:04:02Z",
+      "tools": {
+        "node": "24.24.0",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.21.5",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "chrome 157.0.8103.78 (playwright-core 1.66.1)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.2.6",
+          "entry": "jods + jods/element + jods/h + jods/list",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17,
+            "update_1k_ms": 11,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Keyed table using store(), JodsElement, jods/h, and jods/list reconcileList()."
+        },
+        {
+          "name": "jods",
+          "version": "6.2.6",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 16.5,
+            "update_1k_ms": 11.5,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Keyed table using store(), JodsElement, and jods/html tagged templates."
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "entry": "lit + lit/directives/repeat.js",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.8,
+            "update_1k_ms": 10.1,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM LitElement with lit repeat() directive."
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 40.6,
+            "update_1k_ms": 28.7,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM FASTElement (shadowOptions: null) with repeat(). Schedules DOM commits on requestAnimationFrame (includes rAF wait)."
+        },
+        {
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 19,
+            "update_1k_ms": 11.9,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Hybrids define() with html().key(id)."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 20.8,
+            "update_1k_ms": 12.4,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Atomico c() + h() with keyed tr elements."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core (dist-custom-elements)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 35.8,
+            "update_1k_ms": 29,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Stencil dist-custom-elements build (externalRuntime: false). Schedules DOM commits on requestAnimationFrame (includes rAF wait)."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.1,
+            "update_1k_ms": 12.1,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Lume Element (hasShadow = false) with solid-js/html and <Index>."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.5,
+            "update_1k_ms": 14.5,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM WebComponent with built-in html template tag."
+        }
+      ]
+    },
+    {
+      "jods_version": "6.2.7",
+      "jods_commit": "a4ab04010",
+      "measured_at": "2027-01-01T22:25:01Z",
+      "tools": {
+        "node": "24.24.0",
+        "pnpm": "10.11.0",
+        "bundler": "esbuild 0.28.2",
+        "minifier": "esbuild",
+        "gzip": "zlib level 9",
+        "browser": "chrome 157.0.8103.78 (playwright-core 1.66.1)"
+      },
+      "libraries": [
+        {
+          "name": "jods",
+          "version": "6.2.7",
+          "entry": "jods + jods/element + jods/h + jods/list",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 16.5,
+            "update_1k_ms": 12.6,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Keyed table using store(), JodsElement, jods/h, and jods/list reconcileList()."
+        },
+        {
+          "name": "jods",
+          "version": "6.2.7",
+          "entry": "jods + jods/element + jods/html",
+          "includes_store": true,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 16.4,
+            "update_1k_ms": 11.7,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Keyed table using store(), JodsElement, and jods/html tagged templates."
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "entry": "lit + lit/directives/repeat.js",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.4,
+            "update_1k_ms": 9.8,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM LitElement with lit repeat() directive."
+        },
+        {
+          "name": "FAST Element",
+          "version": "3.1.4",
+          "entry": "@microsoft/fast-element",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 19,
+            "update_1k_ms": 8.3,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM FASTElement (shadowOptions: null) with repeat(). Schedules DOM commits on requestAnimationFrame (idle vsync wait excluded)."
+        },
+        {
+          "name": "Hybrids",
+          "version": "9.2.3",
+          "entry": "hybrids",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 19,
+            "update_1k_ms": 9,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Hybrids define() with html().key(id)."
+        },
+        {
+          "name": "Atomico",
+          "version": "2.2.0",
+          "entry": "atomico",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 20.3,
+            "update_1k_ms": 13.9,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Atomico c() + h() with keyed tr elements."
+        },
+        {
+          "name": "Stencil",
+          "version": "4.45.8",
+          "entry": "@stencil/core (dist-custom-elements)",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 17.1,
+            "update_1k_ms": 9.4,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Stencil dist-custom-elements build (externalRuntime: false). Schedules DOM commits on requestAnimationFrame (idle vsync wait excluded)."
+        },
+        {
+          "name": "Lume Element",
+          "version": "0.17.1",
+          "entry": "@lume/element + solid-js/html",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 19.1,
+            "update_1k_ms": 12.9,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM Lume Element (hasShadow = false) with solid-js/html and <Index>."
+        },
+        {
+          "name": "Web Component Base",
+          "version": "6.2.1",
+          "entry": "web-component-base",
+          "includes_store": false,
+          "size_gzip_b": {
+            "counter": null,
+            "app": null
+          },
+          "loc": {
+            "counter": null,
+            "app": null
+          },
+          "runtime": {
+            "create_1k_ms": 22,
+            "update_1k_ms": 14.3,
+            "runs": 11,
+            "stat": "median",
+            "env": {
+              "browser": "chrome 157.0.8103.78",
+              "os": "linux x64",
+              "cpu": "Intel(R) Xeon(R) Processor (8 vCPU)",
+              "cpu_throttle": 1,
+              "headless": true
+            }
+          },
+          "not_measured": [
+            {
+              "field": "size_gzip_b.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "size_gzip_b.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.counter",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            },
+            {
+              "field": "loc.app",
+              "reason": "owned by size/LOC pass (scripts/sizes/measure-wc.mjs)"
+            }
+          ],
+          "notes": "Light DOM WebComponent with built-in html template tag."
         }
       ]
     }

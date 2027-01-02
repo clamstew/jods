@@ -26,6 +26,7 @@ import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { checkFixture } from "./wc-check.mjs";
+import { findLibraryRow, runtimeNotes, RUNTIME_NOTE, describeRuntime } from "../../bench/wc/history.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const benchDir = join(root, "bench/wc");
@@ -221,7 +222,7 @@ async function measureLibrary(tools, lib, dir) {
   return { size, loc, missing };
 }
 
-function toRow(lib, version, { size, loc, missing }, before) {
+function toRow(lib, version, { size, loc, missing }, before, beforeRelease) {
   const measured = before && before.version === version && before.runtime?.runs != null;
   return {
     name: lib.name,
@@ -245,7 +246,9 @@ function toRow(lib, version, { size, loc, missing }, before) {
         ? before.not_measured.filter((item) => item.field.startsWith("runtime"))
         : [{ field: "runtime", reason: "runtime benchmark not recorded for this release" }]),
     ],
-    notes: lib.notes,
+    notes: measured
+      ? [lib.notes, runtimeNotes(before.notes) || RUNTIME_NOTE + describeRuntime(before, beforeRelease)].filter(Boolean).join(" ")
+      : lib.notes,
   };
 }
 
@@ -301,7 +304,7 @@ export async function measureHistory(requested) {
 
     for (const version of versions) {
       const before = known.get(version);
-      const previous = (lib) => before?.libraries.find((row) => row.name === lib.name && row.entry === lib.entry);
+      const previous = (lib) => findLibraryRow(before?.libraries ?? [], lib);
       const dir = project(join(work, `jods-${version}`), "wc-jods");
       let result;
       try {
@@ -319,10 +322,14 @@ export async function measureHistory(requested) {
         };
       }
       const libraries = [
-        toRow(jods, version, result, previous(jods)),
-        ...results.map(([lib, r]) => toRow(lib, installedVersion(benchDir, lib.pkg), r, previous(lib))),
+        toRow(jods, version, result, previous(jods), before),
+        ...results.map(([lib, r]) => toRow(lib, installedVersion(benchDir, lib.pkg), r, previous(lib), before)),
       ];
-      const extra = (before?.libraries ?? []).filter((row) => !libraries.some((l) => l.name === row.name && l.entry === row.entry));
+      const used = new Set(libraries.map((lib) => {
+        const prev = previous(lib);
+        return prev && (prev.version === lib.version || prev.runtime?.runs == null) ? prev : null;
+      }).filter(Boolean));
+      const extra = (before?.libraries ?? []).filter((row) => !used.has(row));
       known.set(version, {
         jods_version: version,
         jods_commit: commitOf(version),
