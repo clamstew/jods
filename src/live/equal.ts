@@ -1,3 +1,4 @@
+import { flush } from "../core/store/engine";
 import { all, forget, gone, inside, isEnd, later, same, shared, type Op, type Recorder, type Side } from "./changes";
 import type { Link } from "./index";
 import { read, text, type Message } from "./message";
@@ -60,7 +61,11 @@ export const equal = (link: Link, r: Recorder): (() => void) => {
   forget(r);
   whole(1);
   r.sides.add(side);
+  // A write is saved in the microtask after it. pagehide can come first, and the page may not run that microtask
+  const hide = () => flush();
+  globalThis.addEventListener?.("pagehide", hide);
   return () => {
+    globalThis.removeEventListener?.("pagehide", hide);
     r.e();
     r.sides.delete(side);
     link.removeEventListener?.("message", hear);

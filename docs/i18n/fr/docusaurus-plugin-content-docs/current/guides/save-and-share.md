@@ -31,7 +31,7 @@ settings.theme = "dark"; // toujours sombre après un rechargement
 - Les fonctions ne sont pas enregistrées. Un `computed()` que votre code met dans le store est de nouveau là après un rechargement, mais pas celui d'une ligne que quelqu'un a ajoutée. Pour une valeur de chaque ligne, écrivez une fonction, `const total = line => line.price * line.count`, et affichez `total(line)`.
 - Une date revient en texte.
 - Il utilise `localStorage`, qui contient environ 5 Mo. Seulement jusqu'à la fermeture de l'onglet : `persist(draft, "draft", sessionStorage)`.
-- `persist()` rend une fonction qui l'arrête. Ce que vous avez changé juste avant est encore enregistré.
+- `persist()` rend une fonction qui l'arrête. Ce que vous avez changé juste avant est encore enregistré. Un changement fait juste avant que la page soit masquée est enregistré aussi.
 
 **Ce qui ne doit pas être enregistré** va dans un store à part :
 

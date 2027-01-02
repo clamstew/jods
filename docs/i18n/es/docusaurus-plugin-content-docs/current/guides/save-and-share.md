@@ -31,7 +31,7 @@ settings.theme = "dark"; // sigue oscuro después de recargar
 - Las funciones no se guardan. Un `computed()` que tu código pone en el store vuelve a estar ahí después de recargar, pero no uno en una fila que alguien añadió. Para un valor de cada fila escribe una función, `const total = line => line.price * line.count`, y muestra `total(line)`.
 - Una fecha vuelve como texto.
 - Usa `localStorage`, donde caben unos 5 MB. Solo hasta que se cierre la pestaña: `persist(draft, "draft", sessionStorage)`.
-- `persist()` devuelve una función que lo termina. Lo que cambiaste justo antes también se guarda.
+- `persist()` devuelve una función que lo termina. Lo que cambiaste justo antes también se guarda. Un cambio hecho justo antes de que la página se oculte también se guarda.
 
 **Lo que no debe guardarse** va en un store propio:
 

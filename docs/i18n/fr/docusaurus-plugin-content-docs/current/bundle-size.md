@@ -49,8 +49,8 @@ Les fonctions partagent du code : ensemble, elles peuvent coûter un peu moins q
 | `store` + `jods/element` + `jods/h` | 4,00 ko |
 | `store` + `jods/element` + `jods/html` | 7,35 ko |
 | `store` + `jods/react` | 3,88 ko |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 17,20 ko |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 13,80 ko |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 17,21 ko |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 13,81 ko |
 
 ## Est-ce petit ? {#compared}
 
@@ -83,7 +83,7 @@ La CI échoue quand une entrée dépasse sa limite dans [`.size-limit.json`](htt
 | `jods/history` | 3,18 ko | 3,19 ko |
 | `jods/batch` | 893 o | 900 o |
 | `jods/live` | 10,50 ko | 10,50 ko |
-| `jods/live/server` | 9,19 ko | 9,20 ko |
+| `jods/live/server` | 9,20 ko | 9,21 ko |
 | `jods/stream` | 2,59 ko | 2590 o |
 | `jods/i18n` | 975 o | 985 o |
 | `jods/diff` | 1,61 ko | 1,65 ko |

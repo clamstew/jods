@@ -55,7 +55,7 @@
     "ignore": [
       "node:fs"
     ],
-    "limit": "9.20 kB"
+    "limit": "9.21 kB"
   },
   {
     "name": "{ store } + history + live",

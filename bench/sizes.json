@@ -25,16 +25,16 @@
     "store + jods/element": 3734,
     "store + jods/element + jods/h": 4001,
     "store + jods/element + jods/html": 7345,
-    "store + jods/element + jods/html + jods/live + jods/history": 17196,
+    "store + jods/element + jods/html + jods/live + jods/history": 17212,
     "store + jods/react": 3884,
-    "store + jods/react + jods/live + jods/history": 13804
+    "store + jods/react + jods/live + jods/history": 13809
   },
   "entries": {
     "store": 2526,
     "jods": 3964,
     "jods/history": 3177,
-    "jods/live": 10498,
-    "jods/live/server": 9191,
+    "jods/live": 10496,
+    "jods/live/server": 9200,
     "jods/stream": 2588,
     "jods/web": 7338,
     "jods/element": 2309,

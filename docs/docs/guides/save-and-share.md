@@ -31,7 +31,7 @@ settings.theme = "dark"; // still dark after a reload
 - Functions are not saved. A `computed()` that your code puts into the store is there again after a reload, but not one in a row that somebody has added. For a value of each row write a function, `const total = line => line.price * line.count`, and show `total(line)`.
 - A date comes back as text.
 - It uses `localStorage`, which holds about 5 MB. Only until the tab is closed: `persist(draft, "draft", sessionStorage)`.
-- `persist()` gives back a function that ends it. What you changed right before that is still saved.
+- `persist()` gives back a function that ends it. What you changed right before that is still saved. A change made just before the page is hidden is saved too.
 
 **What should not be saved** goes into a store of its own:
 

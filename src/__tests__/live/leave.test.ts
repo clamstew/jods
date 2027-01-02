@@ -42,15 +42,15 @@ describe("jods/live leaving (#755)", () => {
     end();
   });
 
-  it("keeps a write made just before stop or pagehide", () => {
+  it("keeps a write made just before pagehide, without stop or flush", () => {
     const d = device(), a = open(d, { n: 1 });
     a.s.n = 4;
     pagehide();
-    a.stop();
     const again: any = store({ n: 1 });
     const end = persist(again, key, a.storage);
     expect(json(again)).toEqual({ n: 4 });
     end();
+    a.stop();
   });
 
   it("does not lose a save or report an error twice when pagehide runs twice", () => {
@@ -83,9 +83,12 @@ describe("jods/live leaving (#755)", () => {
     flush();
     const was = Date.now, later = Date.now() + 1;
     Date.now = () => later;
-    b.s.name = "Anna";
-    flush();
-    Date.now = was;
+    try {
+      b.s.name = "Anna";
+      flush();
+    } finally {
+      Date.now = was;
+    }
     b.hear();
     a.hear();
     expect([a.s.name, b.s.name]).toEqual(["Anna", "Anna"]);
@@ -96,37 +99,151 @@ describe("jods/live leaving (#755)", () => {
   });
 
   it("keeps a write made while the first load or a bfcache restore is reading", () => {
-    const d = device(), seed = open(d, { n: 1 });
-    seed.s.n = 2;
-    flush();
-    seed.stop();
+    const wasNow = Date.now, wasRandom = Math.random, pinned = 1_700_000_000_000;
+    let spin = 0;
+    Date.now = () => pinned;
+    Math.random = () => ((spin = (spin + 1) % 997) + 1) / 1000;
+    try {
+        const d = device(), seed = open(d, { n: 1 });
+        seed.s.n = 2;
+        flush();
+        seed.stop();
 
-    const t = d.tab(), s: any = store({ n: 1 }), h = history(s);
-    const get = t.storage.getItem.bind(t.storage);
-    let wrote = 0;
-    t.storage.getItem = (name: string) => {
-      const value = get(name);
-      if (!wrote && name.startsWith("jods:")) {
-        wrote = 1;
-        s.n = 8;
-      }
-      return value;
-    };
-    const stop = persist(s, key, t.storage);
-    flush();
-    expect(s.n).toBe(8);
-    expect(h.canUndo).toBe(true);
-    h.undo();
-    expect(s.n).toBe(2);
-    h.redo();
-    expect(s.n).toBe(8);
-    stop();
-    const again: any = store({ n: 1 });
-    const end = persist(again, key, t.storage);
-    expect(json(again)).toEqual({ n: 8 });
-    end();
+        const t = d.tab(), s: any = store({ n: 1 }), h = history(s);
+        const get = t.storage.getItem.bind(t.storage);
+        let wrote = 0;
+        t.storage.getItem = (name: string) => {
+          const value = get(name);
+          if (!wrote && name.startsWith("jods:")) {
+            wrote = 1;
+            s.n = 8;
+          }
+          return value;
+        };
+        const stop = persist(s, key, t.storage);
+        flush();
+        expect(s.n).toBe(8);
+        expect(h.canUndo).toBe(true);
+        h.undo();
+        expect(s.n).toBe(2);
+        h.redo();
+        expect(s.n).toBe(8);
+        stop();
+        const again: any = store({ n: 1 });
+        const end = persist(again, key, t.storage);
+        expect(json(again)).toEqual({ n: 8 });
+        end();
 
-    const cached = open(d, { n: 1 });
+        const cached = open(d, { n: 1 });
+        cached.s.n = 3;
+        flush();
+        const other = open(d, { n: 1 });
+        other.s.n = 6;
+        flush();
+        cached.news.length = 0;
+        const read = cached.storage.getItem.bind(cached.storage);
+        let typed = 0;
+        cached.storage.getItem = (name: string) => {
+          const value = read(name);
+          if (!typed && name.startsWith("jods:")) {
+            typed = 1;
+            cached.s.n = 9;
+          }
+          return value;
+        };
+        cached.back();
+        expect(cached.s.n).toBe(9);
+        cached.stop();
+        const last: any = store({ n: 1 });
+        const done = persist(last, key, cached.storage);
+        expect(json(last)).toEqual({ n: 9 });
+        done();
+    } finally {
+      Date.now = wasNow;
+      Math.random = wasRandom;
+    }
+  });
+
+  it("does not let undo of one store restore another store's loaded value", () => {
+    const wasNow = Date.now, wasRandom = Math.random, pinned = 1_700_000_000_000;
+    let spin = 0;
+    Date.now = () => pinned;
+    Math.random = () => ((spin = (spin + 1) % 997) + 1) / 1000;
+    try {
+      const d = device();
+      const seedB = open(d, { n: 1 }, "B");
+      seedB.s.n = 2;
+      flush();
+      seedB.stop();
+      const seedA = open(d, { n: 1 }, "A");
+      seedA.s.n = 50;
+      flush();
+      seedA.stop();
+
+      const t = d.tab(), a: any = store({ n: 1 }), b: any = store({ n: 1 }), hB = history(b);
+      const get = t.storage.getItem.bind(t.storage);
+      let nested = 0, stopB: (() => void) | undefined;
+      t.storage.getItem = (name: string) => {
+        const value = get(name);
+        if (!nested && name.endsWith("/A")) {
+          nested = 1;
+          stopB = persist(b, "B", t.storage);
+          b.n = 8;
+        }
+        return value;
+      };
+      const stopA = persist(a, "A", t.storage);
+      flush();
+      expect(b.n).toBe(8);
+      hB.undo();
+      expect(b.n).toBe(2);
+      expect(a.n).toBe(50);
+      stopA();
+      stopB?.();
+    } finally {
+      Date.now = wasNow;
+      Math.random = wasRandom;
+    }
+  });
+
+  it("undoes a write during load to the loaded value of that path, not a path with a comma", () => {
+    const wasNow = Date.now, wasRandom = Math.random, pinned = 1_700_000_000_000;
+    let spin = 0;
+    Date.now = () => pinned;
+    Math.random = () => ((spin = (spin + 1) % 997) + 1) / 1000;
+    try {
+      const d = device(), seed = open(d, { "a,b": 1, a: { b: 1 } });
+      seed.s["a,b"] = 2;
+      seed.s.a.b = 3;
+      flush();
+      seed.stop();
+
+      const t = d.tab(), s: any = store({ "a,b": 1, a: { b: 1 } }), h = history(s);
+      const get = t.storage.getItem.bind(t.storage);
+      let wrote = 0;
+      t.storage.getItem = (name: string) => {
+        const value = get(name);
+        if (!wrote && name.startsWith("jods:")) {
+          wrote = 1;
+          s["a,b"] = 8;
+          s.a.b = 9;
+        }
+        return value;
+      };
+      const stop = persist(s, key, t.storage);
+      flush();
+      expect(json(s)).toEqual({ "a,b": 8, a: { b: 9 } });
+      h.undo();
+      expect(json(s)).toEqual({ "a,b": 2, a: { b: 3 } });
+      stop();
+    } finally {
+      Date.now = wasNow;
+      Math.random = wasRandom;
+    }
+  });
+
+  it("saves once and tells onUpdate once for each write during a bfcache restore", () => {
+    const d = device(), cached = open(d, { n: 1 });
     cached.s.n = 3;
     flush();
     const other = open(d, { n: 1 });
@@ -134,21 +251,30 @@ describe("jods/live leaving (#755)", () => {
     flush();
     cached.news.length = 0;
     const read = cached.storage.getItem.bind(cached.storage);
-    let typed = 0;
+    const set = cached.storage.setItem.bind(cached.storage);
+    let typed = 0, saves = 0;
+    const seen: number[] = [];
+    onUpdate(cached.s, () => seen.push(cached.s.n));
+    cached.storage.setItem = (name: string, value: string) => {
+      if (typed) saves++;
+      return set(name, value);
+    };
     cached.storage.getItem = (name: string) => {
       const value = read(name);
       if (!typed && name.startsWith("jods:")) {
         typed = 1;
+        cached.s.n = 8;
+        flush();
         cached.s.n = 9;
+        flush();
       }
       return value;
     };
     cached.back();
     expect(cached.s.n).toBe(9);
+    expect(saves).toBe(2);
+    expect(seen).toEqual([3, 8, 9]);
     cached.stop();
-    const last: any = store({ n: 1 });
-    const done = persist(last, key, cached.storage);
-    expect(json(last)).toEqual({ n: 9 });
-    done();
+    other.stop();
   });
 });

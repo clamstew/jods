@@ -49,8 +49,8 @@ Features share code, so together they can cost a little less than the sum.
 | `store` + `jods/element` + `jods/h` | 4.00 kB |
 | `store` + `jods/element` + `jods/html` | 7.35 kB |
 | `store` + `jods/react` | 3.88 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 17.20 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 13.80 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 17.21 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 13.81 kB |
 
 ## Is that small? {#compared}
 
@@ -83,7 +83,7 @@ CI fails when an entry goes over its limit in [`.size-limit.json`](https://githu
 | `jods/history` | 3.18 kB | 3.19 kB |
 | `jods/batch` | 893 B | 900 B |
 | `jods/live` | 10.50 kB | 10.50 kB |
-| `jods/live/server` | 9.19 kB | 9.20 kB |
+| `jods/live/server` | 9.20 kB | 9.21 kB |
 | `jods/stream` | 2.59 kB | 2590 B |
 | `jods/i18n` | 975 B | 985 B |
 | `jods/diff` | 1.61 kB | 1.65 kB |
