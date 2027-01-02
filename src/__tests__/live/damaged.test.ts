@@ -306,6 +306,45 @@ describe("damaged saved JSON (#748)", () => {
     expect(liveLines(d).length).toBeLessThan(20);
   });
 
+  it("drops a later damaged line on the next save when its backup write works", () => {
+    const d = device();
+    d.data.set("jods:abc/" + key, "{bad");
+    const t = d.tab(), s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage);
+    d.data.set("jods:zzz/" + key, "{also");
+    const ev = new StorageEvent("storage", { key: "jods:zzz/" + key, newValue: "{also" });
+    Object.defineProperty(ev, "storageArea", { value: t.storage });
+    window.dispatchEvent(ev);
+    expect(d.data.get(key + ".backup")).toBe("{bad");
+    s.n = 2;
+    flush();
+    expect(d.data.get("jods:zzz/" + key)).toBeUndefined();
+    stop();
+    const errors: unknown[] = [];
+    const again: any = store({ n: 1 });
+    const stopAgain = persist(again, key, t.storage, (e) => errors.push(e));
+    expect(json(again)).toEqual({ n: 2 });
+    expect(errors).toEqual([]);
+    stopAgain();
+  });
+
+  it("does not rewrite everything on each edit when kept lines already pass 99 keys", () => {
+    const d = device();
+    for (let i = 0; i < 100; i++) d.data.set("jods:" + i.toString(36).padStart(3, "0") + "/" + key, "{bad");
+    const t = d.tab();
+    failBackup(t.storage);
+    const s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage);
+    s.n = 2;
+    flush();
+    s.n = 3;
+    flush();
+    const written = liveLines(d).map(([, value]) => value);
+    expect(written.some((value) => !value.includes('"all":1') && value !== "{bad")).toBe(true);
+    expect(liveLines(d).length).toBe(102);
+    stop();
+  });
+
   it("still loads a later line when onError throws", () => {
     const d = device(), a = open(d, { n: 1 }, key);
     a.s.n = 4;

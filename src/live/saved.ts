@@ -15,14 +15,13 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
   let hear: any, time = 0, failed = 0; // failed: what was written last is not there. The next one has to have all
   let emptied = false; // by another tab, for example to sign out. Then nobody gets it back from here, until something is changed here
   let hold = 0; // damaged and not written over yet: wait until something is changed here
-  const kept = new Set<string>(); // damaged keys whose text is not in the backup
+  const kept = new Set<string>(); // damaged keys whose backup write failed
   const all = () => hear({ data: '{"hi":1}' });
   const hurt = (raw: string, e: unknown, line: string): void => {
     const err = e instanceof Error ? e : Error(typeof e === "string" ? e : "damaged saved line");
     try {
       if (disk().getItem(key + ".backup") == null) disk().setItem(key + ".backup", raw);
-      if (disk().getItem(key + ".backup") === raw) kept.delete(line);
-      else kept.add(line);
+      kept.delete(line);
     } catch (fail) {
       kept.add(line);
       const why = fail instanceof Error ? fail : Error("backup");
@@ -104,8 +103,8 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
           // Somebody emptied the storage: what we know is only here
           if (failed || emptied || disk().getItem([...lines][0]) === null) return all();
           write();
-          const many = lines.add(name).size > 99;
-          if (resume || many) all(); // after damage, the next whole can replace the backed-up line
+          lines.add(name);
+          if (resume || lines.size - kept.size > 99) all(); // after damage, the next whole can replace the backed-up line
           return;
         }
         // It has all that was in the others
