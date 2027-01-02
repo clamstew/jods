@@ -91,7 +91,7 @@ flush();
 
 `store()` copia las propiedades de la raíz enseguida. Inspecciona el estado anidado en el primer uso: una lectura, una escritura, listar las claves, `in`, `onUpdate()`, `json()`, o una lectura o una escritura dentro de `batch()`. Los errores al leer las propiedades de la raíz siguen lanzando un error en `store()`.
 
-Si la inspección lanza un error, cada interacción posterior lanza ese error hasta que el estado se puede inspeccionar. El store nunca funciona a medio inicializar. Las compilaciones de desarrollo y las de producción muestran el error en la primera interacción.
+Si la inspección lanza un error, cada interacción posterior lanza ese error hasta que el estado se puede inspeccionar. Las partes inspeccionadas antes del error conservan sus copias y sus enlaces. Las compilaciones de desarrollo y las de producción muestran el error en la primera interacción.
 
 Los getters de los índices de un array, y de los objetos congelados o sellados, se ejecutan en el primer uso. Los getters de los demás objetos no.
 
