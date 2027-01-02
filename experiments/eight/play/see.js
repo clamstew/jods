@@ -26,7 +26,7 @@ const canvases = (c) => { let h = 0; try { const { data } = c.getContext("2d").g
 export function see(win) {
   labels = new WeakMap();
   const doc = win.document, lines = [], looks = [], active = (() => { let a = doc.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; })();
-  let line = "", look = "";
+  let line = "", look = "", controls = 0;
   const cut = () => { const t = clean(line); if (t) lines.push(t), looks.push(look); line = look = ""; };
   const walk = (n) => {
     if (lines.length > 600) return;
@@ -42,6 +42,7 @@ export function see(win) {
       if (r === "checkbox" || r === "radio") s += n.checked ? " on" : " off";
       for (const a of ["aria-pressed", "aria-expanded", "aria-selected", "aria-checked", "aria-current", "aria-invalid"]) if (n.hasAttribute(a)) s += ` ${a.slice(5)}=${n.getAttribute(a)}`;
       if (off(n)) s += " disabled"; else if (n === active) s += " FOCUS"; // a button that goes off loses the focus some time later
+      if (controls++ < 60) { const q = n.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, top = q.width && x > 0 && y > 0 && x < win.innerWidth && y < win.innerHeight && n.getRootNode().elementFromPoint(x, y); if (q.width < 4 || q.height < 4) s += " TOO SMALL to hit"; else if (top && !n.contains(top) && !top.contains(n) && !top.closest?.("label")) s += " BEHIND something else"; }
       const c = win.getComputedStyle(n); lines.push(s); looks.push(`${c.color} ${c.fontWeight} ${c.backgroundColor} ${c.textDecorationLine}`); return;
     }
     if (t === "img") { cut(); lines.push(`picture "${n.alt}"`); looks.push(""); return; }
@@ -52,11 +53,13 @@ export function see(win) {
   };
   walk(doc.body); cut();
   // A very large page: the first 600 lines, and of the rest only whether it is the same
-  if (lines.length > 600) { let h = 0; const t = doc.body.textContent; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; lines.push("… more, " + h), looks.push(""); }
+  if (lines.length > 600) { let h = 0; const t = doc.body.textContent; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; lines.push("… more, " + (h >>> 0)), looks.push(""); }
   lines.unshift(`${doc.title} ${win.location.search}${window.anyIds ? win.location.hash.replace(/\b[a-z0-9]{8,}\b/g, "#") : win.location.hash}`); looks.unshift("");
   return { lines, looks };
 }
 
+/** React keeps the handlers of an element in a property of its own. */
+const fromReact = (n) => { for (const k in n) if (k.startsWith("__reactProps$")) return new Set(Object.keys(n[k]).filter((x) => /^on[A-Z]/.test(x)).map((x) => x.slice(2).toLowerCase())); };
 /** What can be done here now: [what, name, number, element] */
 export function acts(win, tab) {
   labels = new WeakMap();
@@ -64,7 +67,8 @@ export function acts(win, tab) {
   const walk = (n) => {
     if (all.length > 300 || n.nodeType !== 1 || /^(script|style|template)$/.test(n.localName)) return;
     if (n.localName !== "slot" && !shown(n)) return;
-    const r = role(n), on = tab.seen.get(n), is = (what) => { const k = `${what} ${name(n).slice(0, 60)}`, i = count.get(k) ?? 0; count.set(k, i + 1); all.push({ what, name: name(n).slice(0, 60), nth: i, el: n }); };
+    // The element of a whole React app listens to everything: that is no button
+    const r = role(n), on = tab.seen.get(n)?.size > 20 ? undefined : tab.seen.get(n) ?? fromReact(n), is = (what) => { const k = `${what} ${name(n).slice(0, 60)}`, i = count.get(k) ?? 0; count.set(k, i + 1); all.push({ what, name: name(n).slice(0, 60), nth: i, el: n }); };
     if (!off(n) && (!modal || modal.contains(n))) {
       if (r === "field" && !n.readOnly) is("type"); else if (r === "choice") is("choose"); else if (r === "slider") is("type"); else if (r || on?.has("click") || on?.has("dblclick")) is(on?.has("dblclick") && !on.has("click") && !r ? "dblclick" : "click");
       if (on?.has("pointerdown") || on?.has("mousedown") || n.draggable === true && n.localName !== "a" && n.localName !== "img") is("drag");

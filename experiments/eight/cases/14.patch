@@ -1,0 +1,67 @@
+diff --git a/state.ts b/state.ts
+index 5f8bab2..c829722 100644
+--- a/state.ts
++++ b/state.ts
+@@ -26,12 +26,17 @@ export const search = store({
+ });
+ 
+ const PAGE = 20;
+-const getPage = (q: string, page: number, signal: AbortSignal) =>
+-  request<Product[]>(`/api/products?q=${encodeURIComponent(q)}&page=${page}`, { signal });
+-
+-function show(products: Product[], found: Product[]) {
+-  search.results = products;
+-  search.canGetMore = found.length === PAGE;
++/** Gets a page and shows it below the earlier ones. Does nothing when there is a newer search. */
++async function showPage(q: string, page: number, signal: AbortSignal) {
++  const url = `/api/products?q=${encodeURIComponent(q)}&page=${page}`;
++  const found = await request<Product[]>(url, { signal });
++  if (signal.aborted) return;
++  const earlier = page === 1 ? [] : (search.results ?? []);
++  Object.assign(search, {
++    pages: page,
++    results: [...earlier, ...found],
++    canGetMore: found.length === PAGE,
++  });
+   for (const { id, stock } of found) shop.stock[id] = stock;
+ }
+ 
+@@ -40,15 +45,11 @@ export async function getMore() {
+   if (search.loadingMore) return;
+   Object.assign(search, { loadingMore: true, moreFailed: false });
+   try {
+-    const found = await getPage(search.text.trim(), search.pages + 1, signal);
+-    if (signal.aborted) return;
+-    search.pages++;
+-    show([...(search.results ?? []), ...found], found);
++    await showPage(search.text.trim(), search.pages + 1, signal);
+   } catch {
+-    if (signal.aborted) return;
+-    search.moreFailed = true;
++    if (!signal.aborted) search.moreFailed = true;
+   }
+-  search.loadingMore = false;
++  if (!signal.aborted) search.loadingMore = false;
+ }
+ 
+ let controller = new AbortController();
+@@ -73,16 +74,11 @@ export function find(text = search.text) {
+ async function load(q: string, signal: AbortSignal) {
+   if (signal.aborted) return;
+   try {
+-    const found = await getPage(q, 1, signal);
+-    if (signal.aborted) return;
+-    search.pages = 1;
+-    show(found, found);
++    await showPage(q, 1, signal);
+   } catch {
+-    if (signal.aborted) return;
+-    search.results = null;
+-    search.failed = true;
++    if (!signal.aborted) Object.assign(search, { results: null, failed: true });
+   }
+-  search.running = false;
++  if (!signal.aborted) search.running = false;
+ }
+ 
+ setInterval(async () => {

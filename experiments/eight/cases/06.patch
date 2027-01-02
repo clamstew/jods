@@ -1,0 +1,116 @@
+diff --git a/claim.ts b/claim.ts
+index dfbbc4e..df6542a 100644
+--- a/claim.ts
++++ b/claim.ts
+@@ -27,37 +27,50 @@ export const addExpense = () => claim.expenses.push(newExpense());
+ export const removeExpense = (id: number) =>
+   (claim.expenses = claim.expenses.filter((expense) => expense.id !== id));
+ 
+-const amount = (text: string) => (/^\s*\d+(\.\d\d?)?\s*$/.test(text) ? Math.round(Number(text) * 100) : 0);
+-const miles = (text: string) => (/^\s*\d+\s*$/.test(text) ? Number(text) : 0);
++const amount = (text: string) => (/^\d+(\.\d\d?)?$/.test(text.trim()) ? Math.round(Number(text) * 100) : 0);
++const miles = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : 0);
++export const isCar = (expense: Expense) => expense.kind === "Car";
+ 
+ /** What an expense adds to the total, in cents. */
+ export function cents(expense: Expense) {
+-  if (expense.kind === "Car") return miles(expense.miles) * 60;
++  if (isCar(expense)) return miles(expense.miles) * 60;
+   const value = amount(expense.amount);
+   return expense.kind === "Meals" && value > 4000 ? 0 : value;
+ }
+ export const total = () => claim.expenses.reduce((sum, expense) => sum + cents(expense), 0);
+ export const needsReason = () => total() > 50000;
+ 
++type Wrong = Partial<Record<Place, string>>;
++
++function checkExpense(expense: Expense) {
++  const wrong: Wrong = {};
++  const { id } = expense;
++  if (!expense.for.trim()) wrong[`for ${id}`] = "Please say what it was for";
++  if (isCar(expense)) {
++    if (!cents(expense)) wrong[`miles ${id}`] = "Please enter the miles";
++  } else if (!amount(expense.amount)) wrong[`amount ${id}`] = "Please enter an amount";
++  else if (!cents(expense)) wrong[`amount ${id}`] = "Meals are at most $40.00";
++  return wrong;
++}
++
+ /** What is wrong with each field now, from the top of the form to its end. */
+ function check() {
+-  const wrong: Partial<Record<Place, string>> = {};
++  const wrong: Wrong = {};
+   if (!claim.name.trim()) wrong.name = "Please enter your name";
+-  if (!/^\s*\d{8,12}\s*$/.test(claim.account)) wrong.account = "Please enter 8 to 12 digits";
+-  for (const expense of claim.expenses) {
+-    const { id, kind } = expense;
+-    if (!expense.for.trim()) wrong[`for ${id}`] = "Please say what it was for";
+-    if (kind === "Car") {
+-      if (!cents(expense)) wrong[`miles ${id}`] = "Please enter the miles";
+-    } else if (!amount(expense.amount)) wrong[`amount ${id}`] = "Please enter an amount";
+-    else if (!cents(expense)) wrong[`amount ${id}`] = "Meals are at most $40.00";
+-  }
++  if (!/^\d{8,12}$/.test(claim.account.trim())) wrong.account = "Please enter 8 to 12 digits";
++  for (const expense of claim.expenses) Object.assign(wrong, checkExpense(expense));
+   if (needsReason() && !claim.reason.trim()) wrong.reason = "Please give a reason";
+   return wrong;
+ }
+ 
+ export const message = (place: Place) => (page.left[place] && check()[place]) || page.refused[place];
+ 
++/** An expense as the server wants it. */
++function forServer(expense: Expense) {
++  const what = { kind: expense.kind, for: expense.for.trim() };
++  return isCar(expense) ? { ...what, miles: miles(expense.miles) } : { ...what, amount: cents(expense) };
++}
++
+ /** Sends the claim, or returns the first field that is wrong. */
+ export async function send(): Promise<Place | undefined> {
+   if (page.sending) return;
+@@ -75,11 +88,7 @@ export async function send(): Promise<Place | undefined> {
+       name: claim.name.trim(),
+       account: claim.account.trim(),
+       reason: needsReason() ? claim.reason.trim() : undefined,
+-      expenses: claim.expenses.map((expense) => {
+-        const { kind } = expense;
+-        const what = { kind, for: expense.for.trim() };
+-        return kind === "Car" ? { ...what, miles: miles(expense.miles) } : { ...what, amount: cents(expense) };
+-      }),
++      expenses: claim.expenses.map(forServer),
+     }),
+   }).catch(() => null);
+   const body = await response?.json().catch(() => null);
+diff --git a/main.ts b/main.ts
+index e1a15b7..a8b829c 100644
+--- a/main.ts
++++ b/main.ts
+@@ -1,7 +1,7 @@
+ import { JodsElement } from "jods/element";
+ import { html } from "jods/html";
+ import {
+-  addExpense, cents, claim, message, needsReason, page, removeExpense, send, total,
++  addExpense, cents, claim, isCar, message, needsReason, page, removeExpense, send, total,
+   type Expense, type Place,
+ } from "./claim";
+ 
+@@ -31,7 +31,7 @@ class ClaimForm extends JodsElement {
+ 
+   expense(expense: Expense) {
+     const { id } = expense;
+-    const isCar = expense.kind === "Car";
++    const car = isCar(expense);
+     return html`
+       <li key=${id}>
+         <label>
+@@ -43,10 +43,10 @@ class ClaimForm extends JodsElement {
+           </select>
+         </label>
+         ${this.field("What for", expense, "for", `for ${id}`)}
+-        ${isCar
++        ${car
+           ? this.field("Miles", expense, "miles", `miles ${id}`)
+           : this.field("Amount", expense, "amount", `amount ${id}`)}
+-        ${isCar && html`<span>${money(cents(expense))}</span>`}
++        ${car && html`<span>${money(cents(expense))}</span>`}
+         <button type="button" ?disabled=${claim.expenses.length === 1} @click=${() => removeExpense(id)}>
+           Remove
+         </button>

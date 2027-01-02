@@ -1,0 +1,43 @@
+1200 steps in 46 sessions, 34 s. 2 differences:
+
+1. type "1000" into "Minutes", type "Ada Lovelace" into "Name", double-click "Start", type "number" into "Name", type "10" into "Minutes", click "Start", click "Pause all", click "Resume" (number 2), click "Pause all", click "Resume all"
+   Before:
+     button "Resume"
+   Now:
+     button "Pause"
+
+2. type " Milk " into "Name", type "2" into "Minutes", double-click "Start", type "plus" into "Name", type "3" into "Minutes", click "Start", click "Pause all", click "Resume" (number 2), click "Pause all", click "Resume" (number 2), click "Pause"
+   Before:
+     button "Pause all" disabled
+   Now:
+     button "Resume all"
+
+What happens when the changed lines run:
+ state.ts:41  timer.left = timeLeft(timer);
+ state.ts:42  timer.endsAt = null;
+   click "Sort", click "Pause":  Next: start in 199:59 | button "Pause all" | button "Pause"  →  Nothing is running | button "Pause all" disabled | button "Resume"
+   type "ada@example.com" into "Name", click "Pause all":  Next: ada@example.com in 2:00 | button "Pause all" | button "Pause"  →  Nothing is running | button "Resume all" | button "Resume"
+   click "Start", click "Pause":  Next: 3 in 2:30 | button "Pause all" | button "Pause"  →  Nothing is running | button "Pause all" disabled | button "Resume"
+   double-click "Start", click "Pause all":  ERROR [jods] "kitchen-timers" is not saved on this device. full | Next: Milk in 2:00 | button "Pause all" | button "Pause"  →  Nothing is running | button "Resume all" | button "Resume"
+ state.ts:46  timer.endsAt = clock.now + timer.left;
+ state.ts:47  timer.held = false;
+   click "Pause all", click "Resume":  Nothing is running | button "Resume all" | button "Resume"  →  Next: ada@example.com in 2:00 | button "Pause all" | button "Pause"
+   type "12" into "Minutes", click "Resume":  Nothing is running | button "Pause all" disabled | button "Resume"  →  Next: start in 199:59 | button "Pause all" | button "Pause"
+   click "Pause", click "Resume":  Nothing is running | button "Pause all" disabled | 2:00 | button "Resume"  →  Next: ada@example.com in 1:59 | button "Pause all" | 1:59 | button "Pause"
+   click "Pause", click "Resume":  Nothing is running | button "Pause all" disabled | button "Resume"  →  Next: 1ada@example.com in 1:59 | button "Pause all" | button "Pause"
+ state.ts:52  if (timer.endsAt === null) resume(timer);
+ state.ts:53  else pause(timer);
+   click "Sort", click "Pause":  Next: start in 199:59 | button "Pause all" | button "Pause"  →  Nothing is running | button "Pause all" disabled | button "Resume"
+   click "Start", click "Pause":  Next: 3 in 2:30 | button "Pause all" | button "Pause"  →  Nothing is running | button "Pause all" disabled | button "Resume"
+   click "Pause all", click "Resume":  Nothing is running | button "Resume all" | button "Resume"  →  Next: ada@example.com in 2:00 | button "Pause all" | button "Pause"
+   type "12" into "Minutes", click "Resume":  Nothing is running | button "Pause all" disabled | button "Resume"  →  Next: start in 199:59 | button "Pause all" | button "Pause"
+ state.ts:65  const running = kitchen.timers.filter(isRunning);
+ state.ts:66  clock.now = Date.now();
+ state.ts:67  for (const timer of running) {
+   … and 3 more lines
+   type "ada@example.com" into "Name", click "Pause all":  Next: ada@example.com in 2:00 | button "Pause all" | button "Pause"  →  Nothing is running | button "Resume all" | button "Resume"
+   double-click "Start", click "Pause all":  ERROR [jods] "kitchen-timers" is not saved on this device. full | Next: Milk in 2:00 | button "Pause all" | button "Pause"  →  Nothing is running | button "Resume all" | button "Resume"
+   click "+1 minute", click "Pause all":  Next: Resume in 11:00 | button "Pause all" | button "Pause"  →  Nothing is running | button "Resume all" | button "Resume"
+   click "Resume", click "Pause all":  Next: sort in 2:30 | button "Pause all" | 2:30 | button "Pause"  →  Nothing is running | button "Resume all" | 2:29 | button "Resume"
+
+All changed lines have run.

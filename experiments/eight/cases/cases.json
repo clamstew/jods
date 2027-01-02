@@ -1,0 +1,170 @@
+[
+ {
+  "case": "01",
+  "app": "pocket",
+  "kind": "refactoring",
+  "title": "Less repeated code in the pocket money page",
+  "text": "- `readOldPage()` now holds the conversion of the old page's data, so that the part that runs at the start is easy to read.\n- `toCents()` and `sum()` replace the same small calculations in several places.\n- `field()` in `main.ts` draws the three text fields, which were all written out before.\n- `id()` is now `newId()`, because many things here have an `id`.\n\nNothing changes for users.",
+  "mistake": null
+ },
+ {
+  "case": "02",
+  "app": "orders-followup",
+  "kind": "feature",
+  "title": "Add no more than there is in stock",
+  "text": "People could press \"Add\" again and again and only saw in the order that we do not have that many. Now:\n\n- \"Add\" is disabled when the basket already has everything that is in stock. This also means that a product with nothing in stock cannot be added.\n- Each product in the results says how many of it are in the basket, for example \"2 in the basket\". Without any, it says nothing.\n\nThe quantity field in the order works as before: a larger number can still be typed there, and the warning appears.",
+  "mistake": {
+   "what": "\"Add\" follows the stock at the time of the search, not the live number that is shown next to it: a product can still be added although it says \"0 in stock\", or stays disabled although new stock has arrived.",
+   "how": "Search for a product with 3 in stock. Wait until the stock changes on the server (it is asked every 5 seconds), e.g. to 0: the page shows \"0 in stock\", but \"Add\" still works up to 3. Or put 3 in the basket, let the stock rise to 10: \"10 in stock\", but \"Add\" stays disabled until the next search.",
+   "where": "state.ts:129 (uses product.stock instead of shop.stock[id])",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "case": "03",
+  "app": "timers",
+  "kind": "refactoring",
+  "title": "Clearer names in the state of the timers",
+  "text": "`left` was hard to tell from `timeLeft()` and from the variable `left` in `main.ts`, and `at` and `until` did not say much.\n\n- `timer.left` is now `timer.remaining`.\n- `trash.at` is now `trash.index`, and `trash.until` is now `trash.expiresAt`.\n\nOnly names, and a comment for `trash`. Nothing changes for users.",
+  "mistake": {
+   "what": "Timers that were paused and saved before the update have lost their time: they show \"NaN:NaN\" and \"Done\" and cannot be resumed.",
+   "how": "With the old version start a timer, pause it. Open the new version with the same saved data (localStorage \"kitchen-timers\" has `left`, the new code reads `remaining`).",
+   "where": "state.ts:21 (and the type in state.ts:5; no conversion after persist in state.ts:8)",
+   "difficulty": "easy"
+  }
+ },
+ {
+  "case": "04",
+  "app": "packing",
+  "kind": "feature",
+  "title": "Say how far the packing is",
+  "text": "\"0 left\" looked the same for an empty list and for a list where everything is done. The line above the list now says:\n\n- \"The list is empty\" when there is nothing on it\n- \"Everything is packed\" when nothing is left\n- \"3 of 10 left\" otherwise (it was \"3 left\")\n\nThe list and the buttons are the same as before.",
+  "mistake": null
+ },
+ {
+  "case": "05",
+  "app": "sketch",
+  "kind": "feature",
+  "title": "Draw ellipses",
+  "text": "There is a new tool \"Ellipse\" next to \"Rectangle\". It works in the same way: press, drag to the opposite corner, release. The ellipse fills the box between the two points. A circle is an ellipse with a square box.\n\nColor, width, Undo, Play and Download work for it like for the other tools. The names of the tools are now in one list, `tools`.",
+  "mistake": {
+   "what": "An ellipse that is drawn to the left or upwards does not appear, and shapes drawn after it are missing too, because canvas ellipse() throws for a negative radius (rect() allows negative sizes).",
+   "how": "Choose \"Ellipse\", press in the middle of the paper and drag to the upper left (or only left, or only up). Nothing is drawn. Release, then draw a line: it does not appear either until the ellipse is undone.",
+   "where": "main.ts:31 (rx and ry from line 30 need Math.abs)",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "case": "06",
+  "app": "expenses",
+  "kind": "refactoring",
+  "title": "Split the check of a claim into smaller parts",
+  "text": "`check()` and `send()` had become long, and \"is this a car?\" was written in four places.\n\n- `checkExpense()` checks one expense, `check()` the whole claim.\n- `forServer()` makes what we send for one expense.\n- `isCar()` is used everywhere, also in `main.ts`.\n- The patterns for numbers are shorter, because the text is trimmed first.\n\nNothing changes for users: the same messages in the same order, and the same data for the server.",
+  "mistake": null
+ },
+ {
+  "case": "07",
+  "app": "orders",
+  "kind": "feature",
+  "title": "Show the cheapest products first",
+  "text": "Customers asked for a way to compare prices. Below the search field there is now a checkbox \"Cheapest first\".\n\n- When it is on, the results are sorted by price. Products with the same price keep the order of the search.\n- When it is off (as at the start), the order is the one from the server, as before.\n- It stays on for the next searches, but not after a reload.",
+  "mistake": null
+ },
+ {
+  "case": "08",
+  "app": "timers-followup",
+  "kind": "refactoring",
+  "title": "Simpler \"Pause all\" and \"Resume all\"",
+  "text": "`pauseOrResumeAll()` did two things in one loop, with a flag that decided which one.\n\n- `pause()` and `resume()` are now functions of their own, and `pauseOrResume()` uses them too.\n- `isRunning()` replaces the condition that was written twice.\n- `pauseOrResumeAll()` first finds the running timers. It pauses them, or resumes the held ones when none is running.\n\nNothing changes for users.",
+  "mistake": {
+   "what": "\"Resume all\" also starts timers that the last \"Pause all\" did not pause, because their `held` from an earlier \"Pause all\" is no longer reset.",
+   "how": "Start timers A and B. Press \"Pause all\". Resume only A with its own button. Press \"Pause all\" again, then \"Resume all\". Before, only A ran again; now B runs too.",
+   "where": "state.ts:69 (only running timers get `held`; the others are never set to false)",
+   "difficulty": "hard"
+  }
+ },
+ {
+  "case": "09",
+  "app": "sketch",
+  "kind": "refactoring",
+  "title": "Better types for the choices of the sketch",
+  "text": "The chosen tool, color and width were plain strings, so a typo would not have been found, and the tool needed a cast.\n\n- `Tool` comes from the list `tools`, and the new type `Choice` from `colors` and `widths`.\n- `choices()` only takes names that fit.\n- `isPlaying()` replaces `player.shown >= 0` in three places.\n\nNothing changes for users.",
+  "mistake": null
+ },
+ {
+  "case": "10",
+  "app": "expenses",
+  "kind": "feature",
+  "title": "Keep the claim when the page is reloaded",
+  "text": "People lost long claims when they closed the tab or reloaded. The form is now saved in the browser while it is filled in, and it is there again when the page is opened.\n\n- After a claim is sent, the expenses and the reason are emptied as before. Name and account number stay for the next claim, now also after a reload.\n- Because a reload no longer empties the form, there is a new button \"Start again\" next to \"Send\". It asks \"Empty the whole form?\" first. It is disabled while a claim is being sent.",
+  "mistake": {
+   "what": "After a reload, a new expense can get the same id as a saved one, because the counter starts again: both share their messages, and \"Remove\" on one removes both.",
+   "how": "Press \"Add an expense\" so that there are two. Reload. Press \"Add an expense\" again (it gets id 2, like the second one). Press \"Remove\" on the new one: the second one disappears too.",
+   "where": "claim.ts:15 (lastId is 0 again after persist in claim.ts:21 has loaded saved ids)",
+   "difficulty": "hard"
+  }
+ },
+ {
+  "case": "11",
+  "app": "orders",
+  "kind": "refactoring",
+  "title": "Use `finally` for the busy flags",
+  "text": "`search.running` and `sending.busy` were reset in the last line of their functions. A `finally` makes sure that this is never forgotten when somebody adds another way out.\n\nI also took the options for sending JSON out of `sendOrder()`. They are in `post()` now, next to `request()`.\n\nNothing changes for users.",
+  "mistake": {
+   "what": "\"Searching…\" disappears while a search is still running, because the `finally` of the earlier, aborted search also resets the flag of the newer one.",
+   "how": "With a slow server, type \"te\", wait until the request is on its way (more than 0.2 seconds), then type \"a\" before the answer comes. \"Searching…\" vanishes at once and does not come back, although the results for \"tea\" are still loading.",
+   "where": "state.ts:53 (finally also runs after `if (signal.aborted) return`)",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "case": "12",
+  "app": "packing-followup",
+  "kind": "refactoring",
+  "title": "Simpler `move()` in the packing list",
+  "text": "To move a thing up or down, `move()` looked for two positions in the whole list, took the thing out and put it in again, and needed a `batch` so that this was one step for \"Undo\".\n\nNow the thing and its visible neighbor change places in one assignment, so the `batch` is gone. `isLeft()` replaces the condition that was written three times.\n\nNothing changes for users. Moving still works while \"Only what is left\" is on, and is still one step for \"Undo\".",
+  "mistake": {
+   "what": "When \"Only what is left\" is on and packed things lie in between, moving a thing also moves its neighbor past the hidden things, so the whole list has another order than before.",
+   "how": "List: Tent, Socks (packed), Shoes. Turn on \"Only what is left\", press \"Down\" at Tent, turn it off. Before: Socks, Shoes, Tent. Now: Shoes, Socks, Tent.",
+   "where": "state.ts:36",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "case": "13",
+  "app": "timers-followup",
+  "kind": "feature",
+  "title": "Take a minute off a timer",
+  "text": "We have \"+1 minute\", but when something cooks faster, people had to remove the timer and start a new one. Each timer now also has a button \"-1 minute\", to the left of \"+1 minute\".\n\nIt works for running and for paused timers. It is disabled when a minute or less is left.",
+  "mistake": null
+ },
+ {
+  "case": "14",
+  "app": "orders-followup",
+  "kind": "refactoring",
+  "title": "One function for loading a page of products",
+  "text": "The first page and \"More\" did nearly the same: ask for a page, stop when there is a newer search, show the products, remember the stock. `showPage()` does this for both now. `load()` and `getMore()` only keep what is different: their own flags for \"is running\" and \"has failed\".\n\nNothing changes for users.",
+  "mistake": null
+ },
+ {
+  "case": "15",
+  "app": "pocket",
+  "kind": "feature",
+  "title": "Rename a child",
+  "text": "A name with a typo could not be corrected without losing all entries. The page of a child now has a button \"Rename\" below the name. It opens a field with the name and the buttons \"Save\" and \"Cancel\".\n\nThe rules are the same as for a new child: an empty name or the name of another child is not taken, and the field stays open. Entries, balance and the address of the page stay the same.",
+  "mistake": {
+   "what": "The new name is not trimmed (a new child's name is): a name of only spaces is taken, and then the child has no visible link in the list; \"Mia \" is also possible next to \"Mia\".",
+   "how": "Open a child, press \"Rename\", replace the name by one space, press \"Save\". The heading is empty, and under \"All children\" there is nothing to click for this child.",
+   "where": "main.ts:56",
+   "difficulty": "easy"
+  }
+ },
+ {
+  "case": "16",
+  "app": "packing",
+  "kind": "feature",
+  "title": "Unpack everything for the next trip",
+  "text": "Many people use the same list for each trip and had to take away every mark by hand. There is now a button \"Unpack all\" after \"Redo\". It marks everything on the list as not packed.\n\nOne \"Undo\" brings all the marks back, so it does not ask first. It is disabled when nothing is packed.",
+  "mistake": null
+ }
+]

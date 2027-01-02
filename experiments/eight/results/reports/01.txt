@@ -1,0 +1,35 @@
+1576 steps in 59 sessions, 22 s. No difference seen.
+
+What happens when the changed lines run:
+ family.ts:18  const old: Record<string, [string, string][]> = JSON.parse(text);
+ family.ts:19  return Object.entries(old).map(([name, entries]) => ({
+ family.ts:28  family.children = readOldPage(localStorage.getItem("pocket-money") ?? "{}");
+   wait 0.2 s, damage the saved data, reload:  link "Ada Lovelace" | $0.00 | link "kind" | $0.00  →  ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged saved line | ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged sav
+   click "Spends", damage the saved data, reload:  Milk: new entry | radio "Gets" off | Gets | radio "Spends" on | 6 more  →  ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged saved line | ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged sav
+   type "10" into "New child", damage the saved data, reload:  link "<b>x</b>" | $0.00 | field "New child" = "10"  →  ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged saved line | ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged sav
+   type "a" into "Amount", damage the saved data, reload:  Milk: new entry | radio "Gets" on | Gets | radio "Spends" off | 7 more  →  ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged saved line | ERROR [jods] "pocket-money-by-id" has a damaged line on this device. damaged sav | 1 more
+ family.ts:40  family.children.push({ id: newId(), name, entries: [] });
+   type "3" into "New child", double-click "Add":  field "New child" = "3"  →  link "3" | $0.00 | field "New child" = ""
+   type "Amount" into "New child", click "Add":  field "New child" = "Amount"  →  link "Amount" | $0.00 | field "New child" = ""
+   type "a" into "New child", click "Add":  field "New child" = "a"  →  link "a" | $0.00 | field "New child" = ""
+   type "1" into "New child", press Enter in "New child":  field "New child" = "1 "  →  link "1" | $0.00 | field "New child" = ""
+ family.ts:45  else child.entries.unshift({ id: newId(), what, amount });
+   type "1" into "Amount", click "Save":  App #/child/bhyi3f4n/new | 3: new entry | radio "Gets" on | Gets | 7 more  →  App #/child/bhyi3f4n | 3 | Balance: $1.00 | link "New entry" | 3 more
+   type "10" into "Amount", click "Save":  App #/child/bhyi3f4n/new | 3: new entry | radio "Gets" off | Gets | 8 more  →  App #/child/bhyi3f4n | 3 | Balance: -$10.00 | link "New entry" | 3 more
+   type "99" into "Amount", click "Save":  App #/child/bhyi3f4n/new | 1: new entry | radio "Gets" on | Gets | 7 more  →  App #/child/bhyi3f4n | 1 | Balance: $99.00 | link "New entry" | 3 more
+   type "10" into "Amount", click "Save":  App #/child/bhyi3f4n/new | 19.99: new entry | radio "Gets" off | Gets | 7 more  →  App #/child/bhyi3f4n | 19.99 | Balance: -$10.00 | link "New entry" | 3 more
+ main.ts:87  const cents = toCents(state.amount);
+   type "10" into "What for", click "Save":  (nothing)  →  Please fill in both fields
+   type "1" into "Amount", click "Save":  App #/child/bhyi3f4n/new | 3: new entry | radio "Gets" on | Gets | 7 more  →  App #/child/bhyi3f4n | 3 | Balance: $1.00 | link "New entry" | 3 more
+   type "10" into "Amount", click "Save":  App #/child/bhyi3f4n/new | 3: new entry | radio "Gets" off | Gets | 8 more  →  App #/child/bhyi3f4n | 3 | Balance: -$10.00 | link "New entry" | 3 more
+   type "99" into "Amount", click "Save":  App #/child/bhyi3f4n/new | 1: new entry | radio "Gets" on | Gets | 7 more  →  App #/child/bhyi3f4n | 1 | Balance: $99.00 | link "New entry" | 3 more
+ main.ts:112  ${field("What for", state, "what")} ${field("Amount", state, "amount")}
+   click "3", click "New entry":  App #/child/bhyi3f4n | 3 | Balance: $0.00 | link "New entry"  →  App #/child/bhyi3f4n/new | 3: new entry | radio "Gets" on | Gets | 7 more
+   click "19.99", click "New entry":  App #/child/bhyi3f4n | 19.99 | Balance: $0.00 | link "New entry"  →  App #/child/bhyi3f4n/new | 19.99: new entry | radio "Gets" on | Gets | 7 more
+   type "10" into "What for", click "Save":  (nothing)  →  Please fill in both fields
+   click "New entry", click "Spends":  radio "Gets" on | radio "Spends" off  →  radio "Gets" off | radio "Spends" on
+
+These changed lines never ran, so nobody has tried them:
+   family.ts:20  id: newId(),
+   family.ts:21  name,
+   family.ts:22  entries: entries.map(([what, amount]) => ({ id: newId(), what, amount: toCents(amount) })).reverse(),

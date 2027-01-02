@@ -1,0 +1,17 @@
+1399 steps in 53 sessions, 22 s. No difference seen.
+
+What happens when the changed lines run:
+ state.ts:31  const url = `/api/products?q=${encodeURIComponent(q)}&page=${page}`;
+ state.ts:32  const found = await request<Product[]>(url, { signal });
+ state.ts:33  if (signal.aborted) return;
+   … and 8 more lines
+   the network gets slow, type "quantity" into "Search":  field "Search" = ""  →  field "Search" = "quantity" | Searching…
+   click "Apply", type "a" into "Search":  field "Search" = ""  →  field "Search" = "a" | Searching…
+   type "x" into "Email", type "x" into "Search":  field "Search" = ""  →  field "Search" = "x" | Nothing found
+   damage the saved data, reload, type "40" into "Search":  ERROR [jods] "tea-shop-order" has a damaged line on this device. damaged saved line | field "Search" = ""  →  field "Search" = "40" | Searching…
+ state.ts:48  await showPage(search.text.trim(), search.pages + 1, signal);
+ state.ts:50  if (!signal.aborted) search.moreFailed = true;
+ state.ts:52  if (!signal.aborted) search.loadingMore = false;
+   type "a" into "Search", click "More":  button "More"  →  Herbal tea 18 $5.70 6 in stock | button "Add" | Herbal tea 19 $5.80 7 in stock | button "Add" | 8 more
+
+All changed lines have run.

@@ -1,0 +1,21 @@
+1237 steps in 42 sessions, 26 s. 1 difference:
+
+1. the network gets slow, type "line-remove" into "Search", type " " into "Search"
+   Before:
+     Searching…
+   Now: nothing
+
+What happens when the changed lines run:
+ state.ts:16  request<T>(url, {
+ state.ts:17  method: "POST",
+ state.ts:18  headers: { "content-type": "application/json" },
+   … and 7 more lines
+   type "Lunch" into "Note", click "Send order":  Herbal tea 13 | field "Quantity" = "12" | button "Remove" | Only 5 in stock | 11 more  →  SENDS POST /api/orders {"email":"ada@example.com","lines":[{"id":"m12","quantity":12},{"id":"p2","quantity":199},{"id":"p1","quantity":2}],"note":"Lunch"} | field "Email" | 2 more
+ state.ts:53  } finally {
+ state.ts:54  search.running = false;
+   the network gets slow, type "button" into "Search":  field "Search" = ""  →  field "Search" = "button" | Searching…
+   the network gets slow, type "a" into "Search":  field "Search" = ""  →  field "Search" = "a" | Searching…
+   type "add-to-basket" into "Email", type "19.99" into "Search":  field "Search" = ""  →  field "Search" = "19.99" | Searching…
+   type "19.99" into "Search", type "40" into "Search":  field "Search" = "19.99" | Searching…  →  field "Search" = "40"
+
+All changed lines have run.

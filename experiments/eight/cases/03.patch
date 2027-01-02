@@ -1,0 +1,69 @@
+diff --git a/state.ts b/state.ts
+index 3403bf2..46d074b 100644
+--- a/state.ts
++++ b/state.ts
+@@ -1,23 +1,24 @@
+ import { computed, store } from "jods";
+ import { persist } from "jods/live";
+ 
+-/** A running timer has `endsAt`, a paused one has `endsAt: null` and the time in `left`. */
+-export type Timer = { id: string; name: string; endsAt: number | null; left: number };
++/** A running timer has `endsAt`, a paused one has `endsAt: null` and the time in `remaining`. */
++export type Timer = { id: string; name: string; endsAt: number | null; remaining: number };
+ 
+ export const kitchen = store({ timers: [] as Timer[] });
+ persist(kitchen, "kitchen-timers");
+ if (!Array.isArray(kitchen.timers)) kitchen.timers = [];
+ 
+ export const clock = store({ now: Date.now() });
+-export const trash = store({ timer: null as Timer | null, at: 0, until: 0 });
++/** The timer that was removed last, and the place where "Undo" puts it again. */
++export const trash = store({ timer: null as Timer | null, index: 0, expiresAt: 0 });
+ 
+ setInterval(() => {
+   clock.now = Date.now();
+-  if (trash.timer && trash.until <= clock.now) trash.timer = null;
++  if (trash.timer && trash.expiresAt <= clock.now) trash.timer = null;
+ }, 200);
+ 
+ export const timeLeft = (timer: Timer) =>
+-  timer.endsAt === null ? timer.left : Math.max(0, timer.endsAt - clock.now);
++  timer.endsAt === null ? timer.remaining : Math.max(0, timer.endsAt - clock.now);
+ 
+ export const next = computed(
+   () =>
+@@ -34,14 +35,14 @@ export function format(ms: number) {
+ export function start(name: string, minutes: number) {
+   clock.now = Date.now();
+   const endsAt = clock.now + minutes * 60_000;
+-  kitchen.timers.push({ id: crypto.randomUUID(), name, endsAt, left: 0 });
++  kitchen.timers.push({ id: crypto.randomUUID(), name, endsAt, remaining: 0 });
+ }
+ 
+ export function pauseOrResume(timer: Timer) {
+   clock.now = Date.now();
+-  if (timer.endsAt === null) timer.endsAt = clock.now + timer.left;
++  if (timer.endsAt === null) timer.endsAt = clock.now + timer.remaining;
+   else {
+-    timer.left = timeLeft(timer);
++    timer.remaining = timeLeft(timer);
+     timer.endsAt = null;
+   }
+ }
+@@ -57,12 +58,12 @@ export function move(id: string, by: 1 | -1) {
+ }
+ 
+ export function remove(id: string) {
+-  const at = indexOf(id);
+-  const [timer] = kitchen.timers.splice(at, 1);
+-  Object.assign(trash, { timer, at, until: Date.now() + 5000 });
++  const index = indexOf(id);
++  const [timer] = kitchen.timers.splice(index, 1);
++  Object.assign(trash, { timer, index, expiresAt: Date.now() + 5000 });
+ }
+ 
+ export function undoRemove() {
+-  if (trash.timer) kitchen.timers.splice(trash.at, 0, trash.timer);
++  if (trash.timer) kitchen.timers.splice(trash.index, 0, trash.timer);
+   trash.timer = null;
+ }

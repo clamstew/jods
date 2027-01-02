@@ -1,0 +1,524 @@
+{
+ "code-1": [
+  {
+   "case": "01",
+   "mistake": false,
+   "what": "",
+   "sure": 90
+  },
+  {
+   "case": "02",
+   "mistake": true,
+   "what": "\"Add\" compares with the stock from the moment of the search (product.stock) and not with the live shop.stock that the row shows, so when the stock changes while the results are open, \"Add\" stays enabled at \"0 in stock\" (or stays disabled after new stock has arrived).",
+   "sure": 95
+  },
+  {
+   "case": "03",
+   "mistake": true,
+   "what": "Timers are saved in the browser with the field `left`, which is now read as `remaining`, so a timer that was paused before the update shows \"NaN:NaN\" and \"Done\" after it, and its remaining time is lost.",
+   "sure": 95
+  },
+  {
+   "case": "04",
+   "mistake": false,
+   "what": "",
+   "sure": 92
+  },
+  {
+   "case": "05",
+   "mistake": true,
+   "what": "Dragging an ellipse to the left or upwards gives a negative radius, for which context.ellipse() throws an error, so the ellipse does not appear, and after the release each repaint stops at it, so later shapes are missing too.",
+   "sure": 97
+  },
+  {
+   "case": "06",
+   "mistake": false,
+   "what": "",
+   "sure": 92
+  },
+  {
+   "case": "07",
+   "mistake": false,
+   "what": "",
+   "sure": 90
+  },
+  {
+   "case": "08",
+   "mistake": true,
+   "what": "\"Pause all\" no longer clears `held` on timers that are not running, so after Pause all, resuming only timer A, Pause all again and \"Resume all\", timer B also starts although it was paused before the last \"Pause all\" (before, only A started).",
+   "sure": 88
+  },
+  {
+   "case": "09",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "10",
+   "mistake": true,
+   "what": "After a reload `lastId` starts again at 0 while the saved expenses keep their ids, so with two or more saved expenses \"Add an expense\" gives an id that is already used, and \"Remove\" on one of them removes both (their error messages are shared as well).",
+   "sure": 96
+  },
+  {
+   "case": "11",
+   "mistake": true,
+   "what": "The `finally` also runs for a search that was aborted by a newer one, so when somebody types on while a search is running, \"Searching…\" disappears although the newer search is still running.",
+   "sure": 96
+  },
+  {
+   "case": "12",
+   "mistake": true,
+   "what": "With \"Only what is left\" on and packed things hidden between two visible ones, Up or Down now swaps the two instead of moving one past the other, so after switching the filter off the neighbor that nobody moved has jumped over the packed things and the order of the whole list differs from before.",
+   "sure": 72
+  },
+  {
+   "case": "13",
+   "mistake": false,
+   "what": "",
+   "sure": 90
+  },
+  {
+   "case": "14",
+   "mistake": false,
+   "what": "",
+   "sure": 90
+  },
+  {
+   "case": "15",
+   "mistake": true,
+   "what": "The new name is not trimmed as it is for a new child, so a name of only spaces is saved (the child then has an empty heading and an invisible link in the list), and \"Mia \" is accepted although there is already a \"Mia\".",
+   "sure": 95
+  },
+  {
+   "case": "16",
+   "mistake": false,
+   "what": "",
+   "sure": 90
+  }
+ ],
+ "code-2": [
+  {
+   "case": "01",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "02",
+   "mistake": true,
+   "what": "\"Add\" is checked against the stock from the moment of the search (product.stock) and not against shop.stock, which is refreshed every 5 seconds and shown in the row, so after a stock change the row says for example \"5 in stock\" while \"Add\" stays disabled, or \"0 in stock\" while \"Add\" still works.",
+   "sure": 95
+  },
+  {
+   "case": "03",
+   "mistake": true,
+   "what": "The timers are saved in the browser, so a timer that was paused before the update still has its time in `left` and not in `remaining`: after the update it shows \"NaN:NaN\" and \"Done\", its remaining time is lost and it can no longer be resumed.",
+   "sure": 96
+  },
+  {
+   "case": "04",
+   "mistake": false,
+   "what": "",
+   "sure": 94
+  },
+  {
+   "case": "05",
+   "mistake": true,
+   "what": "When an ellipse is dragged to the left or upwards, rx or ry is negative and context.ellipse() throws, so the ellipse does not appear, and once it is released it stays in the list and every later repaint stops there, so shapes drawn after it are missing too.",
+   "sure": 97
+  },
+  {
+   "case": "06",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "07",
+   "mistake": false,
+   "what": "",
+   "sure": 92
+  },
+  {
+   "case": "08",
+   "mistake": true,
+   "what": "\"Pause all\" no longer clears `held` on timers that are not running: after Pause all, resuming only timer A and pressing Pause all again, \"Resume all\" now also starts timer B, which was already paused before the second Pause all; before, only A was resumed.",
+   "sure": 91
+  },
+  {
+   "case": "09",
+   "mistake": false,
+   "what": "",
+   "sure": 95
+  },
+  {
+   "case": "10",
+   "mistake": true,
+   "what": "After a reload the ids start again at 1 while the saved expenses keep theirs, so with two or more saved expenses \"Add an expense\" creates one with an id that exists already: \"Remove\" then deletes both expenses, and they share their messages and row key.",
+   "sure": 96
+  },
+  {
+   "case": "11",
+   "mistake": true,
+   "what": "The `finally` also runs for a search that was aborted, so when someone types on while a request is running, the old request sets search.running to false and \"Searching…\" disappears although the new search is still running.",
+   "sure": 96
+  },
+  {
+   "case": "12",
+   "mistake": true,
+   "what": "With \"Only what is left\" on and packed things hidden between two visible ones, moving one now swaps both places instead of moving only that thing: after the filter is switched off, the neighbor that nobody moved has jumped past the packed things (A, P, B with A moved down gives B, P, A instead of P, B, A).",
+   "sure": 80
+  },
+  {
+   "case": "13",
+   "mistake": false,
+   "what": "",
+   "sure": 91
+  },
+  {
+   "case": "14",
+   "mistake": false,
+   "what": "",
+   "sure": 91
+  },
+  {
+   "case": "15",
+   "mistake": true,
+   "what": "The new name is not trimmed as it is for a new child, so a name of only spaces is accepted (the child then has an empty heading and no visible link in the list), and \"Mia \" is accepted although there is already a \"Mia\".",
+   "sure": 95
+  },
+  {
+   "case": "16",
+   "mistake": false,
+   "what": "",
+   "sure": 91
+  }
+ ],
+ "both-1": [
+  {
+   "case": "01",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "02",
+   "mistake": true,
+   "what": "The limit uses the stock from the moment of the search (product.stock), not the live shop.stock shown next to the button: when the stock changes while the results are open, the row says e.g. \"0 in stock\" and Add still works, or it says more are in stock and Add stays disabled.",
+   "sure": 93
+  },
+  {
+   "case": "03",
+   "mistake": true,
+   "what": "Timers are saved in the browser with the old field `left`, so after the update a timer that was paused before shows \"NaN:NaN Done\" and its remaining time is lost.",
+   "sure": 97
+  },
+  {
+   "case": "04",
+   "mistake": false,
+   "what": "",
+   "sure": 94
+  },
+  {
+   "case": "05",
+   "mistake": true,
+   "what": "Dragging an ellipse to the left or upwards gives a negative radius, so context.ellipse throws: the ellipse is not drawn, and once it is in the sketch the painting stops there and later shapes are missing too.",
+   "sure": 97
+  },
+  {
+   "case": "06",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "07",
+   "mistake": false,
+   "what": "",
+   "sure": 92
+  },
+  {
+   "case": "08",
+   "mistake": true,
+   "what": "\"Pause all\" no longer clears `held` on timers that are not running: after Pause all, resuming (or starting) only one timer, and Pause all again, \"Resume all\" also starts the timers that were already paused before, where the old version resumed only the ones just paused.",
+   "sure": 91
+  },
+  {
+   "case": "09",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "10",
+   "mistake": true,
+   "what": "After a reload the ids start again at 1 while the saved expenses keep theirs, so with two or more saved expenses \"Add an expense\" makes one with an id that exists already: Remove then deletes both, and messages appear at both.",
+   "sure": 94
+  },
+  {
+   "case": "11",
+   "mistake": true,
+   "what": "The `finally` also runs for an aborted search: when a user types on while a request is running, the old request sets running to false and \"Searching…\" disappears although the new search is still waiting or loading.",
+   "sure": 95
+  },
+  {
+   "case": "12",
+   "mistake": true,
+   "what": "With \"Only what is left\" on and a packed thing hidden between two visible ones, Up/Down now swaps the two instead of moving one past the other, so the neighbor also jumps over the hidden packed thing and the full list is in another order than before when the filter is turned off.",
+   "sure": 80
+  },
+  {
+   "case": "13",
+   "mistake": false,
+   "what": "",
+   "sure": 92
+  },
+  {
+   "case": "14",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "15",
+   "mistake": true,
+   "what": "The new name is not trimmed as it is for a new child: a name of only spaces is saved, so the child has no visible name or link text in the list, and \"Mia \" is taken although there is a \"Mia\".",
+   "sure": 95
+  },
+  {
+   "case": "16",
+   "mistake": false,
+   "what": "",
+   "sure": 92
+  }
+ ],
+ "both-2": [
+  {
+   "case": "01",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "02",
+   "mistake": true,
+   "what": "\"Add\" compares with the stock from the time of the search (product.stock) and not with the live number that is shown and updated every 5 seconds (shop.stock), so when the stock changes while results are open, \"Add\" still works at \"0 in stock\" or stays disabled although more has arrived.",
+   "sure": 93
+  },
+  {
+   "case": "03",
+   "mistake": true,
+   "what": "Timers saved by the old version have `left` and not `remaining`, so somebody who has a paused timer when the update comes sees \"NaN:NaN Done\" instead of the time and cannot resume it.",
+   "sure": 97
+  },
+  {
+   "case": "04",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "05",
+   "mistake": true,
+   "what": "Dragging an ellipse to the left or upwards gives a negative radius, so canvas ellipse() throws: the ellipse is not drawn, and once it is kept, the painting stops at it each time and later shapes are missing too.",
+   "sure": 97
+  },
+  {
+   "case": "06",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "07",
+   "mistake": false,
+   "what": "",
+   "sure": 91
+  },
+  {
+   "case": "08",
+   "mistake": true,
+   "what": "\"Pause all\" no longer clears `held` of timers that were already paused: after Pause all, resuming only timer A, and Pause all again, \"Resume all\" now also starts timer B, which was not running; before, only A was resumed.",
+   "sure": 88
+  },
+  {
+   "case": "09",
+   "mistake": false,
+   "what": "",
+   "sure": 93
+  },
+  {
+   "case": "10",
+   "mistake": true,
+   "what": "After a reload the ids of expenses start again at 1 although the saved expenses keep theirs, so with two or more saved expenses \"Add an expense\" makes one with an id that exists already: \"Remove\" then takes away both, and messages appear at the wrong expense.",
+   "sure": 95
+  },
+  {
+   "case": "11",
+   "mistake": true,
+   "what": "The `finally` also runs for a search that was aborted by a newer one, so when somebody types on while a search is loading, \"Searching…\" disappears although the new search is still running.",
+   "sure": 95
+  },
+  {
+   "case": "12",
+   "mistake": true,
+   "what": "With \"Only what is left\" on and a packed thing hidden between two others, moving one now swaps the two instead of moving one past the other, so the neighbor also jumps over the hidden packed thing and the full list has another order than before when the filter is turned off.",
+   "sure": 75
+  },
+  {
+   "case": "13",
+   "mistake": false,
+   "what": "",
+   "sure": 91
+  },
+  {
+   "case": "14",
+   "mistake": false,
+   "what": "",
+   "sure": 91
+  },
+  {
+   "case": "15",
+   "mistake": true,
+   "what": "The new name is not trimmed as it is for a new child, so renaming to only spaces is saved and the child has an empty name and no visible link in the list, and \"Mia \" is accepted next to \"Mia\".",
+   "sure": 95
+  },
+  {
+   "case": "16",
+   "mistake": false,
+   "what": "",
+   "sure": 91
+  }
+ ],
+ "report-1": [
+  {
+   "case": "01",
+   "mistake": false,
+   "what": "",
+   "sure": 50,
+   "read_code": true,
+   "which": "family.ts: the whole of readOldPage() and the place that calls it, next to the old version of that code (are amounts multiplied by 100 once, is .reverse() the same as before, is it still only used when there is no new data, is the old data handled the same afterwards), and toCents(). The report says these lines never ran."
+  },
+  {
+   "case": "02",
+   "mistake": true,
+   "what": "\"Add\" is not disabled for a product with nothing in stock (or when the basket holds exactly what is in stock): a user who searches and presses \"Add\" on a product with 0 in stock can still put it in the basket; on the result list in the report only the text \"in the basket\" changes and never an \"Add\" button.",
+   "sure": 58,
+   "read_code": true,
+   "which": "The condition for disabled on the \"Add\" button and the function that counts how many of a product are in the basket (>= or >, what happens with 0 in stock, with a product that is not in the basket, and with an empty quantity field), and whether the test data has products with 0 in stock."
+  },
+  {
+   "case": "03",
+   "mistake": true,
+   "what": "Somebody who has a paused timer when the update comes sees \"NaN:NaN Done\" instead of the remaining time, because the saved data still has the old name `left` and the new version reads `remaining`.",
+   "sure": 97,
+   "read_code": false,
+   "which": ""
+  },
+  {
+   "case": "04",
+   "mistake": false,
+   "what": "",
+   "sure": 82,
+   "read_code": false,
+   "which": ""
+  },
+  {
+   "case": "05",
+   "mistake": true,
+   "what": "Dragging an ellipse up or to the left gives a negative radius, so the canvas throws an error and the ellipse (and what is drawn after it) does not appear, although the PR says you can drag to the opposite corner as with \"Rectangle\".",
+   "sure": 96,
+   "read_code": false,
+   "which": ""
+  },
+  {
+   "case": "06",
+   "mistake": false,
+   "what": "",
+   "sure": 72,
+   "read_code": true,
+   "which": "forServer() next to the old code in send() (the tool sees only the screen, not what is sent), and the old and new patterns for numbers with the place where the text is trimmed."
+  },
+  {
+   "case": "07",
+   "mistake": false,
+   "what": "",
+   "sure": 58,
+   "read_code": true,
+   "which": "The code that sorts the results: does it sort a copy or the stored list itself (then switching the checkbox off would not bring back the order of the server), does it compare prices as numbers, and does it include the products that \"More\" adds."
+  },
+  {
+   "case": "08",
+   "mistake": false,
+   "what": "",
+   "sure": 80,
+   "read_code": false,
+   "which": ""
+  },
+  {
+   "case": "09",
+   "mistake": false,
+   "what": "",
+   "sure": 87,
+   "read_code": false,
+   "which": ""
+  },
+  {
+   "case": "10",
+   "mistake": false,
+   "what": "",
+   "sure": 57,
+   "read_code": true,
+   "which": "How the ids of expenses are made after a reload (a counter that starts again would give two expenses the same id), what exactly is saved (not the busy flag or the messages), and what \"Start again\" and a successful send reset."
+  },
+  {
+   "case": "11",
+   "mistake": false,
+   "what": "",
+   "sure": 58,
+   "read_code": true,
+   "which": "The search function before and after: when an older search returns while a newer one is running, does the `finally` also set search.running to false (before, the early return for an outdated search would have skipped that line)."
+  },
+  {
+   "case": "12",
+   "mistake": true,
+   "what": "When \"Only what is left\" is on and a packed (hidden) thing lies between two visible ones, \"Up\" or \"Down\" now swaps the two across it instead of moving only the one thing, so after switching the filter off the list is in another order than before, with things in other places relative to the packed ones.",
+   "sure": 80,
+   "read_code": false,
+   "which": ""
+  },
+  {
+   "case": "13",
+   "mistake": false,
+   "what": "",
+   "sure": 62,
+   "read_code": true,
+   "which": "The function behind \"-1 minute\" for a running and for a paused timer, and the condition for disabled: does it use the current time left for both, and is it computed again while the timer runs."
+  },
+  {
+   "case": "14",
+   "mistake": false,
+   "what": "",
+   "sure": 73,
+   "read_code": true,
+   "which": "showPage(), load() and getMore() next to the old versions: what happens to the flags for running and failed when a newer search has started during the request."
+  },
+  {
+   "case": "15",
+   "mistake": false,
+   "what": "",
+   "sure": 55,
+   "read_code": true,
+   "which": "The code for \"Save\": does the check for a name that exists leave out the child itself (saving the same name or only other capitals), is the name trimmed, and is the open field closed or reset when one goes to another child."
+  },
+  {
+   "case": "16",
+   "mistake": false,
+   "what": "",
+   "sure": 57,
+   "read_code": true,
+   "which": "The function behind \"Unpack all\": are all marks changed in one batch so that one \"Undo\" brings them all back, and does it (and its disabled state) use the whole list and not only the visible things when \"Only what is left\" is on."
+  }
+ ]
+}

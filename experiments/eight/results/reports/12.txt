@@ -1,0 +1,15 @@
+1677 steps in 59 sessions, 22 s. No difference seen.
+
+What happens when the changed lines run:
+ state.ts:26  if (left() < list.items.length) list.items = list.items.filter(isLeft);
+   type "Ada Lovelace" into "Name", click "Remove packed":  field "Name" = "Tea"  →  (gone)
+   click "Undo", click "Remove packed":  button "Redo" | checkbox "Packed" on | field "Name" = "save-warning" | button "Up" | 2 more  →  button "Redo" disabled
+   click "Up", click "Remove packed":  checkbox "Packed" on | field "Name" = "form input" | button "Up" | button "Down" | 1 more  →  (gone)
+   click "Down", click "Remove packed":  checkbox "Packed" on | field "Name" = "save-warning" | button "Up" | button "Down" | 6 more  →  (gone)
+ state.ts:32  const at = shown.findIndex((item) => item.id === id);
+ state.ts:33  const [item, other] = [shown[at], shown[at + by]];
+ state.ts:34  if (!item || !other) return;
+   … and 1 more lines
+   type "left" into "Name", click "Up":  button "Redo"  →  button "Redo" disabled
+
+All changed lines have run.

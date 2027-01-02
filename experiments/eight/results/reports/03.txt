@@ -1,0 +1,39 @@
+1370 steps in 49 sessions, 22 s. No difference seen.
+
+For people who already use the app: type "1.99" into "Minutes", type "Milk" into "Name", double-click "Start", click "Remove", click "Undo: remove Milk", click "Pause", then the update comes.
+   With data of the new version:
+     1:59
+     button "Resume"
+   With data that the old version saved:
+     NaN:NaN Done
+
+What happens when the changed lines run:
+ state.ts:38  kitchen.timers.push({ id: crypto.randomUUID(), name, endsAt, remaining: 0 });
+   type "Ada Lovelace" into "Name", click "Start":  field "Minutes" = "201" | Nothing is running  →  field "Name" = "" | field "Minutes" = "" | Next: Ada Lovelace in 201:00 | 201:00 | 4 more
+   type "3" into "Minutes", click "Start":  field "Minutes" = "3" | Nothing is running  →  field "Name" = "" | field "Minutes" = "" | Next: 1 in 3:00 | 3:00 | 4 more
+   type "2" into "Minutes", double-click "Start":  Nothing is running | field "Minutes" = "2" | Nothing is running  →  Next: Ada Lovelace in 2:00 | 2:00 | button "Pause" | button "Up" | 11 more
+   type "Milk" into "Name", click "Start":  Nothing is running | field "Minutes" = "5000" | Nothing is running  →  Next: Milk in 5000:00 | 5000:00 | button "Pause" | button "Up" | 10 more
+ state.ts:43  if (timer.endsAt === null) timer.endsAt = clock.now + timer.remaining;
+   click "Down", click "Pause":  Next: Minutes in 200:00 | button "Pause"  →  Nothing is running | button "Resume"
+   type "12" into "Minutes", click "Resume":  Nothing is running | 200:00 | button "Resume"  →  Next: Minutes in 199:59 | 199:59 | button "Pause"
+   click "Down", click "Pause":  Next: a in 12:29 | 12:29 | button "Pause"  →  Nothing is running | 12:28 | button "Resume"
+   press Enter in "Name", click "Pause":  button "Pause"  →  button "Resume"
+ state.ts:45  timer.remaining = timeLeft(timer);
+   click "Down", click "Pause":  Next: Minutes in 200:00 | button "Pause"  →  Nothing is running | button "Resume"
+   click "Down", click "Pause":  Next: a in 12:29 | 12:29 | button "Pause"  →  Nothing is running | 12:28 | button "Resume"
+   press Enter in "Name", click "Pause":  button "Pause"  →  button "Resume"
+   click "Up", click "Pause":  Next: Lunch in 10:00 | 10:00 | button "Pause" | Next: Lunch in 10:00 | 2 more  →  Nothing is running | 9:59 | button "Resume" | Nothing is running | 2 more
+ state.ts:61  const index = indexOf(id);
+ state.ts:62  const [timer] = kitchen.timers.splice(index, 1);
+ state.ts:63  Object.assign(trash, { timer, index, expiresAt: Date.now() + 5000 });
+   double-click "Start", click "Remove":  Next: number in 60001:00 | field "Name" = "number" | 60001:00 | button "Pause" | 3 more  →  Nothing is running | button "Undo: remove number"
+   click "Start", click "Remove":  200:59 | field "Name" = "Ada Lovelace" | button "Pause" | button "Up" | 2 more  →  button "Undo: remove Ada Lovelace"
+   press ArrowDown in "Name", double-click "Remove":  Next: Ada Lovelace in 19:59 | field "Name" = "Ada Lovelace" | 19:59 | button "Pause" | 10 more  →  Nothing is running | Nothing is running | button "Undo: remove Ada Lovelace"
+   double-click "Down" (number 2), click "Remove":  Next: 1 in 2:58 | field "Name" = "1" | 2:58 | button "Pause" | 3 more  →  Next: Tea in 10:00 | button "Undo: remove 1"
+ state.ts:67  if (trash.timer) kitchen.timers.splice(trash.index, 0, trash.timer);
+   double-click "Remove", click "Undo: remove Ada Lovelace":  Nothing is running | Nothing is running | button "Undo: remove Ada Lovelace"  →  Next: Ada Lovelace in 19:58 | field "Name" = "Ada Lovelace" | 19:58 | button "Pause" | 10 more
+   click "Pause", click "Undo: remove Ada Lovelace":  Nothing is running | button "Undo: remove Ada Lovelace"  →  Next: Ada Lovelace in 200:57 | field "Name" = "Ada Lovelace" | 200:57 | button "Pause" | 3 more
+   type "50" into "Minutes", click "Undo: remove Name":  Nothing is running | Nothing is running | button "Undo: remove Name"  →  Next: Name in 200:56 | field "Name" = "Name" | 200:56 | button "Pause" | 10 more
+   click "Start", click "Undo: remove Name":  button "Undo: remove Name"  →  field "Name" = "Name" | 200:56 | field "Name" = "Name" | 200:56 | 8 more
+
+All changed lines have run.

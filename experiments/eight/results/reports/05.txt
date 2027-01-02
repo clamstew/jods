@@ -1,0 +1,23 @@
+587 steps in 25 sessions, 24 s. 2 differences:
+
+1. open the page
+   Before: nothing
+   Now:
+     radio "Ellipse" off
+     Ellipse
+
+2. click "Ellipse"
+   Only the new version has this: click "Ellipse"
+
+What happens when the changed lines run:
+ main.ts:28  else if (tool === "Ellipse") {
+   drag in "Sketch":  picture -1249579008 | button "Undo" disabled | button "Clear" disabled | button "Play" disabled  →  picture -837878714 | button "Undo" | button "Clear" | button "Play"
+   drag in "Sketch", click "Red":  radio "Black" on | radio "Red" off  →  radio "Black" off | radio "Red" on
+   click "Blue", click "Sketch":  button "Undo" disabled | button "Clear" disabled | button "Play" disabled  →  button "Undo" | button "Clear" | button "Play"
+   click "Thin", drag in "Sketch":  picture -837878714  →  picture -413705659
+ main.ts:30  const [rx, ry] = [(last.x - first.x) / 2, (last.y - first.y) / 2];
+ main.ts:31  context.ellipse(first.x + rx, first.y + ry, rx, ry, 0, 0, 2 * Math.PI);
+ main.ts:32  } else {
+   click "Download", click "Sketch":  button "Undo" disabled | button "Clear" disabled | button "Play" disabled  →  button "Undo" | button "Clear" | button "Play"
+
+All changed lines have run.

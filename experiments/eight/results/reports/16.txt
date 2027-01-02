@@ -1,0 +1,25 @@
+1128 steps in 46 sessions, 23 s. 3 differences:
+
+1. open the page
+   Before: nothing
+   Now:
+     button "Unpack all" disabled
+
+2. type "3" into "New thing", double-click "Add", click "Packed"
+   Before: nothing
+   Now:
+     button "Unpack all"
+
+3. type "2" into "New thing", click "Add", click "Packed", click "Unpack all"
+   Only the new version has this: click "Unpack all"
+
+What happens when the changed lines run:
+ state.ts:26  if (!canUnpack()) return;
+ state.ts:27  batch(() => {
+ state.ts:28  for (const item of list.items) if (item.packed) item.packed = false;
+   click "Packed", double-click "Unpack all":  0 left | button "Unpack all" | checkbox "Packed" on  →  1 left | button "Unpack all" disabled | checkbox "Packed" off
+   click "Undo", click "Unpack all":  1 left | button "Redo" | button "Unpack all" | checkbox "Packed" on  →  2 left | button "Redo" disabled | button "Unpack all" disabled | checkbox "Packed" off
+   click "Undo", click "Unpack all":  0 left | button "Unpack all" | checkbox "Packed" on | 0 left | 3 more  →  1 left | button "Unpack all" disabled | checkbox "Packed" off | 1 left | 3 more
+   click "Packed" (number 2), click "Unpack all":  1 left | button "Unpack all" | checkbox "Packed" on | 1 left | 2 more  →  2 left | button "Unpack all" disabled | 2 left | button "Unpack all" disabled | 2 more
+
+All changed lines have run.

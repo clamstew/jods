@@ -1,0 +1,89 @@
+diff --git a/main.ts b/main.ts
+index e67682e..581e2c3 100644
+--- a/main.ts
++++ b/main.ts
+@@ -4,18 +4,22 @@ import { history } from "jods/history";
+ import { html } from "jods/html";
+ 
+ type Point = { x: number; y: number };
+-type Tool = "Pen" | "Line" | "Rectangle";
+ /** All points of a pen, but only the first and the last one of the others. */
+ type Shape = { tool: Tool; color: string; width: number; points: Point[] };
+ 
+-const colors: Record<string, string> = { Black: "black", Red: "red", Blue: "blue" };
+-const widths: Record<string, number> = { Thin: 2, Thick: 12 };
++const tools = ["Pen", "Line", "Rectangle"] as const;
++const colors = { Black: "black", Red: "red", Blue: "blue" };
++const widths = { Thin: 2, Thick: 12 };
++
++type Tool = (typeof tools)[number];
++type Choice = { tool: Tool; color: keyof typeof colors; width: keyof typeof widths };
+ 
+ const paper = store({ shapes: [] as Shape[] });
+ const steps = history(paper);
+-const choice = store({ tool: "Pen", color: "Black", width: "Thin" });
++const choice = store({ tool: "Pen", color: "Black", width: "Thin" } as Choice);
+ /** How many shapes are shown while the sketch is played, or -1. */
+ const player = store({ shown: -1 });
++const isPlaying = () => player.shown >= 0;
+ 
+ function drawShape(context: CanvasRenderingContext2D, { tool, color, width, points }: Shape) {
+   const [first, last] = [points[0], points[points.length - 1]];
+@@ -64,10 +68,10 @@ class SketchPad extends JodsElement {
+     return { x: event.clientX - left, y: event.clientY - top };
+   }
+   start(event: PointerEvent) {
+-    if (event.button !== 0 || player.shown >= 0) return;
++    if (event.button !== 0 || isPlaying()) return;
+     event.preventDefault();
+     this.drawing = {
+-      tool: choice.tool as Tool,
++      tool: choice.tool,
+       color: colors[choice.color],
+       width: widths[choice.width],
+       points: [this.point(event)],
+@@ -90,7 +94,7 @@ class SketchPad extends JodsElement {
+   }
+   key(event: KeyboardEvent) {
+     if (event.key === "Escape") this.finish(false);
+-    if (!event.ctrlKey || this.drawing || player.shown >= 0) return;
++    if (!event.ctrlKey || this.drawing || isPlaying()) return;
+     if (event.key === "z") steps.undo();
+     if (event.key === "y") steps.redo();
+   }
+@@ -111,11 +115,16 @@ class SketchPad extends JodsElement {
+     link.click();
+   }
+ 
+-  choices(of: "tool" | "color" | "width", names: string[]) {
++  choices<Of extends keyof Choice>(of: Of, names: readonly Choice[Of][]) {
+     return html`<p>
+       ${names.map(
+         (name) => html`<label>
+-          <input type="radio" name=${of} .checked=${choice[of] === name} @change=${() => (choice[of] = name)} />
++          <input
++            type="radio"
++            name=${of}
++            .checked=${choice[of] === name}
++            @change=${() => Object.assign(choice, { [of]: name })}
++          />
+           ${name}
+         </label>`
+       )}
+@@ -123,12 +132,12 @@ class SketchPad extends JodsElement {
+   }
+ 
+   render() {
+-    const plays = player.shown >= 0;
++    const plays = isPlaying();
+     this.shapes = plays ? paper.shapes.slice(0, player.shown) : [...paper.shapes];
+     return html`
+-      ${this.choices("tool", ["Pen", "Line", "Rectangle"])}
+-      ${this.choices("color", Object.keys(colors))}
+-      ${this.choices("width", Object.keys(widths))}
++      ${this.choices("tool", tools)}
++      ${this.choices("color", Object.keys(colors) as Choice["color"][])}
++      ${this.choices("width", Object.keys(widths) as Choice["width"][])}
+       <canvas
+         width="600"
+         height="400"

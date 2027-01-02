@@ -1,0 +1,46 @@
+diff --git a/main.ts b/main.ts
+index 8115e2e..1490a3b 100644
+--- a/main.ts
++++ b/main.ts
+@@ -2,8 +2,8 @@ import { store } from "jods";
+ import { JodsElement } from "jods/element";
+ import { html } from "jods/html";
+ import {
+-  format, held, kitchen, move, next, pauseOrResume, pauseOrResumeAll, plus, remove, sort, start,
+-  timeLeft, trash, undoRemove,
++  canMinus, format, held, kitchen, minus, move, next, pauseOrResume, pauseOrResumeAll, plus, remove,
++  sort, start, timeLeft, trash, undoRemove,
+   type Timer,
+ } from "./state";
+ 
+@@ -36,6 +36,9 @@ class KitchenTimers extends JodsElement {
+               ${timer.endsAt === null ? "Resume" : "Pause"}
+             </button>`
+           : html`<strong data-testid="done">Done</strong>`}
++        <button data-testid="minus" ?disabled=${!canMinus(timer)} @click=${() => minus(timer)}>
++          -1 minute
++        </button>
+         <button data-testid="plus" @click=${() => plus(timer)}>+1 minute</button>
+         <button data-testid="up" @click=${() => move(timer.id, -1)}>Up</button>
+         <button data-testid="down" @click=${() => move(timer.id, 1)}>Down</button>
+diff --git a/state.ts b/state.ts
+index bd80e14..f2703d8 100644
+--- a/state.ts
++++ b/state.ts
+@@ -55,6 +55,16 @@ export function plus(timer: Timer) {
+   else timer.endsAt = Math.max(timer.endsAt, clock.now) + 60_000;
+ }
+ 
++/** Only while there is more than a minute left. */
++export const canMinus = (timer: Timer) => timeLeft(timer) > 60_000;
++
++export function minus(timer: Timer) {
++  clock.now = Date.now();
++  if (!canMinus(timer)) return;
++  if (timer.endsAt === null) timer.left -= 60_000;
++  else timer.endsAt -= 60_000;
++}
++
+ export const held = computed(() => kitchen.timers.some((timer) => timer.held));
+ 
+ export function pauseOrResumeAll() {

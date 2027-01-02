@@ -1,0 +1,23 @@
+3539 steps in 114 sessions, 24 s. 3 differences:
+
+1. type "1000" into "Minutes", type "Lunch" into "Name", click "Start"
+   Before: nothing
+   Now:
+     button "-1 minute"
+   1 more that ends with the same step:
+     type "Lunch" into "Name", type "1" into "Minutes", click "Start":  nothing  →  button "-1 minute" disabled
+
+2. type "Lunch" into "Name", type "2" into "Minutes", click "Start", double-click "-1 minute"
+   Only the new version has this: click "-1 minute"
+
+What happens when the changed lines run:
+ state.ts:62  clock.now = Date.now();
+ state.ts:63  if (!canMinus(timer)) return;
+ state.ts:64  if (timer.endsAt === null) timer.left -= 60_000;
+   … and 1 more lines
+   click "Start", click "-1 minute":  Next: new-minutes in 12:30 | 12:30 | Next: new-minutes in 12:30 | 12:30  →  Next: new-minutes in 11:30 | 11:30 | Next: new-minutes in 11:30 | 11:30
+   click "Pause", click "-1 minute":  50:00  →  49:00
+   click "Start", click "-1 minute":  Next: Lunch in 20:00 | 20:00  →  Next: Lunch in 18:59 | 18:59
+   double-click "Start", click "-1 minute":  ERROR [jods] "kitchen-timers" is not saved on this device. full | Next: a in 600:00 | 600:00  →  Next: a in 599:00 | 599:00
+
+All changed lines have run.

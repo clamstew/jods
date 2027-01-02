@@ -13,52 +13,63 @@ header{background:var(--mint);padding:28px 20px 24px}main,header>div{max-width:1
 p{margin:8px 0;max-width:70ch}button{font:600 16px Inter,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}button[aria-pressed=true],#go{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.pane{border:2px solid var(--line);background:#fff;overflow:hidden;position:relative;height:min(56vw,460px)}.pane iframe{transform-origin:0 0;position:absolute;inset:0 auto auto 0}
+:root{--w:620px}@media(max-width:600px){:root{--w:330px}.pane{height:320px!important}}
+.pane{border:2px solid var(--line);background:#fff;overflow:hidden;position:relative;height:min(56vw,460px)}.pane iframe{transform-origin:0 0;position:absolute;inset:0 auto auto 0;width:var(--w)!important;height:calc(100%/var(--z,1))!important;transform:scale(var(--z,1))}
 .finger{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:#0a5cff66;border:2px solid #0a5cff;pointer-events:none;opacity:0;transition:left .25s,top .25s,opacity .25s;z-index:2}
 ol{padding:0;list-style:none;margin:16px 0}li{border-top:2px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:start}
 li.on{background:var(--mint);padding-inline:12px}.said{grid-column:1/-1;display:grid;grid-template-columns:5em minmax(0,1fr);gap:2px 10px;font-size:15px}.said b{font-weight:600}.said span{white-space:pre-line;overflow-wrap:anywhere}
-#now{min-height:3em;font-weight:600;margin:12px 0}#count{font:700 clamp(32px,6vw,56px)/1 "Space Grotesk",sans-serif}.soft{color:var(--soft);font-size:15px}#stage{position:fixed;left:-3000px;top:0;width:900px;height:900px;overflow:hidden}
+#now{min-height:3em;font-weight:600;margin:12px 0}#count{font:700 clamp(32px,6vw,56px)/1 "Space Grotesk",sans-serif}.soft{color:var(--soft);font-size:15px}pre i{font-style:normal;display:block;padding:0 8px}pre .plus{background:var(--mint)}pre .minus{background:light-dark(#ffdcdc,#5a2020)}.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end}.top #count{text-align:end}
 pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:8px 0;overflow-wrap:anywhere}details{margin:12px 0}summary{cursor:pointer;min-height:32px}
-@media(max-width:600px){.two{gap:8px}.pane{height:64vw}li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.top #count{text-align:start}.two{gap:8px}.pane{height:64vw}li{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.finger{transition:none}}
 </style></head><body>
 <header><div><h1>Watch a change instead of reading it</h1>
-<p>Two versions of the same app. The page plays with both, as people do: types, clicks, waits, opens a second tab, loses the network. Then it lists what is different. Nobody has written a test.</p></div></header>
+<p>Two versions of one app. This page uses both as people do: it types, clicks, waits, opens a second tab, loses the network. Then it lists what somebody would notice. Nobody has written a test for it.</p></div></header>
 <main>
-<h2>1. Choose a change</h2><div class="row" id="cases"></div><p id="about"></p><details><summary>The code that changed</summary><pre id="code"></pre></details>
-<h2 style="margin-top:28px">2. Play</h2><div class="row"><button id="go">Play for 10 seconds</button></div>
-<div id="count">0</div><p class="soft" id="state">steps so far, in your browser.</p>
+<div class="row" id="cases" aria-label="Choose a change"></div>
+<h2 id="title"></h2><div id="about"></div><details id="diff"><summary>The code that changed</summary><pre id="code"></pre></details>
+<div class="top"><div><div class="row"><button id="go">Play</button></div><p class="soft" id="state" aria-live="polite"></p></div><div id="count" aria-hidden="true">0</div></div>
+<p id="now"></p>
+<div class="two"><div><h3>Before</h3><div class="pane" id="a"><div class="finger"></div></div></div><div><h3>After</h3><div class="pane" id="b"><div class="finger"></div></div></div></div>
+<div class="row" id="more" hidden><button id="again">Once more</button><button id="slow" aria-pressed="false">Slower</button></div>
 <ol id="list"></ol>
-<section id="show" hidden><h2>3. Watch it</h2><p id="now" aria-live="polite"></p><div class="two"><div><h3>Before</h3><div class="pane" id="a"><div class="finger"></div></div></div><div><h3>After</h3><div class="pane" id="b"><div class="finger"></div></div></div></div><div class="row"><button id="again">Once more</button><button id="slow" aria-pressed="false">Slower</button></div></section>
-</main><div id="stage" aria-hidden="true"></div>
+</main>
 <script type="module">
 import { World } from "./play/world.js"; import { acts } from "./play/see.js"; import { apis } from "./play/api.js"; import "./play/play.js";
-const $ = (id) => document.getElementById(id), cases = await (await fetch("./cases.json")).json(); let chosen = cases[0], last, run = 0;
-World.prototype.into = $("stage");
-const say = (x) => x.what === "type" ? (x.key ? `Press ${x.key} in “${x.name}”` : `Type “${x.text}” into “${x.name}”`) : x.what === "click" ? `${x.twice ? "Click twice on" : "Click"} “${x.name}”${x.nth ? ` (number ${x.nth + 1})` : ""}` : x.what === "choose" ? `Choose another “${x.name}”` : x.what === "wait" ? `Wait ${x.ms / 1000} seconds` : x.what === "net" ? { ok: "The network is fine again", slow: "The network gets slow", broken: "The server answers with an error", offline: "Go offline" }[x.to] : x.what === "tab" ? "Go to the other tab" : x.what === "full" ? "The storage of the browser is full" : x.what === "damage" ? "The saved data is damaged, reload" : x.what === "press" ? `Press ${x.ctrl ? "Ctrl + " : ""}${x.key}` : x.what === "reload" ? "Reload the page" : x.what === "drag" ? "Draw a line" : x.what;
-const choose = (c) => { chosen = c; run++; for (const b of $("cases").children) b.setAttribute("aria-pressed", b.textContent === c.name); $("about").textContent = c.about; $("code").textContent = c.code; $("list").textContent = ""; $("show").hidden = true; $("count").textContent = "0"; $("state").textContent = "steps so far, in your browser."; };
-for (const c of cases) { const b = document.createElement("button"); b.textContent = c.name; b.onclick = () => choose(c); $("cases").append(b); } choose(chosen);
+const $ = (id) => document.getElementById(id), panes = [$("a"), $("b")], fingers = panes.map((p) => p.querySelector(".finger")), sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), cases = await (await fetch("./cases.json")).json();
+const wide = () => parseInt(getComputedStyle(document.documentElement).getPropertyValue("--w"));
+const size = new ResizeObserver(() => panes.forEach((p) => p.style.setProperty("--z", p.clientWidth / wide()))); panes.forEach((p) => size.observe(p));
+Object.defineProperty(World.prototype, "into", { get() { return panes[+this.page.includes("/1/")]; } }); // each version plays in its own place on this page
+let chosen, last, run = 0, idle = [], pace = 900;
+const say = (x) => x.what === "type" ? (x.key ? `Press ${x.key} in “${x.name}”` : `Type “${x.text}” into “${x.name}”`) : x.what === "click" ? `${x.twice ? "Click twice on" : "Click"} “${x.name}”${x.nth ? ` (number ${x.nth + 1})` : ""}` : x.what === "choose" ? `Choose another “${x.name}”` : x.what === "wait" ? `Wait ${x.ms / 1000} seconds` : x.what === "net" ? { ok: "The network is fine again", slow: "The network gets slow", broken: "The server answers with an error", offline: "Go offline" }[x.to] : x.what === "tab" ? "Go to the other tab" : x.what === "full" ? "The storage of the browser is full" : x.what === "damage" ? "The saved data is damaged. Reload" : x.what === "press" ? `Press ${x.ctrl ? "Ctrl + " : ""}${x.key}` : x.what === "reload" ? "Reload the page" : x.what === "drag" ? "Draw" : x.what;
 const el = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+/** Both versions, just opened, ready to be used */
+async function rest() { const me = run; idle.forEach((w) => w.close()); idle = panes.map((p, i) => new World(`./apps/${chosen.id}/${i}/index.html`, apis[chosen.api])); for (const w of idle) { await w.open(); if (me !== run) return w.close(); } }
+function choose(c) {
+  chosen = c; run++; for (const b of $("cases").children) b.setAttribute("aria-pressed", b.textContent === c.name);
+  $("title").textContent = c.title.replaceAll("`", ""); $("about").replaceChildren(...c.about.split(/\n\n|\n- /).filter(Boolean).map((t) => el("p", t.replace(/^- /, "").replaceAll("`", "")))); $("diff").hidden = !c.code; $("code").replaceChildren(...c.code.split("\n").map((l) => el("i", l || " ", l[0] === "+" ? "plus" : l[0] === "-" ? "minus" : "")));
+  $("list").textContent = ""; $("more").hidden = true; $("now").textContent = ""; $("count").textContent = "0"; $("state").textContent = `${c.lines[0]} lines of code before, ${c.lines[1]} after.`; rest();
+}
 function item(f) {
   const li = el("li", ""), b = el("button", "Show me"); li.append(el("div", f.steps.length ? f.steps.map(say).join(". ") + "." : "Open the page."), b); b.onclick = () => { for (const x of $("list").children) x.classList.toggle("on", x === li); last = f; watch(f); };
   const d = el("div", "", "said"), few = (l) => l.slice(0, 4).join("\n") + (l.length > 4 ? `\n… ${l.length - 4} more` : "") || "nothing"; if (f.only) d.append(el("b", "Only"), el("span", `the ${f.only} version has: ${f.what}`)); else if (f.looks) d.append(el("b", "Looks"), el("span", few(f.looks))); else if (f.order) d.append(el("b", "Order"), el("span", "The same lines, in another order")); else d.append(el("b", "Before"), el("span", few(f.before)), el("b", "After"), el("span", few(f.now)));
   li.append(d); $("list").append(li);
 }
 $("go").onclick = async () => {
-  const me = ++run, c = chosen; $("go").disabled = true; $("list").textContent = ""; $("show").hidden = true; let n = 0; const old = window.onStep; window.onStep = () => { if (me === run) $("count").textContent = (++n).toLocaleString(); };
-  const r = await differences({ pages: [`./apps/${c.id}/0/index.html`, `./apps/${c.id}/1/index.html`], api: apis[c.api], words: c.words, branches: c.branches, time: 10000, most: 8 }).catch((e) => ({ found: [], error: e })); window.onStep = old; $("go").disabled = false; if (me !== run) return;
-  $("count").textContent = (n || r.steps || 0).toLocaleString(); const never = c.changed.filter(([line, n]) => !r.ran?.[1].includes(n)).map(([l]) => l);
-  $("state").textContent = r.error ? `It stopped: ${r.error.message}` : `steps in ${r.sessions} sessions. ${r.found.length ? `${r.found.length} ${r.found.length === 1 ? "difference" : "differences"}.` : "No difference seen."} ${never.length ? `${never.length} changed ${never.length === 1 ? "line has" : "lines have"} never run.` : "All changed lines have run."}`; r.found.forEach(item);
+  const me = ++run, c = chosen; idle.forEach((w) => w.close()); idle = []; $("go").disabled = true; for (const b of $("cases").children) b.disabled = true; $("list").textContent = $("now").textContent = ""; $("more").hidden = true; $("state").textContent = "Playing. It is fast: each step takes a few thousandths of a second."; let n = 0; window.onStep = () => void ($("count").textContent = (++n).toLocaleString());
+  const r = await differences({ pages: [0, 1].map((i) => `./apps/${c.id}/${i}/index.html`), api: apis[c.api], words: c.words, branches: c.branches, seed: me, time: 30000, enough: 10000, most: 8 }).catch((e) => ({ found: [], error: e })); window.onStep = undefined; $("go").disabled = false; for (const b of $("cases").children) b.disabled = false; if (me !== run) return;
+  const never = c.changed.filter(([, n]) => !r.ran?.[1].includes(n)).map(([l]) => l), rules = (r.rules ?? []).slice(0, 2);
+  $("state").textContent = r.error ? `It stopped: ${r.error.message}` : `${n.toLocaleString()} steps. ${r.found.length ? `${r.found.length} ${r.found.length === 1 ? "difference" : "differences"}.` : "No difference seen."} ${c.changed.length ? (never.length ? `Changed lines that never ran: ${never.join(", ")}.` : "All changed lines have run.") : ""}`;
+  for (const x of rules) item({ steps: x.steps, before: [], now: [x.rule] }); r.found.forEach(item); rest();
 };
-let pace = 900; $("slow").onclick = (e) => { pace = pace === 900 ? 1800 : 900; e.target.setAttribute("aria-pressed", pace > 900); }; $("again").onclick = () => last && watch(last);
-let worlds = [];
+$("slow").onclick = (e) => { pace = pace === 900 ? 1800 : 900; e.target.setAttribute("aria-pressed", pace > 900); }; $("again").onclick = () => last && watch(last);
+/** One difference, step by step, in both versions */
 async function watch(f) {
-  const me = ++run, c = chosen; worlds.forEach((w) => w.close()); $("show").hidden = false; $("show").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); const panes = [$("a"), $("b")], fingers = panes.map((p) => p.querySelector(".finger")), sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  worlds = panes.map((p, i) => { const w = new World(`./apps/${c.id}/${i}/index.html`, apis[c.api]); w.into = p; return w; }); const fit = () => worlds.forEach((w, i) => w.tabs.forEach((t, k) => { const s = panes[i].clientWidth / 620; t.frame.style.width = "620px"; t.frame.style.height = panes[i].clientHeight / s + "px"; t.frame.style.transform = `scale(${s})`; t.frame.style.display = k === w.on ? "" : "none"; }));
-  $("now").textContent = "Open the page"; for (const w of worlds) await w.open(); fit(); await sleep(pace);
+  const me = ++run; await rest(); if (me !== run) return; $("more").hidden = false; $("now").textContent = "The page is open"; $("now").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); await sleep(pace);
   for (const [i, s] of f.steps.entries()) { if (me !== run) return; $("now").textContent = `${i + 1} of ${f.steps.length}: ${say(s)}`;
-    worlds.forEach((w, k) => { const t = w.tabs[w.on], n = acts(t.win, t).find((a) => a.what === s.what && a.name === s.name && a.nth === s.nth)?.el; if (!n) return void (fingers[k].style.opacity = 0); n.scrollIntoView({ block: "nearest" }); const r = n.getBoundingClientRect(), z = panes[k].clientWidth / 620; Object.assign(fingers[k].style, { opacity: 1, left: (r.left + Math.min(r.width / 2, 80)) * z + "px", top: (r.top + r.height / 2) * z + "px" }); });
-    await sleep(pace / 2); if (me !== run) return; for (const w of worlds) await act(w, s); fit(); await sleep(pace / 2); }
+    idle.forEach((w, k) => { const t = w.tabs[w.on], n = acts(t.win, t).find((a) => a.what === s.what && a.name === s.name && a.nth === s.nth)?.el; if (!n) return void (fingers[k].style.opacity = 0); n.scrollIntoView({ block: "nearest" }); const r = n.getBoundingClientRect(), z = panes[k].clientWidth / wide(); Object.assign(fingers[k].style, { opacity: 1, left: (r.left + Math.min(r.width / 2, 80)) * z + "px", top: (r.top + r.height / 2) * z + "px" }); });
+    await sleep(pace / 2); if (me !== run) return; for (const w of idle) { await act(w, s); w.tabs.forEach((t, k) => (t.frame.style.display = k === w.on ? "" : "none")); } await sleep(pace / 2); }
   fingers.forEach((x) => (x.style.opacity = 0)); $("now").textContent = f.steps.length ? `After ${f.steps.length} ${f.steps.length === 1 ? "step" : "steps"}: look at the difference` : "Look at the difference";
 }
+for (const c of cases) { const b = el("button", c.name); b.onclick = () => choose(c); $("cases").append(b); } choose(cases[0]);
 </script></body></html>

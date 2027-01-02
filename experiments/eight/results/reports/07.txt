@@ -1,0 +1,12 @@
+1227 steps in 47 sessions, 23 s. 2 differences:
+
+1. open the page
+   Before: nothing
+   Now:
+     checkbox "Cheapest first" off
+     Cheapest first
+
+2. click "Cheapest first"
+   Only the new version has this: click "Cheapest first"
+
+All changed lines have run.

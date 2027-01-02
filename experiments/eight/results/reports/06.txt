@@ -1,0 +1,22 @@
+2159 steps in 75 sessions, 22 s. No difference seen.
+
+What happens when the changed lines run:
+ claim.ts:50  if (!cents(expense)) wrong[`miles ${id}`] = "Please enter the miles";
+ claim.ts:51  } else if (!amount(expense.amount)) wrong[`amount ${id}`] = "Please enter an amount";
+   type "0123456789" into "Account number", choose number 4 in "Kind":  choice "Kind" = Train of Train|Meals|Material|Car | Amount | field "Amount" = "" invalid=false  →  choice "Kind" = Car of Train|Meals|Material|Car | Miles | field "Miles" = "" invalid=false | $0.00
+   type " Milk " into "What for", click "Send":  field "Miles" = "" invalid=false | $0.00  →  field "Miles" = "" invalid=true | Please enter the miles $0.00
+   type " claim-form " into "Account number", choose number 4 in "Kind":  choice "Kind" = Train of Train|Meals|Material|Car | Please say what it was for Amount | field "Amount" = "" invalid=true | Please enter an amount  →  choice "Kind" = Car of Train|Meals|Material|Car | Please say what it was for Miles | field "Miles" = "" invalid=false | $0.00
+   choose number 4 in "Kind", type "Lunch" into "What for":  field "What for" = "" invalid=true | Please say what it was for Miles  →  field "What for" = "Lunch" invalid=false | Miles
+ claim.ts:70  const what = { kind: expense.kind, for: expense.for.trim() };
+ claim.ts:71  return isCar(expense) ? { ...what, miles: miles(expense.miles) } : { ...what, amount: cents(expense) };
+   type "19.99" into "Amount", double-click "Send":  field "What for" = "Meals" invalid=false | field "Amount" = "3" invalid=false | button "Remove" | Kind | 7 more  →  SENDS POST /api/claims {"account":"0123456789","expenses":[{"amount":300,"for":"Meals","kind":"Train"},{"amount":1999,"for":"Tea","kind":"Train"}],"name":"Ada Lovelace"}  | 2 more
+   type "1" into "Amount", click "Send":  choice "Kind" = Meals of Train|Meals|Material|Car | field "What for" = "Lunch" invalid=false | field "Amount" = "1" invalid=false | Total: $1.00  →  SENDS POST /api/claims {"account":"0123456789","expenses":[{"amount":100,"for":"Lunch","kind":"Meals"}],"name":"3"} | choice "Kind" = Train of Train|Meals|Material|Car |  | 2 more
+   type "12.50" into "Amount", click "Send":  button "Send" | Claim E-1 was sent  →  SENDS POST /api/claims {"account":"12345678","expenses":[{"amount":1250,"for":"#app","kind":"Train"}],"name":"3"} | button "Send" disabled
+   type "13" into "Amount", double-click "Send":  choice "Kind" = Meals of Train|Meals|Material|Car | field "What for" = "Ada Lovelace" invalid=false | field "Amount" = "13" invalid=false | Total: $13.00  →  SENDS POST /api/claims {"account":"12345678","expenses":[{"amount":1300,"for":"Ada Lovelace","kind":"Meals"}],"name":", miles:"} | choice "Kind" = Train of Train|Meals|Ma | 2 more
+ claim.ts:91  expenses: claim.expenses.map(forServer),
+   type "/api/claims" into "Amount", click "Send":  field "Your name" = "" invalid=false | field "Account number" = "" invalid=false | field "What for" = "" invalid=false | Amount | 1 more  →  field "Your name" = "" invalid=true | Please enter your name | field "Account number" = "" invalid=true | Please enter 8 to 12 digits | 4 more
+   type "Material" into "Your name", click "Send":  field "Account number" = "" invalid=false | field "What for" = "" invalid=false | Amount | field "Amount" = "" invalid=false  →  field "Account number" = "" invalid=true | Please enter 8 to 12 digits | field "What for" = "" invalid=true | Please say what it was for Amount | 2 more
+   click "Add an expense", click "Send":  field "Your name" = "" invalid=false | field "Account number" = "" invalid=false | field "What for" = "" invalid=false | Amount | 4 more  →  field "Your name" = "" invalid=true | Please enter your name | field "Account number" = "" invalid=true | Please enter 8 to 12 digits | 8 more
+   type " Milk " into "Amount", click "Send":  field "Your name" = "" invalid=false | field "Account number" = "" invalid=false | field "What for" = "" invalid=false | Amount | 1 more  →  field "Your name" = "" invalid=true | Please enter your name | field "Account number" = "" invalid=true | Please enter 8 to 12 digits | 4 more
+
+All changed lines have run.

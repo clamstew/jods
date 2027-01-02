@@ -1,0 +1,68 @@
+diff --git a/state.ts b/state.ts
+index bd80e14..14676e4 100644
+--- a/state.ts
++++ b/state.ts
+@@ -20,11 +20,10 @@ setInterval(() => {
+ export const timeLeft = (timer: Timer) =>
+   timer.endsAt === null ? timer.left : Math.max(0, timer.endsAt - clock.now);
+ 
++const isRunning = (timer: Timer) => timer.endsAt !== null && timeLeft(timer) > 0;
++
+ export const next = computed(
+-  () =>
+-    kitchen.timers
+-      .filter((timer) => timer.endsAt !== null && timeLeft(timer) > 0)
+-      .sort((a, b) => a.endsAt! - b.endsAt!)[0]
++  () => kitchen.timers.filter(isRunning).sort((a, b) => a.endsAt! - b.endsAt!)[0]
+ );
+ 
+ export function format(ms: number) {
+@@ -38,15 +37,20 @@ export function start(name: string, minutes: number) {
+   kitchen.timers.push({ id: crypto.randomUUID(), name, endsAt, left: 0 });
+ }
+ 
++function pause(timer: Timer) {
++  timer.left = timeLeft(timer);
++  timer.endsAt = null;
++}
++
++function resume(timer: Timer) {
++  timer.endsAt = clock.now + timer.left;
++  timer.held = false;
++}
++
+ export function pauseOrResume(timer: Timer) {
+   clock.now = Date.now();
+-  if (timer.endsAt === null) {
+-    timer.endsAt = clock.now + timer.left;
+-    timer.held = false;
+-  } else {
+-    timer.left = timeLeft(timer);
+-    timer.endsAt = null;
+-  }
++  if (timer.endsAt === null) resume(timer);
++  else pause(timer);
+ }
+ 
+ export function plus(timer: Timer) {
+@@ -58,14 +62,13 @@ export function plus(timer: Timer) {
+ export const held = computed(() => kitchen.timers.some((timer) => timer.held));
+ 
+ export function pauseOrResumeAll() {
+-  const pausing = Boolean(next());
+-  for (const timer of kitchen.timers) {
+-    if (pausing) {
+-      const running = timer.endsAt !== null && timeLeft(timer) > 0;
+-      if (running) pauseOrResume(timer);
+-      timer.held = running;
+-    } else if (timer.held) pauseOrResume(timer);
++  const running = kitchen.timers.filter(isRunning);
++  clock.now = Date.now();
++  for (const timer of running) {
++    pause(timer);
++    timer.held = true;
+   }
++  if (!running.length) kitchen.timers.filter((timer) => timer.held).forEach(resume);
+ }
+ 
+ export function sort() {

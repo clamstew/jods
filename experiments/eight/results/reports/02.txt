@@ -1,0 +1,33 @@
+936 steps in 35 sessions, 31 s. 3 differences:
+
+1. type "1" into "Search", click "Add" (number 12)
+   Before:
+     Herbal tea 21 $6.00 5 in stock
+   Now:
+     Herbal tea 21 $6.00 5 in stock 1 in the basket
+   1 more that ends with the same step:
+     type "Tea" into "Search", click "Add":  Green tea $3.50 12 in stock  →  Green tea $3.50 12 in stock 1 in the basket
+
+2. type "0" into "Search", click "Add", type "50.01" into "Quantity"
+   Before:
+     button "Add"
+   Now:
+     button "Add" disabled
+
+What happens when the changed lines run:
+ main.ts:15  const count = inBasket(product.id);
+ main.ts:21  ${count > 0 && html`<span data-testid="result-in-basket">${count} in the basket</span>`}
+ main.ts:22  <button
+   … and 5 more lines
+   type " " into "Note", click "Apply":  Searching…  →  Green tea $3.50 12 in stock | button "Add" | Black tea $10.00 3 in stock | button "Add" | 37 more
+   click "Apply", click "Add" (number 10):  Total: $0.00 | button "Send order" disabled | Herbal tea 7 $4.60 7 in stock | Total: $0.00 | 1 more  →  Herbal tea 7 | field "Quantity" = "1" | button "Remove" | Total: $4.60 | 7 more
+   click "Add" (number 10), double-click "Send order":  Herbal tea 7 | field "Quantity" = "1" | button "Remove" | Total: $4.60 | 12 more  →  SENDS POST /api/orders {"email":"ada@example.com","lines":[{"id":"m6","quantity":1}],"note":"r esult-name"} | Total: $0.00 | field "Email" = "" | field "Note" = "" | 8 more
+   click "Apply", click "Apply":  Searching…  →  Green tea $3.50 12 in stock | button "Add" | Black tea $10.00 3 in stock | button "Add" | 37 more
+ state.ts:132  if (!canAdd(product)) return;
+ state.ts:133  const { id, name, price } = product;
+   click "Apply", click "Add" (number 10):  Total: $0.00 | button "Send order" disabled | Herbal tea 7 $4.60 7 in stock | Total: $0.00 | 1 more  →  Herbal tea 7 | field "Quantity" = "1" | button "Remove" | Total: $4.60 | 7 more
+   double-click "Send order", click "Add":  SENDS POST /api/orders {"email":"ada@example.com","lines":[{"id":"m6","quantity":1}],"note":"r esult-name"} | Total: $0.00 | Green tea $3.50 12 in stock | Total: $0.00  →  Green tea | field "Quantity" = "1" | button "Remove" | Total: $3.50 | 5 more
+   click "Add", click "Add" (number 3):  Total: $3.50 | button "Add" | Teapot $24.99 1 in stock | Total: $3.50  →  Teapot | Total: $28.49 | Teapot $24.99 1 in stock 1 in the basket | button "Add" disabled | 6 more
+   type "Ada Lovelace" into "Search", double-click "Add" (number 6):  Searching… | Green tea $3.50 12 in stock | button "Add" | Black tea $10.00 3 in stock | 38 more  →  Nothing found | Herbal tea 3 | field "Quantity" = "2" | button "Remove" | 1 more
+
+All changed lines have run.

@@ -1,0 +1,58 @@
+923 steps in 38 sessions, 27 s. 9 differences:
+
+1. open the page
+   Before: nothing
+   Now:
+     button "Start again"
+
+2. click "Start again"
+   Only the new version has this: click "Start again"
+
+3. damage the saved data, reload
+   Before: nothing
+   Now:
+     ERROR [jods] "expense-claim" has a damaged line on this device. damaged saved line
+
+4. type "0" into "Amount", go to the other tab
+   Before:
+     field "Amount" = "" invalid=false
+   Now:
+     field "Amount" = "0" invalid=false
+   2 more that end with the same step:
+     type " 0123456789 " into "Account number", go to the other tab:  nothing  →  field "Account number" = " 0123456789 " invalid=false
+     type "49999" into "Amount", go to the other tab:  nothing  →  Reason
+
+5. type "tea" into "Your name", reload
+   Before:
+     field "Your name" = "" invalid=false
+   Now:
+     field "Your name" = "tea" invalid=false
+   1 more that ends with the same step:
+     type "x" into "What for", reload:  nothing  →  field "What for" = "x" invalid=false
+
+6. fill the storage of the browser, type "Material" into "Amount"
+   Before: nothing
+   Now:
+     ERROR [jods] "expense-claim" is not saved on this device. full
+
+For people who already use the app: click "Add an expense", then the update comes.
+   With data of the new version:
+     button "Remove"
+     Kind
+     choice "Kind" = Train of Train|Meals|Material|Car
+     What for
+     field "What for" = "" invalid=false
+     … 3 more
+   With data that the old version saved:
+     button "Remove" disabled
+
+What happens when the changed lines run:
+ claim.ts:67  Object.assign(claim, emptyClaim());
+ claim.ts:68  Object.assign(page, { left: {}, refused: {}, error: "", number: "" });
+ main.ts:63  if (confirm("Empty the whole form?")) startAgain();
+   click "Start again":  (nothing)  →  ASKS Empty the whole form?
+   type "Material" into "Your name", click "Start again":  field "Your name" = "Material" invalid=false  →  ASKS Empty the whole form? | field "Your name" = "" invalid=false
+   type "miles" into "Amount", click "Start again":  field "Amount" = "miles" invalid=false  →  ASKS Empty the whole form? | field "Amount" = "" invalid=false
+   click "Add an expense", click "Start again":  button "Remove" | Kind | choice "Kind" = Train of Train|Meals|Material|Car | What for | 4 more  →  ASKS Empty the whole form? | button "Remove" disabled
+
+All changed lines have run.

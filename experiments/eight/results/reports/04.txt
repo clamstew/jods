@@ -1,0 +1,19 @@
+1189 steps in 48 sessions, 25 s. 3 differences:
+
+1. open the page
+   Before:
+     0 left
+   Now:
+     The list is empty
+
+2. type "3" into "New thing", double-click "Add"
+   Before: nothing
+   Now:
+     1 of 1 left
+
+3. type "3" into "New thing", double-click "Add", click "Packed"
+   Before: nothing
+   Now:
+     Everything is packed
+
+All changed lines have run.

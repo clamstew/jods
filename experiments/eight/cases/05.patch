@@ -1,0 +1,39 @@
+diff --git a/main.ts b/main.ts
+index e67682e..0128340 100644
+--- a/main.ts
++++ b/main.ts
+@@ -4,10 +4,11 @@ import { history } from "jods/history";
+ import { html } from "jods/html";
+ 
+ type Point = { x: number; y: number };
+-type Tool = "Pen" | "Line" | "Rectangle";
++type Tool = "Pen" | "Line" | "Rectangle" | "Ellipse";
+ /** All points of a pen, but only the first and the last one of the others. */
+ type Shape = { tool: Tool; color: string; width: number; points: Point[] };
+ 
++const tools: Tool[] = ["Pen", "Line", "Rectangle", "Ellipse"];
+ const colors: Record<string, string> = { Black: "black", Red: "red", Blue: "blue" };
+ const widths: Record<string, number> = { Thin: 2, Thick: 12 };
+ 
+@@ -24,7 +25,11 @@ function drawShape(context: CanvasRenderingContext2D, { tool, color, width, poin
+   context.lineCap = context.lineJoin = "round";
+   context.beginPath();
+   if (tool === "Rectangle") context.rect(first.x, first.y, last.x - first.x, last.y - first.y);
+-  else {
++  else if (tool === "Ellipse") {
++    // It touches the four sides of the rectangle between the two points.
++    const [rx, ry] = [(last.x - first.x) / 2, (last.y - first.y) / 2];
++    context.ellipse(first.x + rx, first.y + ry, rx, ry, 0, 0, 2 * Math.PI);
++  } else {
+     context.moveTo(first.x, first.y);
+     // A bit to the right: a line without any length would not even leave a dot.
+     for (const { x, y } of points) context.lineTo(x + 0.01, y);
+@@ -126,7 +131,7 @@ class SketchPad extends JodsElement {
+     const plays = player.shown >= 0;
+     this.shapes = plays ? paper.shapes.slice(0, player.shown) : [...paper.shapes];
+     return html`
+-      ${this.choices("tool", ["Pen", "Line", "Rectangle"])}
++      ${this.choices("tool", tools)}
+       ${this.choices("color", Object.keys(colors))}
+       ${this.choices("width", Object.keys(widths))}
+       <canvas

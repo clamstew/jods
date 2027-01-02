@@ -1,0 +1,14 @@
+634 steps in 26 sessions, 23 s. No difference seen.
+
+What happens when the changed lines run:
+ main.ts:71  if (event.button !== 0 || isPlaying()) return;
+ main.ts:74  tool: choice.tool,
+   drag in "Sketch":  picture -1249579008 | button "Undo" disabled | button "Clear" disabled | button "Play" disabled  →  picture -837878714 | button "Undo" | button "Clear" | button "Play"
+   click "Blue", click "Sketch":  button "Undo" disabled | button "Clear" disabled | button "Play" disabled  →  button "Undo" | button "Clear" | button "Play"
+   click "Rectangle", drag in "Sketch":  picture -1249579008  →  picture -1808592322
+   click "Clear", click "Sketch":  button "Clear" disabled | button "Play" disabled  →  button "Clear" | button "Play"
+ main.ts:97  if (!event.ctrlKey || this.drawing || isPlaying()) return;
+   press Ctrl+z, press ArrowLeft:  button "Undo" disabled | button "Clear" disabled | button "Play" disabled | button "Download" disabled  →  button "Undo" | button "Clear" | button "Play" | button "Download"
+   click "Blue", press Ctrl+z:  button "Redo" disabled | button "Clear" disabled | button "Play" disabled  →  button "Redo" | button "Clear" | button "Play"
+
+All changed lines have run.

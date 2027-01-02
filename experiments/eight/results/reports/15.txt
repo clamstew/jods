@@ -1,0 +1,21 @@
+1082 steps in 41 sessions, 31 s. 2 differences:
+
+1. type "3" into "New child", double-click "Add", click "3"
+   Before: nothing
+   Now:
+     button "Rename"
+
+2. type "12" into "New child", type "1" into "New child", double-click "Add", click "121", click "Rename"
+   Only the new version has this: click "Rename"
+
+What happens when the changed lines run:
+ family.ts:40  if (!name || family.children.some((other) => other.id !== child.id && other.name === name)) return false;
+ family.ts:41  child.name = name;
+ family.ts:42  return true;
+   … and 1 more lines
+   click "Rename", click "Save":  Name | field "Name" = "😀 ok" | button "Save" | button "Cancel"  →  button "Rename"
+   type "hashchange" into "Name", click "Save":  😀 ok | Name | field "Name" = "hashchange" | button "Save" | 1 more  →  hashchange | button "Rename"
+   type ", amount: " into "Name", click "Save":  link "121" | 121 | Name | field "Name" = ", amount: " | 2 more  →  link ", amount:" | , amount: | button "Rename"
+   type "hashchange" into "Name", click "Save":  3 | Name | field "Name" = "hashchange" | button "Save" | 1 more  →  hashchange | button "Rename"
+
+All changed lines have run.

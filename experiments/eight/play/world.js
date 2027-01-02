@@ -6,6 +6,8 @@ channel.port1.onmessage = () => waiting.shift()();
 export const turn = () => new Promise((done) => { waiting.push(done); channel.port2.postMessage(0); });
 const NOON = Date.parse("2027-03-10T10:00:00");
 
+const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
+const sent = (body) => { try { return JSON.stringify(sorted(JSON.parse(body))); } catch { return body == null ? "" : String(body); } };
 export class World {
   now = NOON; timers = new Map(); ids = 0; store = new Map(); full = false; net = "ok"; calls = 0; tabs = []; on = 0; said = []; yes = 0; data = {};
   /** people: each tab is another person, on a device of their own. server: the page with the server of a shared app */
@@ -72,6 +74,7 @@ export class World {
     win.performance.now = () => w.now - NOON;
     win.setTimeout = (f, ms, ...a) => w.timer(tab, () => f(...a), ms); win.setInterval = (f, ms, ...a) => w.timer(tab, () => f(...a), ms, true);
     win.clearTimeout = win.clearInterval = win.cancelAnimationFrame = (id) => void w.timers.delete(id); win.requestAnimationFrame = (f) => w.timer(tab, () => f(w.now - NOON), 16); win.requestIdleCallback = (f) => w.timer(tab, () => f({ didTimeout: false, timeRemaining: () => 9 }), 30);
+    win.MessageChannel = class { constructor() { const end = (to) => ({ onmessage: null, postMessage: (data) => void w.timer(tab, () => to().onmessage?.({ data }), 0), close() {}, start() {} }); this.port1 = end(() => this.port2); this.port2 = end(() => this.port1); } }; // React plans its work with it
     let seed = 11; win.Math.random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     win.crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++w.ids).padStart(12, "0")}`;
     const grv = win.crypto.getRandomValues; win.crypto.getRandomValues = (a) => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(win.Math.random() * 4294967296); return a; };
@@ -103,7 +106,7 @@ export class World {
       if (signal?.aborted) return stop();
       signal?.addEventListener("abort", stop);
       const answer = net === "ok" || net === "slow" ? this.api?.(method, u, body ? JSON.parse(body) : undefined, this) ?? [404, { error: "Not found" }] : net === "broken" ? [500, { error: "No luck today" }] : undefined;
-      if (method !== "GET") this.said.push(`SENDS ${method} ${u.pathname} ${body}`);
+      if (method !== "GET") this.said.push(`SENDS ${method} ${u.pathname} ${sent(body)}`.replace(/\b(?=[a-z-]*\d)(?=[\d-]*[a-z])[a-z0-9-]{8,}\b/g, "#")); // made-up ids are different in each app
       this.timer(tab, () => (answer ? yes(new win.Response(JSON.stringify(answer[1]), { status: answer[0], headers: { "content-type": "application/json" } })) : no(new win.TypeError("Failed to fetch"))), ms);
     });
   }

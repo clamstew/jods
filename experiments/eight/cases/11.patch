@@ -1,0 +1,55 @@
+diff --git a/state.ts b/state.ts
+index 0e334e0..5cae68a 100644
+--- a/state.ts
++++ b/state.ts
+@@ -12,6 +12,13 @@ export async function request<T>(url: string, options?: RequestInit): Promise<T>
+   return response.json();
+ }
+ 
++const post = <T>(url: string, body: unknown) =>
++  request<T>(url, {
++    method: "POST",
++    headers: { "content-type": "application/json" },
++    body: JSON.stringify(body),
++  });
++
+ export const shop = store({ stock: {} as Record<string, number> });
+ export const search = store({
+   text: "",
+@@ -43,8 +50,9 @@ async function load(q: string, signal: AbortSignal) {
+     if (signal.aborted) return;
+     search.results = null;
+     search.failed = true;
++  } finally {
++    search.running = false;
+   }
+-  search.running = false;
+ }
+ 
+ setInterval(async () => {
+@@ -78,19 +86,16 @@ export async function sendOrder() {
+   if (!canSend()) return;
+   Object.assign(sending, { busy: true, error: "", number: "" });
+   try {
+-    const { number } = await request<{ number: string }>("/api/orders", {
+-      method: "POST",
+-      headers: { "content-type": "application/json" },
+-      body: JSON.stringify({
+-        email: order.email.trim(),
+-        note: order.note,
+-        lines: order.lines.map(({ id, quantity }) => ({ id, quantity })),
+-      }),
++    const { number } = await post<{ number: string }>("/api/orders", {
++      email: order.email.trim(),
++      note: order.note,
++      lines: order.lines.map(({ id, quantity }) => ({ id, quantity })),
+     });
+     sending.number = number;
+     Object.assign(order, { lines: [], email: "", note: "" });
+   } catch (error) {
+     sending.error = (error as Error).message;
++  } finally {
++    sending.busy = false;
+   }
+-  sending.busy = false;
+ }

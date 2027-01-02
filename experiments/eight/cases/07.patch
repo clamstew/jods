@@ -1,0 +1,49 @@
+diff --git a/main.ts b/main.ts
+index 8b96055..1ae81e3 100644
+--- a/main.ts
++++ b/main.ts
+@@ -9,6 +9,8 @@ import {
+ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+ const value = (event: Event) => (event.target as HTMLInputElement).value;
+ 
++const view = store({ cheapestFirst: false });
++
+ class ProductSearch extends JodsElement {
+   result(product: Product) {
+     return html`
+@@ -22,6 +24,8 @@ class ProductSearch extends JodsElement {
+   }
+ 
+   render() {
++    const { results } = search;
++    const shown = view.cheapestFirst ? results?.toSorted((a, b) => a.price - b.price) : results;
+     return html`
+       <h2>Products</h2>
+       <input
+@@ -31,15 +35,24 @@ class ProductSearch extends JodsElement {
+         .value=${search.text}
+         @input=${(event: Event) => find(value(event))}
+       />
++      <label>
++        <input
++          type="checkbox"
++          data-testid="cheapest-first"
++          .checked=${view.cheapestFirst}
++          @change=${() => (view.cheapestFirst = !view.cheapestFirst)}
++        />
++        Cheapest first
++      </label>
+       ${search.running && html`<p data-testid="searching">Searching…</p>`}
+       ${search.failed &&
+       html`<p data-testid="search-error">
+         The search failed.
+         <button data-testid="retry" @click=${() => find()}>Try again</button>
+       </p>`}
+-      ${search.results?.length === 0 && html`<p data-testid="no-results">Nothing found</p>`}
++      ${results?.length === 0 && html`<p data-testid="no-results">Nothing found</p>`}
+       <ul>
+-        ${search.results?.map((product) => this.result(product))}
++        ${shown?.map((product) => this.result(product))}
+       </ul>
+     `;
+   }

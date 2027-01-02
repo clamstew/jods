@@ -1,0 +1,52 @@
+diff --git a/state.ts b/state.ts
+index c655110..2897ac6 100644
+--- a/state.ts
++++ b/state.ts
+@@ -1,5 +1,4 @@
+ import { computed, store } from "jods";
+-import { batch } from "jods/batch";
+ import { history } from "jods/history";
+ import { persist } from "jods/live";
+ 
+@@ -10,7 +9,8 @@ export const page = store({ onlyLeft: false });
+ export const saved = persist(list, "packing-list"); // saved.open: does it work?
+ if (!Array.isArray(list.items)) list.items = [];
+ export const listHistory = history(list, { maxEntries: 1000 });
+-export const left = computed(() => list.items.filter((item) => !item.packed).length);
++const isLeft = (item: Item) => !item.packed;
++export const left = computed(() => list.items.filter(isLeft).length);
+ 
+ export function add(name: string) {
+   list.items.push({ id: crypto.randomUUID(), name, packed: false });
+@@ -20,22 +20,20 @@ export function remove(id: string) {
+   list.items = list.items.filter((item) => item.id !== id);
+ }
+ 
+-export const visible = () =>
+-  page.onlyLeft ? list.items.filter((item) => !item.packed) : list.items;
++export const visible = () => (page.onlyLeft ? list.items.filter(isLeft) : list.items);
+ 
+ export function removePacked() {
+-  if (left() < list.items.length) list.items = list.items.filter((item) => !item.packed);
++  if (left() < list.items.length) list.items = list.items.filter(isLeft);
+ }
+ 
+ /** Moves a thing past the next one that is visible. */
+ export function move(id: string, by: 1 | -1) {
+   const shown = visible();
+-  const other = shown[shown.findIndex((item) => item.id === id) + by];
+-  if (!other) return;
+-  const from = list.items.findIndex((item) => item.id === id);
+-  const to = list.items.findIndex((item) => item.id === other.id);
+-  batch(() => {
+-    const [item] = list.items.splice(from, 1);
+-    list.items.splice(to, 0, item);
+-  });
++  const at = shown.findIndex((item) => item.id === id);
++  const [item, other] = [shown[at], shown[at + by]];
++  if (!item || !other) return;
++  // The two change places.
++  list.items = list.items.map((each) =>
++    each.id === item.id ? other : each.id === other.id ? item : each
++  );
+ }

@@ -1,0 +1,63 @@
+diff --git a/family.ts b/family.ts
+index afafe88..2303772 100644
+--- a/family.ts
++++ b/family.ts
+@@ -36,6 +36,11 @@ export function addChild(name: string) {
+   family.children.push({ id: id(), name, entries: [] });
+   return true;
+ }
++export function renameChild(child: Child, name: string) {
++  if (!name || family.children.some((other) => other.id !== child.id && other.name === name)) return false;
++  child.name = name;
++  return true;
++}
+ export function saveEntry(child: Child, entry: Entry | undefined, what: string, amount: number) {
+   if (entry) Object.assign(entry, { what, amount });
+   else child.entries.unshift({ id: id(), what, amount });
+diff --git a/main.ts b/main.ts
+index 9a84841..6a4534f 100644
+--- a/main.ts
++++ b/main.ts
+@@ -2,7 +2,7 @@ import { store } from "jods";
+ import { JodsElement } from "jods/element";
+ import { html } from "jods/html";
+ import {
+-  addChild, balance, family, removeEntry, saveEntry, together,
++  addChild, balance, family, removeEntry, renameChild, saveEntry, together,
+   type Child, type Entry,
+ } from "./family";
+ 
+@@ -44,11 +44,33 @@ AllChildren.define("all-children");
+ 
+ class OneChild extends JodsElement {
+   static props = { child: null as Child | null };
++  // The new name while it is being typed.
++  state = store({ name: null as string | null });
++
++  rename(child: Child) {
++    const { state } = this;
++    if (state.name === null) return html`<button @click=${() => (state.name = child.name)}>Rename</button>`;
++    return html`
++      <form
++        @submit=${() => {
++          if (renameChild(child, state.name ?? "")) state.name = null;
++        }}
++      >
++        <label>
++          Name
++          <input .value=${state.name} @input=${(event: Event) => (state.name = value(event))} />
++        </label>
++        <button>Save</button>
++        <button type="button" @click=${() => (state.name = null)}>Cancel</button>
++      </form>
++    `;
++  }
+ 
+   render({ child }: typeof OneChild.props) {
+     if (!child) return null;
+     return html`
+       <h1>${child.name}</h1>
++      ${this.rename(child)}
+       <p>Balance: ${money(balance(child))}</p>
+       <p><a href="#/child/${child.id}/new">New entry</a></p>
+       <ul aria-label="Entries">

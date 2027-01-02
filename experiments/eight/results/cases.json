@@ -1,0 +1,5 @@
+{
+  "note": "Each change with a mistake was played three times for 20 seconds (seeds 7, 8, 9). true: the mistake itself is in the list of differences. The reports are those of seed 7",
+  "refactoring": { "03": [true, true, true], "08": [true, true, true], "11": [true, true, true], "12": [false, false, false] },
+  "feature": { "02": [false, false, false], "05": [false, true, true], "10": [false, false, false], "15": [false, false, false] }
+}

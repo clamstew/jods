@@ -1,0 +1,45 @@
+diff --git a/main.ts b/main.ts
+index ae795c3..fb168d2 100644
+--- a/main.ts
++++ b/main.ts
+@@ -1,7 +1,10 @@
+ import { store } from "jods";
+ import { JodsElement } from "jods/element";
+ import { html } from "jods/html";
+-import { add, left, list, listHistory, move, remove, type Item } from "./state";
++import {
++  add, canUnpack, left, list, listHistory, move, remove, unpackAll,
++  type Item,
++} from "./state";
+ 
+ const page = store({ text: "" });
+ const value = (event: Event) => (event.target as HTMLInputElement).value;
+@@ -68,6 +71,7 @@ class PackingList extends JodsElement {
+       <button data-testid="redo" ?disabled=${!listHistory.canRedo} @click=${() => listHistory.redo()}>
+         Redo
+       </button>
++      <button data-testid="unpack-all" ?disabled=${!canUnpack()} @click=${unpackAll}>Unpack all</button>
+       <ul>
+         ${list.items.map(
+           (item) => html`<li key=${item.id} data-testid="item">
+diff --git a/state.ts b/state.ts
+index e53479d..55a00f3 100644
+--- a/state.ts
++++ b/state.ts
+@@ -19,6 +19,16 @@ export function remove(id: string) {
+   list.items = list.items.filter((item) => item.id !== id);
+ }
+ 
++export const canUnpack = () => left() < list.items.length;
++
++/** Takes all the marks away, as one step for "Undo". */
++export function unpackAll() {
++  if (!canUnpack()) return;
++  batch(() => {
++    for (const item of list.items) if (item.packed) item.packed = false;
++  });
++}
++
+ export function move(id: string, by: 1 | -1) {
+   const from = list.items.findIndex((item) => item.id === id);
+   const to = from + by;
