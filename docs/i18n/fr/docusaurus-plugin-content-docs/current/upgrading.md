@@ -86,24 +86,31 @@ flush();
 | `batch()`, pour que les abonnés s'exécutent une fois | Plus nécessaire pour cela. Nouveau : quand il a fini, la page est dessinée aussi. Utilisez-le là où la ligne suivante a besoin de la nouvelle page, par exemple pour mettre le focus sur un nouveau champ |
 | `useJods()` ou `onUpdate()` qui lit un élément d'une liste | Il s'exécute quand n'importe quelle place de cette liste change, donc un peu plus souvent |
 | `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`. Vous pouvez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
-| `store()` avec un objet imbriqué qui lève une erreur quand on l'inspecte, un objet imbriqué gelé, ou un store imbriqué | Dans la compilation de production, `store()` copie les clés de la racine et revient. Ces trois choses arrivent maintenant au premier usage du store, pas dans `store()`. Après ce premier usage, le store se comporte comme avant |
+| `store()` avec un Proxy imbriqué dont les pièges lèvent une erreur | Dans la compilation de production, `store()` revient. L'erreur vient du premier usage du store |
 
-`store()` inspecte maintenant l'état initial au premier usage. Le premier usage comprend la lecture ou l'écriture d'une propriété, `onUpdate()`, `json()`, `storeOf()`, et `beginBatch()` ou `batch()`. Un piège de proxy qui lève une erreur pendant cette inspection la lève alors. Cette inspection n'exécute pas un getter imbriqué. En développement, `store()` regarde le nouveau store pour un indice, et ce regard commence la même inspection. Si elle lève une erreur, ce contrôle de développement ne la relève pas. L'avertissement de sérialisation vient toujours de `store()` en développement.
+`store()` inspecte maintenant l'état initial au premier usage, pas dans `store()`. Le premier usage est la première lecture ou écriture d'une propriété, `onUpdate()`, `json()`, `storeOf()`, `beginBatch()` ou `batch()`. La copie des objets imbriqués gelés et la liaison des stores imbriqués arrivent alors aussi. Si l'état initial contient un Proxy imbriqué dont le piège `ownKeys`, `getOwnPropertyDescriptor` ou `get` lève une erreur, l'erreur vient de ce premier usage, pas de `store()`. Le store n'est pas inspecté une seconde fois : corrigez l'état au lieu de réessayer. Les getters d'un objet imbriqué ne sont pas exécutés, sauf quand un objet imbriqué gelé est copié. Après le premier usage, le store se comporte comme avant.
 
-Avant, dans la version 6, `store()` inspectait l'état imbriqué tout de suite :
+Dans la compilation de développement, `store()` regarde le nouveau store, et ce regard est le premier usage. Si l'inspection lève une erreur, ce regard ne la relève pas.
+
+Avant, dans la version 6, `store()` revenait, et lire une autre clé n'inspectait pas le Proxy imbriqué. Lister ses clés, si :
 
 ```js
-const frozen = Object.freeze({ count: 1 });
-const todos = store({ box: frozen });
-todos.box.count = 2;
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // 0
+Object.keys(todos.rows); // lève une erreur
 ```
 
-En 7.0, la compilation de production attend le premier usage :
+En 7.0, la compilation de production inspecte à la première lecture :
 
 ```js
-const frozen = Object.freeze({ count: 1 });
-const todos = store({ box: frozen });
-todos.box.count = 2; // copie ici l'objet gelé
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // lève une erreur
 ```
 
 

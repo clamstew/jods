@@ -86,24 +86,31 @@ flush();
 | `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
 | `useJods()` u `onUpdate()` que lee un elemento de una lista | Se ejecuta cuando cambia cualquier lugar de esa lista, así que algo más a menudo |
 | `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`. Puedes cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
-| `store()` con un objeto anidado que lanza un error al inspeccionarlo, un objeto anidado congelado o un store anidado | En la compilación de producción, `store()` copia las claves de la raíz y vuelve. Esas tres cosas ocurren ahora en el primer uso del store, no dentro de `store()`. Después de ese primer uso, el store se comporta como antes |
+| `store()` con un Proxy anidado cuyas trampas lanzan un error | En la compilación de producción, `store()` vuelve. El error sale del primer uso del store |
 
-`store()` ahora inspecciona el estado inicial en el primer uso. El primer uso incluye leer o escribir una propiedad, `onUpdate()`, `json()`, `storeOf()` y `beginBatch()` o `batch()`. Una trampa de proxy que lanza un error mientras se inspecciona ese estado lo lanza entonces. Esa inspección no ejecuta un getter anidado. En desarrollo, `store()` mira el store nuevo para dar una pista, y esa mirada empieza la misma inspección. Si lanza un error, esa comprobación de desarrollo no lo vuelve a lanzar. El aviso de serialización sigue saliendo de `store()` en desarrollo.
+`store()` ahora inspecciona el estado inicial en el primer uso, no dentro de `store()`. El primer uso es la primera lectura o escritura de una propiedad, `onUpdate()`, `json()`, `storeOf()`, `beginBatch()` o `batch()`. Copiar objetos anidados congelados y enlazar stores anidados también ocurre entonces. Si el estado inicial contiene un Proxy anidado cuya trampa `ownKeys`, `getOwnPropertyDescriptor` o `get` lanza un error, el error sale de ese primer uso, no de `store()`. El store no se inspecciona otra vez, así que corrige el estado en lugar de reintentar. Los getters de un objeto anidado no se ejecutan, salvo cuando se copia un objeto anidado congelado. Después del primer uso, el store se comporta como antes.
 
-Antes, en la versión 6, `store()` inspeccionaba el estado anidado al momento:
+En la compilación de desarrollo, `store()` mira el store nuevo, y esa mirada es el primer uso. Si la inspección lanza un error, esa mirada no lo vuelve a lanzar.
+
+Antes, en la versión 6, `store()` volvía, y leer otra clave no inspeccionaba el Proxy anidado. Listar sus claves sí:
 
 ```js
-const frozen = Object.freeze({ count: 1 });
-const todos = store({ box: frozen });
-todos.box.count = 2;
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // 0
+Object.keys(todos.rows); // lanza un error
 ```
 
-En la 7.0, la compilación de producción espera al primer uso:
+En la 7.0, la compilación de producción inspecciona en la primera lectura:
 
 ```js
-const frozen = Object.freeze({ count: 1 });
-const todos = store({ box: frozen });
-todos.box.count = 2; // copia aquí el objeto congelado
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // lanza un error
 ```
 
 

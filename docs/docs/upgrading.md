@@ -86,24 +86,31 @@ flush();
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
 | `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
-| `store()` with a nested object that throws when it is inspected, a frozen nested object, or a nested store | In the production build, `store()` copies the root keys and returns. Those three things now happen at the first use of the store, not inside `store()`. After that first use, the store behaves as before |
+| `store()` with a nested Proxy whose traps throw | In the production build, `store()` returns. The error comes from the first use of the store |
 
-`store()` now inspects the initial state on first use. First use includes reading or writing a property, `onUpdate()`, `json()`, `storeOf()`, and `beginBatch()` or `batch()`. A proxy trap that throws while that state is inspected throws then. A nested getter is not run by that inspection. In development, `store()` looks at the new store for a hint, and that look starts the same inspection. If it throws, that development check does not throw it on. The serializability warning still comes from `store()` in development.
+`store()` now inspects the initial state on first use, not inside `store()`. First use is the first read or write of a property, `onUpdate()`, `json()`, `storeOf()`, `beginBatch()` or `batch()`. Copying frozen nested objects and linking nested stores happen then too. If the initial state contains a nested Proxy whose `ownKeys`, `getOwnPropertyDescriptor` or `get` trap throws, the error comes from that first use, not from `store()`. The store is not inspected again, so fix the state instead of retrying. Getters on a nested object are not run, except when a frozen nested object is copied. After first use, the store behaves as before.
 
-Before, in version 6, `store()` inspected the nested state at once:
+In the development build, `store()` looks at the new store, and that look is the first use. If the inspection throws, that look does not throw it on.
+
+Before, in version 6, `store()` returned, and reading another key did not inspect the nested Proxy. Listing its keys did:
 
 ```js
-const frozen = Object.freeze({ count: 1 });
-const todos = store({ box: frozen });
-todos.box.count = 2;
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // 0
+Object.keys(todos.rows); // throws
 ```
 
-In 7.0, the production build waits until the first use:
+In 7.0, the production build inspects on the first read:
 
 ```js
-const frozen = Object.freeze({ count: 1 });
-const todos = store({ box: frozen });
-todos.box.count = 2; // copies the frozen object here
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // throws
 ```
 
 A run that reads nothing follows the whole store.
