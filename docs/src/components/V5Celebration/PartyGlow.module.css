@@ -176,17 +176,22 @@ html[data-theme="dark"] .orb6 {
   background: radial-gradient(circle closest-side, rgba(96, 165, 250, 0.7) 0%, transparent 72%);
 }
 
-/* Soft diagonal specular shimmer (disco-ball tasteful, not noisy). */
+/* Soft diagonal specular shimmer (disco-ball tasteful, not noisy).
+   The box is wider than the hero so shimmerSweep never brings a box edge into
+   the viewport. A 118deg gradient is still lit on the box edge even when the
+   last stop is transparent; the old inset: -20% -10% box drifted that edge to
+   about 85% of a phone-width hero and left a vertical seam. Gradient stops are
+   scaled with the wider box so the shine stays about the same width. */
 .shimmer {
-  inset: -20% -10%;
+  inset: -20% -55%;
   background: linear-gradient(
     118deg,
     transparent 0%,
-    transparent 42%,
-    rgba(255, 255, 255, 0.22) 48%,
+    transparent 45.4%,
+    rgba(255, 255, 255, 0.22) 48.9%,
     rgba(255, 236, 180, 0.28) 50%,
-    rgba(255, 255, 255, 0.18) 52%,
-    transparent 58%,
+    rgba(255, 255, 255, 0.18) 51.1%,
+    transparent 54.6%,
     transparent 100%
   );
   opacity: 0.45;
@@ -198,11 +203,11 @@ html[data-theme="dark"] .shimmer {
   background: linear-gradient(
     118deg,
     transparent 0%,
-    transparent 40%,
-    rgba(165, 243, 252, 0.18) 46%,
+    transparent 44.3%,
+    rgba(165, 243, 252, 0.18) 47.7%,
     rgba(255, 255, 255, 0.28) 50%,
-    rgba(196, 181, 253, 0.2) 54%,
-    transparent 60%,
+    rgba(196, 181, 253, 0.2) 52.3%,
+    transparent 55.7%,
     transparent 100%
   );
   opacity: 0.55;
