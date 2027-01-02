@@ -21,6 +21,7 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
     const err = e instanceof Error ? e : Error(typeof e === "string" ? e : "damaged saved line");
     try {
       if (disk().getItem(key + ".backup") == null) disk().setItem(key + ".backup", raw);
+      if (disk().getItem(key + ".backup") == null) bare = 1;
     } catch (fail) {
       bare = 1;
       const why = fail instanceof Error ? fail : Error("backup");
@@ -28,7 +29,6 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
         onError?.(why);
       } catch {}
     }
-    if (disk().getItem(key + ".backup") == null) bare = 1;
     console.error(`[jods] "${key}" has a damaged line on this device.`, err);
     if (process.env.NODE_ENV !== "production") console.warn(`[jods] "${key}.backup"`);
     try {

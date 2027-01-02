@@ -151,6 +151,47 @@ describe("damaged saved JSON (#748)", () => {
     stop();
   });
 
+  it("keeps loading later lines when reading the backup key throws", () => {
+    const d = device(), a = open(d, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    a.stop();
+    d.data.set("jods:000/" + key, "{bad");
+    const t = d.tab(), get = t.storage.getItem.bind(t.storage);
+    t.storage.getItem = (name: string) => {
+      if (name === key + ".backup") throw Error("blocked");
+      return get(name);
+    };
+    const errors: unknown[] = [];
+    const s: any = store({ n: 1 });
+    expect(() => persist(s, key, t.storage, (e) => errors.push(e))).not.toThrow();
+    expect(json(s)).toEqual({ n: 4 });
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((e) => e instanceof Error)).toBe(true);
+  });
+
+  it("does not throw from a storage event when reading the backup key throws", () => {
+    const d = device(), a = open(d, { n: 1 }, key), b = open(d, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    d.hear();
+    const [name] = liveLines(d)[0];
+    d.data.set(name, "{bad");
+    const get = b.storage.getItem.bind(b.storage);
+    b.storage.getItem = (keyName: string) => {
+      if (keyName === key + ".backup") throw Error("blocked");
+      return get(keyName);
+    };
+    const ev = new StorageEvent("storage", { key: name, newValue: "{bad" });
+    Object.defineProperty(ev, "storageArea", { value: b.storage });
+    const seen = vi.fn();
+    window.addEventListener("error", seen);
+    expect(() => window.dispatchEvent(ev)).not.toThrow();
+    window.removeEventListener("error", seen);
+    expect(seen).not.toHaveBeenCalled();
+    expect(b.s.n).toBe(4);
+  });
+
   it("still loads a later line when onError throws", () => {
     const d = device(), a = open(d, { n: 1 }, key);
     a.s.n = 4;
