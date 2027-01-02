@@ -17,12 +17,13 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 // expect is "pass" or the name of the invariant that must be violated.
 const CHECKS = [
-  // Current fixed protocol (8b10244e4, #740, #741, #742, #752)
+  // Current fixed protocol (c8287b6a2, #740, #741, #742, #752)
   { id: "no-refusal", module: "LiveProtocolNoRefusal", cfg: "LiveProtocolNoRefusal.cfg", expect: "pass" },
   { id: "fixed", module: "LiveProtocol", cfg: "LiveProtocol_fixed.cfg", expect: "pass" },
   { id: "fixed-key", module: "LiveProtocol", cfg: "LiveProtocol_fixed_key.cfg", expect: "pass" },
   { id: "fixed-disk5", module: "LiveProtocol", cfg: "LiveProtocol_fixed_disk5.cfg", expect: "pass" },
   { id: "fixed-ts3", module: "LiveProtocol", cfg: "LiveProtocol_fixed_ts3.cfg", expect: "pass" },
+  { id: "fixed-ts3-reach", module: "LiveProtocol", cfg: "LiveProtocol_fixed_ts3_reach.cfg", expect: "NoQuiescentTs3WithThreeWrites" },
   // Historical pre-fix expectations (3ffd2113e, kept as regression checks on the model)
   { id: "v700", module: "LiveProtocol", cfg: "LiveProtocol_v700.cfg", expect: "RefusedGoneEverywhere" }, // pre-fix #740
   { id: "fixed-attempt", module: "LiveProtocol", cfg: "LiveProtocol_fixed-attempt.cfg", expect: "RefusedGoneEverywhere" }, // pre-fix #741
