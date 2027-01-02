@@ -3,7 +3,8 @@ import styles from "./PartyGlow.module.css";
 
 /**
  * Diffused celebratory ambience behind the homepage hero.
- * CSS-only, GPU-friendly (transform / opacity). Pointer events stay off.
+ * CSS-only, GPU-friendly (transform / opacity). Softness comes from gradient
+ * falloff so WebKit cannot clip a blur to a moving layer. Pointer events stay off.
  */
 export default function PartyGlow(): React.ReactElement {
   return (

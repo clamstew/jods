@@ -1,4 +1,6 @@
-/* Soft celebratory washes behind hero content. Visible in static shots, refined in motion. */
+/* Soft celebratory washes behind hero content. Visible in static shots, refined in motion.
+   Waves and orbs fade with radial-gradient falloff. A blur filter on these drifting layers is
+   clipped to the layer box on WebKit, which left a hard seam as the wash moved. */
 .glow {
   position: absolute;
   inset: 0;
@@ -16,165 +18,162 @@
   will-change: transform, opacity;
 }
 
-/* Undulating color washes, warm pastels in light, prism/aurora in dark. */
+/* Undulating color washes, warm pastels in light, prism/aurora in dark.
+   Each wave is larger than its visible wash so the gradient reaches transparent
+   before the box edge, even while the drift animation scales and translates it. */
 .wave {
-  border-radius: 50%;
-  filter: blur(48px);
   opacity: 0.55;
   mix-blend-mode: multiply;
 }
 
 .waveA {
-  width: 55%;
-  height: 70%;
-  top: -18%;
-  left: -12%;
+  width: 130%;
+  height: 120%;
+  top: -35%;
+  left: -45%;
   background:
-    radial-gradient(ellipse at 40% 40%, rgba(255, 209, 102, 0.85) 0%, rgba(255, 209, 102, 0) 70%),
-    radial-gradient(ellipse at 70% 60%, rgba(224, 122, 95, 0.55) 0%, transparent 65%);
+    radial-gradient(ellipse 42% 48% at 48% 46%, rgba(255, 209, 102, 0.85) 0%, rgba(255, 209, 102, 0) 72%),
+    radial-gradient(ellipse 38% 42% at 68% 62%, rgba(224, 122, 95, 0.55) 0%, transparent 70%);
   animation: waveDriftA 14s ease-in-out infinite;
 }
 
 .waveB {
-  width: 50%;
-  height: 65%;
-  top: 10%;
-  right: -16%;
+  width: 120%;
+  height: 120%;
+  top: -10%;
+  right: -45%;
   background:
-    radial-gradient(ellipse at 50% 40%, rgba(125, 211, 232, 0.7) 0%, transparent 68%),
-    radial-gradient(ellipse at 30% 70%, rgba(124, 58, 237, 0.35) 0%, transparent 60%);
+    radial-gradient(ellipse 42% 46% at 52% 42%, rgba(125, 211, 232, 0.7) 0%, transparent 70%),
+    radial-gradient(ellipse 36% 40% at 34% 68%, rgba(124, 58, 237, 0.35) 0%, transparent 68%);
   animation: waveDriftB 18s ease-in-out infinite;
 }
 
 .waveC {
-  width: 70%;
-  height: 45%;
-  bottom: -12%;
-  left: 15%;
+  width: 130%;
+  height: 90%;
+  bottom: -35%;
+  left: -10%;
   background:
-    radial-gradient(ellipse at 50% 50%, rgba(255, 236, 180, 0.65) 0%, transparent 70%),
-    radial-gradient(ellipse at 20% 40%, rgba(15, 95, 115, 0.28) 0%, transparent 55%);
+    radial-gradient(ellipse 46% 48% at 52% 52%, rgba(255, 236, 180, 0.65) 0%, transparent 72%),
+    radial-gradient(ellipse 38% 40% at 28% 42%, rgba(15, 95, 115, 0.28) 0%, transparent 68%);
   animation: waveDriftC 16s ease-in-out infinite;
 }
 
 html[data-theme="dark"] .wave {
   mix-blend-mode: screen;
   opacity: 0.7;
-  filter: blur(52px);
 }
 
 html[data-theme="dark"] .waveA {
   background:
-    radial-gradient(ellipse at 35% 40%, rgba(52, 211, 153, 0.55) 0%, transparent 68%),
-    radial-gradient(ellipse at 65% 55%, rgba(34, 211, 238, 0.45) 0%, transparent 62%);
+    radial-gradient(ellipse 44% 50% at 42% 44%, rgba(52, 211, 153, 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 44% at 66% 58%, rgba(34, 211, 238, 0.45) 0%, transparent 68%);
 }
 
 html[data-theme="dark"] .waveB {
   background:
-    radial-gradient(ellipse at 50% 35%, rgba(167, 139, 250, 0.55) 0%, transparent 65%),
-    radial-gradient(ellipse at 40% 70%, rgba(253, 230, 138, 0.28) 0%, transparent 58%);
+    radial-gradient(ellipse 44% 48% at 52% 40%, rgba(167, 139, 250, 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 36% 40% at 42% 68%, rgba(253, 230, 138, 0.28) 0%, transparent 66%);
 }
 
 html[data-theme="dark"] .waveC {
   background:
-    radial-gradient(ellipse at 55% 50%, rgba(45, 212, 191, 0.4) 0%, transparent 70%),
-    radial-gradient(ellipse at 25% 40%, rgba(96, 165, 250, 0.35) 0%, transparent 60%);
+    radial-gradient(ellipse 46% 48% at 55% 52%, rgba(45, 212, 191, 0.4) 0%, transparent 72%),
+    radial-gradient(ellipse 38% 42% at 30% 42%, rgba(96, 165, 250, 0.35) 0%, transparent 68%);
 }
 
-/* Soft bokeh orbs */
+/* Soft bokeh orbs. Boxes are larger than the old blurred discs so the falloff
+   stays inside the layer while they drift. */
 .orb {
-  border-radius: 50%;
-  filter: blur(10px);
   opacity: 0.72;
   animation: orbDrift 11s ease-in-out infinite;
 }
 
 .orb1 {
-  width: 90px;
-  height: 90px;
-  top: 12%;
-  left: 8%;
-  background: radial-gradient(circle, rgba(255, 209, 102, 0.95) 0%, rgba(255, 209, 102, 0) 70%);
+  width: 160px;
+  height: 160px;
+  top: calc(12% - 35px);
+  left: calc(8% - 35px);
+  background: radial-gradient(circle closest-side, rgba(255, 209, 102, 0.95) 0%, rgba(255, 209, 102, 0) 72%);
   animation-duration: 10s;
 }
 
 .orb2 {
-  width: 64px;
-  height: 64px;
-  top: 28%;
-  left: 38%;
-  background: radial-gradient(circle, rgba(224, 122, 95, 0.85) 0%, transparent 70%);
+  width: 120px;
+  height: 120px;
+  top: calc(28% - 28px);
+  left: calc(38% - 28px);
+  background: radial-gradient(circle closest-side, rgba(224, 122, 95, 0.85) 0%, transparent 72%);
   animation-duration: 13s;
   animation-delay: -2s;
 }
 
 .orb3 {
-  width: 110px;
-  height: 110px;
-  top: 8%;
-  right: 18%;
-  background: radial-gradient(circle, rgba(125, 211, 232, 0.8) 0%, transparent 68%);
+  width: 190px;
+  height: 190px;
+  top: calc(8% - 40px);
+  right: calc(18% - 40px);
+  background: radial-gradient(circle closest-side, rgba(125, 211, 232, 0.8) 0%, transparent 72%);
   animation-duration: 15s;
   animation-delay: -4s;
 }
 
 .orb4 {
-  width: 52px;
-  height: 52px;
-  bottom: 28%;
-  left: 22%;
-  background: radial-gradient(circle, rgba(124, 58, 237, 0.55) 0%, transparent 70%);
+  width: 100px;
+  height: 100px;
+  bottom: calc(28% - 24px);
+  left: calc(22% - 24px);
+  background: radial-gradient(circle closest-side, rgba(124, 58, 237, 0.55) 0%, transparent 72%);
   animation-duration: 12s;
   animation-delay: -1s;
 }
 
 .orb5 {
-  width: 76px;
-  height: 76px;
-  bottom: 18%;
-  right: 12%;
-  background: radial-gradient(circle, rgba(255, 209, 102, 0.7) 0%, transparent 68%);
+  width: 140px;
+  height: 140px;
+  bottom: calc(18% - 32px);
+  right: calc(12% - 32px);
+  background: radial-gradient(circle closest-side, rgba(255, 209, 102, 0.7) 0%, transparent 72%);
   animation-duration: 14s;
   animation-delay: -6s;
 }
 
 .orb6 {
-  width: 44px;
-  height: 44px;
-  top: 48%;
-  right: 36%;
-  background: radial-gradient(circle, rgba(15, 95, 115, 0.45) 0%, transparent 70%);
+  width: 88px;
+  height: 88px;
+  top: calc(48% - 22px);
+  right: calc(36% - 22px);
+  background: radial-gradient(circle closest-side, rgba(15, 95, 115, 0.45) 0%, transparent 72%);
   animation-duration: 9s;
   animation-delay: -3s;
 }
 
 html[data-theme="dark"] .orb {
   opacity: 0.85;
-  filter: blur(12px);
 }
 
 html[data-theme="dark"] .orb1 {
-  background: radial-gradient(circle, rgba(52, 211, 153, 0.9) 0%, transparent 70%);
+  background: radial-gradient(circle closest-side, rgba(52, 211, 153, 0.9) 0%, transparent 72%);
 }
 
 html[data-theme="dark"] .orb2 {
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.8) 0%, transparent 70%);
+  background: radial-gradient(circle closest-side, rgba(167, 139, 250, 0.8) 0%, transparent 72%);
 }
 
 html[data-theme="dark"] .orb3 {
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.85) 0%, transparent 68%);
+  background: radial-gradient(circle closest-side, rgba(34, 211, 238, 0.85) 0%, transparent 72%);
 }
 
 html[data-theme="dark"] .orb4 {
-  background: radial-gradient(circle, rgba(253, 230, 138, 0.65) 0%, transparent 70%);
+  background: radial-gradient(circle closest-side, rgba(253, 230, 138, 0.65) 0%, transparent 72%);
 }
 
 html[data-theme="dark"] .orb5 {
-  background: radial-gradient(circle, rgba(244, 114, 182, 0.55) 0%, transparent 68%);
+  background: radial-gradient(circle closest-side, rgba(244, 114, 182, 0.55) 0%, transparent 72%);
 }
 
 html[data-theme="dark"] .orb6 {
-  background: radial-gradient(circle, rgba(96, 165, 250, 0.7) 0%, transparent 70%);
+  background: radial-gradient(circle closest-side, rgba(96, 165, 250, 0.7) 0%, transparent 72%);
 }
 
 /* Soft diagonal specular shimmer (disco-ball tasteful, not noisy). */
@@ -222,7 +221,6 @@ html[data-theme="dark"] .shimmer {
     transparent 100%
   );
   opacity: 0.55;
-  filter: blur(0.4px);
   animation: glintFlash 7s ease-in-out infinite;
 }
 
@@ -390,7 +388,6 @@ html[data-theme="dark"] .spark {
 @media (max-width: 960px) {
   .wave {
     opacity: 0.48;
-    filter: blur(40px);
   }
 
   .orb {
