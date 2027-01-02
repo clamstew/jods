@@ -179,7 +179,7 @@ flush();
 
 In version 6, `batch()` and `beginBatch()` took a store. That argument was only checked. It had to be a store root. One batch already covered every store written in it. The TypeError `batch expects a jods store root` is gone. `commitBatch()` never took a store.
 
-The development build of `jods/batch` checks `batch()`. Calling `batch(store, fn)` then throws `TypeError: batch() takes only a function: use batch(fn)`. The production build skips the check, so it adds 0 B. `batch(store, fn)` uses the store as the function. A store is not a function, so the call throws a TypeError. The function passed after the store does not run. `beginBatch(store)` ignores the store and opens a batch.
+Development builds of `jods/batch` throw `TypeError: batch() takes only a function: use batch(fn)`. In production, `batch(store, fn)` calls the store as the function and throws a TypeError, and `beginBatch(store)` ignores the store.
 
 ```js
 // version 6
