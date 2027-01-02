@@ -345,6 +345,8 @@ const make = (store: any): Recorder => {
       who = r.n.has(who) ? name() : who.replace("~", "");
       r.c = 0;
       r.z(all(root));
+      r.z([...wait]);
+      r.z([...kept]);
     },
     z(ops) {
       ops?.forEach((op) => {
@@ -386,7 +388,7 @@ const make = (store: any): Recorder => {
     }
     if (!later(op, p.o)) return false;
     if (p.o && (!shared(r) || p.o[1] === op[1])) {
-      if (shared(r) && wait.has(p.o)) kept.add(p.o); // this tab replaced its own write: put it back if the later one is refused
+      if (p.o[1] === op[1] && wait.has(p.o)) kept.add(p.o); // this tab replaced its own write: put it back if the later one is refused
       wait.delete(p.o); // another tab's pending write stays until that later op is confirmed or refused
     }
     p.o = op;
@@ -615,7 +617,7 @@ const make = (store: any): Recorder => {
           fresh.push(op);
           if (!sure) wait.add(op);
         } else if (sure && (old && !later(old, op) ? wait.delete(old) : wait.size && r.u.add(op))) known.push(op);
-        else if (!sure && shared(r) && old && later(old, op) && [...wait].some((had) => same(had, old))) wait.add(op); // keep a pending loser until the later op is confirmed or refused
+        else if (!sure && old && later(old, op) && [...wait].some((had) => same(had, old))) wait.add(op); // keep a pending loser until the later op is confirmed or refused
       }
       if (no[0]) {
         for (const op of [...kept].sort((a, b) => (later(b, a) ? 1 : -1))) if (put(op)) {
