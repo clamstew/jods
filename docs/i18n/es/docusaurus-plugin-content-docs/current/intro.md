@@ -19,35 +19,96 @@ import { persist } from "jods/live";
 
 const todos = store({
   items: [],
-  left: computed(() => todos.items.filter(todo => !todo.done).length),
+  left: computed(
+    () =>
+      todos.items.filter(
+        (todo) => !todo.done,
+      ).length,
+  ),
 });
 persist(todos, "todos");
 const todosHistory = history(todos);
 
-// What someone is typing: its own store, so it is not saved and makes no undo steps.
+// What someone is typing: its own
+// store, so it is not saved and
+// makes no undo steps.
 const form = store({ text: "" });
 
 function add() {
   const text = form.text.trim();
   if (!text) return;
-  todos.items.push({ id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2), text, done: false });
+  const id = crypto.randomUUID
+    ? crypto.randomUUID()
+    : Math.random()
+        .toString(36)
+        .slice(2);
+  todos.items.push({
+    id,
+    text,
+    done: false,
+  });
   form.text = "";
 }
 
 class TodoApp extends JodsElement {
   render() {
     return html`
-      <input .value=${form.text} @input=${event => form.text = event.target.value} @keydown=${event => event.key === "Enter" && add()} />
-      <button type="button" @click=${add}>Add</button>
+      <input
+        .value=${form.text}
+        @input=${(event) =>
+          (form.text =
+            event.target.value)}
+        @keydown=${(event) =>
+          event.key === "Enter" &&
+          add()}
+      />
+      <button
+        type="button"
+        @click=${add}
+      >Add</button>
       <ul>
-        ${todos.items.map(todo => html`<li key=${todo.id}>
-          <label><input type="checkbox" .checked=${todo.done} @change=${() => todo.done = !todo.done} /> ${todo.text}</label>
-          <button type="button" @click=${() => todos.items = todos.items.filter(item => item.id !== todo.id)}>Remove</button>
-        </li>`)}
+        ${todos.items.map(
+          (todo) => html`
+            <li key=${todo.id}>
+              <label>
+                <input
+                  type="checkbox"
+                  .checked=${todo.done}
+                  @change=${() =>
+                    (todo.done =
+                      !todo.done)}
+                />
+                ${todo.text}
+              </label>
+              <button
+                type="button"
+                @click=${() =>
+                  (todos.items =
+                    todos.items.filter(
+                      (item) =>
+                        item.id !==
+                        todo.id,
+                    ))}
+              >Remove</button>
+            </li>
+          `,
+        )}
       </ul>
       <p>${todos.left} left</p>
-      <button type="button" ?disabled=${!todosHistory.canUndo} @click=${todosHistory.undo}>Undo</button>
-      <button type="button" ?disabled=${!todosHistory.canRedo} @click=${todosHistory.redo}>Redo</button>
+      <button
+        type="button"
+        ?disabled=${
+          !todosHistory.canUndo
+        }
+        @click=${todosHistory.undo}
+      >Undo</button>
+      <button
+        type="button"
+        ?disabled=${
+          !todosHistory.canRedo
+        }
+        @click=${todosHistory.redo}
+      >Redo</button>
     `;
   }
 }
@@ -77,7 +138,14 @@ Para probarlo en un proyecto real, sigue el [inicio rápido](./tutorials/quickst
 `left` es un `computed()` en el store. Lee `todos.left` como cualquier otra clave.
 
 ```js
-todos.items.push({ id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2), text: "milk", done: false });
+const id = crypto.randomUUID
+  ? crypto.randomUUID()
+  : Math.random().toString(36).slice(2);
+todos.items.push({
+  id,
+  text: "milk",
+  done: false,
+});
 todos.left; // 1
 todos.items[0].done = true;
 todos.left; // 0
