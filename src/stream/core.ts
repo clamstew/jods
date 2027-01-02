@@ -42,10 +42,9 @@ function validate(
 /**
  * Stream events from an async source into a jods store.
  *
- * `stream()` is a one-way, append-only transport. Unlike {@link sync}
- * (bidirectional) or `persist` (snapshot/restore), it only *receives*: it
- * injects remote events by mutating the store proxy directly, never via
- * JSON Patch. Each event flows through an optional pipeline:
+ * `stream()` is a one-way, append-only transport. Unlike `sync()` and `persist()` of
+ * `jods/live` it only *receives*: it injects remote events by mutating the store
+ * proxy directly. Each event flows through an optional pipeline:
  * `parseJson` → `filter` → `transform` → `schema`, then lands via `into`
  * (path / handler) or a shallow merge.
  *
@@ -172,7 +171,7 @@ export function stream<T extends StoreState>(
     };
 
     if (coalesce) {
-      runBatch(store as Store<T>, applyAll);
+      runBatch(applyAll);
     } else {
       applyAll();
     }

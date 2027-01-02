@@ -4,9 +4,9 @@
  * generation case fail on main at 4301b3e1b. The others keep current behavior.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../../index";
+import { computed, json, onUpdate, store, flush } from "../../../index";
 import { history } from "../../../history";
-import { persist } from "../../../persist";
+import { persist } from "../../../live";
 import { NODE } from "../../../core/store/engine";
 import { resetBatchState } from "../../../test/engineTestUtils";
 
@@ -53,6 +53,7 @@ describe("Symbol keys are not reactive", () => {
     });
     s[tag] = 1;
     s.a = 2;
+    flush();
     expect(seen).toEqual([0]);
   });
 
@@ -60,12 +61,13 @@ describe("Symbol keys are not reactive", () => {
     const s = store({ a: 1 }) as any;
     s[tag] = 0;
     let runs = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       runs++;
       void s[tag];
     });
     s[tag] = 1;
     s.a = 2;
+    flush();
     expect(runs).toBe(1);
   });
 
@@ -74,6 +76,7 @@ describe("Symbol keys are not reactive", () => {
     const fn = vi.fn();
     onUpdate(s, fn);
     s.a = 2;
+    flush();
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
@@ -89,10 +92,12 @@ describe("Symbol keys are not reactive", () => {
     });
     mode = 1;
     s.a = 2;
+    flush();
     expect(runs).toBe(2);
     s.a = 3;
     s.b = 1;
     s[tag] = 1;
+    flush();
     expect(runs).toBe(2);
 
     let cMode = 0;
@@ -103,14 +108,17 @@ describe("Symbol keys are not reactive", () => {
       cRuns++;
       return cMode ? t[tag] : t.a;
     });
+    flush();
     expect(c()).toBe(1);
     cMode = 1;
     t.a = 2;
+    flush();
     expect(c()).toBe(0);
     expect(cRuns).toBe(2);
     t.a = 3;
     t.b = 1;
     t[tag] = 1;
+    flush();
     expect(c()).toBe(0);
     expect(cRuns).toBe(2);
   });
@@ -125,8 +133,10 @@ describe("Symbol keys are not reactive", () => {
       void s[tag];
     });
     s.a = 2;
+    flush();
     expect(runs).toBe(2);
     s[tag] = 1;
+    flush();
     expect(runs).toBe(2);
   });
 
@@ -146,6 +156,7 @@ describe("Symbol keys are not reactive", () => {
         read(s);
       });
       s.a = 2;
+      flush();
       expect(runs).toBe(2);
     }
   });
@@ -173,32 +184,23 @@ describe("Symbol keys are not reactive", () => {
     expect(keys).toBe(2);
   });
 
-  it("does not bump the key generation when a Symbol key is added or deleted", () => {
-    const s = store({ a: 1 }) as any;
-    const k0 = s[NODE].k;
-    s[tag] = 1;
-    s[tag] = 2;
-    delete s[tag];
-    expect(s[NODE].k).toBe(k0);
-    s.b = 2;
-    expect(s[NODE].k).toBe(k0 + 1);
-  });
-
   it("still wakes key-set readers and getState() for string keys", () => {
     const s = store({ a: 1 }) as any;
     let keys = 0;
     let gs = 0;
     const keysC = computed(() => (keys++, Object.keys(s).join()));
-    s.subscribe(() => {
+    onUpdate(s, () => {
       gs++;
-      s.getState();
+      json(s);
     });
     keysC();
     s.b = 2;
+    flush();
     expect(keysC()).toBe("a,b");
     expect(keys).toBe(2);
     expect(gs).toBe(2);
     delete s.b;
+    flush();
     expect(keysC()).toBe("a");
     expect(keys).toBe(3);
     expect(gs).toBe(3);
@@ -218,39 +220,33 @@ describe("history, persist, and a Symbol write", () => {
     s[tag] = 9;
     await Promise.resolve();
     h.flush();
+    flush();
     expect(h.canUndo).toBe(false);
     s.a = 2;
     await Promise.resolve();
     h.flush();
+    flush();
     expect(h.canUndo).toBe(true);
     h.undo();
+    flush();
     expect(s.a).toBe(1);
     expect(s[tag]).toBe(9);
     h.destroy();
   });
 
-  it("persist still saves string keys and ignores Symbol keys", async () => {
-    const mem: Record<string, string> = {};
-    const storage = {
-      getItem: (k: string) => mem[k] ?? null,
-      setItem: (k: string, v: string) => {
-        mem[k] = v;
-      },
-      removeItem: (k: string) => {
-        delete mem[k];
-      },
-    };
-    const s = store({ a: 1 }) as any;
-    const stop = persist(storage, s, { key: "sym-keys", debounceMs: 0 });
+  it("persist() saves string keys and ignores Symbol keys", () => {
+    const s = store({ a: 1, in: { b: 1 } }) as any, stop = persist(s, "sym-keys");
     s[tag] = 3;
+    s.in[tag] = 4;
     s.a = 2;
-    await vi.waitFor(() => {
-      expect(JSON.parse(mem["sym-keys"] || "{}").a).toBe(2);
-    });
-    const saved = JSON.parse(mem["sym-keys"]);
-    expect(saved.a).toBe(2);
-    expect(Object.keys(saved).some((k) => k.startsWith("Symbol("))).toBe(false);
-    if (typeof stop === "function") stop();
-    else await stop.then((fn: () => void) => fn());
+    s.in.b = 2;
+    flush();
+    stop();
+    const again = store({ a: 1, in: { b: 1 } }) as any;
+    persist(again, "sym-keys")();
+    expect(json(again)).toEqual({ a: 2, in: { b: 2 } });
+    expect([again[tag], again.in[tag]]).toEqual([undefined, undefined]);
+    expect([s[tag], s.in[tag]]).toEqual([3, 4]);
+    localStorage.clear();
   });
 });

@@ -3,7 +3,7 @@
  * and reactive locale changes through an ordinary jods store.
  */
 import { describe, it, expect } from "vitest";
-import { store, onUpdate } from "../../index";
+import { store, onUpdate, flush } from "../../index";
 import { JodsElement } from "../../element";
 import { i18n, type I18nState } from "../../i18n";
 
@@ -63,6 +63,7 @@ describe("jods/i18n", () => {
       seen.push(t("hello", { name: "Pip" }));
     });
     i18nStore.locale = "es";
+    flush();
     expect(seen.at(-1)).toBe("¡Hola, Pip!");
     expect(seen).toContain("¡Hola, Pip!");
     stop();
@@ -144,6 +145,7 @@ describe("jods/i18n", () => {
     Hello.define("i18n-late-locale");
     const el = new Hello();
     document.body.append(el);
+    flush();
     expect(el.textContent).toBe("Hello, Ada!");
     s.messages.fr = { hello: "Bonjour, {name} !" };
     await new Promise((r) => setTimeout(r));
@@ -180,6 +182,7 @@ describe("jods/i18n", () => {
     i18nStore.messages.es = mod.default;
     i18nStore.locale = "es";
 
+    flush();
     expect(t("hello", { name: "Ada" })).toBe("¡Hola, Ada!");
     expect(t("onlyEn")).toBe("English only"); // fallback while es lacks the key
     expect(seen.at(-1)).toBe("¡Hola, Ada!");

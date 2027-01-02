@@ -5,33 +5,36 @@ import { describe, it, expect } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { history } from "../../../history";
-import { G } from "../../../core/store/engine";
-import { readersOf } from "../../../test/engineTestUtils";
+import { G, storeOf, subscribe } from "../../../core/store/engine";
+import { readersOf, printed } from "../../../test/engineTestUtils";
 import { batch } from "../../../batch/index";
 import { assign } from "../../../core/store/engine";
+import { flush, json, onUpdate } from "../../../index";
 
 describe("subscribe dynamic dependency re-tracking", () => {
   it("picks up conditional reads after a branch flips", () => {
     const s = store({ show: false, secret: "v1" });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       if (s.show) void s.secret;
     });
 
     calls = 0;
     s.show = true;
+    flush();
     expect(calls).toBeGreaterThan(0);
 
     calls = 0;
     s.secret = "v2";
+    flush();
     expect(calls).toBeGreaterThan(0);
   });
 
   it("drops deps that are no longer read", () => {
     const s = store({ mode: "a", a: 1, b: 1 });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       if (s.mode === "a") void s.a;
       else void s.b;
@@ -39,21 +42,24 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     calls = 0;
     s.mode = "b";
+    flush();
     expect(calls).toBeGreaterThan(0);
 
     calls = 0;
     s.a = 2;
+    flush();
     expect(calls).toBe(0);
 
     calls = 0;
     s.b = 2;
+    flush();
     expect(calls).toBeGreaterThan(0);
   });
 
   it("clears currentSubscriber and busy if the subscriber throws", () => {
     const s = store({ n: 0 });
     expect(() => {
-      s.subscribe(() => {
+      onUpdate(s, () => {
         void s.n;
         throw new Error("boom");
       });
@@ -63,12 +69,13 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     // Throwing during the initial call unsubscribes; later writes still work.
     let saw = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.n;
       saw = true;
     });
     saw = false;
     s.n = 1;
+    flush();
     expect(saw).toBe(true);
     expect(G.cur).toBeFalsy();
   });
@@ -79,7 +86,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     let queued = false;
     let first = true;
 
-    s.subscribe(() => {
+    onUpdate(s, () => {
       if (first) {
         first = false;
         paints++;
@@ -110,25 +117,29 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const nav = store({ tab: "home" as "home" | "users" });
     const users = store({ search: "" });
     let calls = 0;
-    nav.subscribe(() => {
+    onUpdate(nav, () => {
       calls++;
       if (nav.tab === "users") void users.search;
     });
 
     calls = 0;
     nav.tab = "users";
+    flush();
     expect(calls).toBeGreaterThan(0);
 
     calls = 0;
     users.search = "q";
+    flush();
     expect(calls).toBeGreaterThan(0); // still on users tab
 
     calls = 0;
     nav.tab = "home";
+    flush();
     expect(calls).toBeGreaterThan(0);
 
     calls = 0;
     users.search = "q2";
+    flush();
     expect(calls).toBe(0); // switched away, users must not drive nav
   });
 
@@ -136,13 +147,17 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const nav = store({ tab: "users" as "home" | "users" });
     const users = store({ search: "" });
     const seen: string[] = [];
-    nav.subscribe(() => {
+    onUpdate(nav, () => {
       if (nav.tab === "users") seen.push(users.search);
     });
+    flush();
 
     users.search = "q1";
+    flush();
     users.search = "q2";
+    flush();
     users.search = "q3";
+    flush();
     expect(seen.filter((s) => s.startsWith("q"))).toEqual(["q1", "q2", "q3"]);
   });
 
@@ -150,17 +165,19 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const nav = store({ tab: "users" as "home" | "users" });
     const users = store({ profile: { name: "a" } });
     let calls = 0;
-    nav.subscribe(() => {
+    onUpdate(nav, () => {
       calls++;
       if (nav.tab === "users") void users.profile.name;
     });
 
     calls = 0;
     users.profile.name = "b";
+    flush();
     expect(calls).toBeGreaterThan(0);
 
     calls = 0;
     users.profile.name = "c";
+    flush();
     expect(calls).toBeGreaterThan(0);
   });
 
@@ -168,17 +185,18 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const outer = store({ a: 1 });
     const inner = store({ n: 0 });
     let outerCalls = 0;
-    outer.subscribe(() => {
+    onUpdate(outer, () => {
       outerCalls++;
       void outer.a;
       // Nested subscribe must restore currentSubscriber so outer.a still tracks.
-      inner.subscribe(() => {
+      onUpdate(inner, () => {
         void inner.n;
       });
     });
 
     outerCalls = 0;
     outer.a = 2;
+    flush();
     expect(outerCalls).toBe(1);
     expect(G.cur).toBeFalsy();
   });
@@ -187,7 +205,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s = store({ a: 1 });
     let calls = 0;
     let shouldThrow = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       if (shouldThrow) throw new Error("boom");
       void s.a;
@@ -195,15 +213,16 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     shouldThrow = true;
     calls = 0;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
     expect(G.cur).toBeFalsy();
 
     // Prior dep on `a` restored, subscription still live.
     shouldThrow = false;
     calls = 0;
     s.a = 3;
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -212,7 +231,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const other = store({ n: 0 });
     let calls = 0;
     let phase: "own" | "foreign" = "own";
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       if (phase === "own") void s.a;
       else void other.n;
@@ -221,14 +240,17 @@ describe("subscribe dynamic dependency re-tracking", () => {
     phase = "foreign";
     calls = 0;
     s.a = 2; // still subscribed to a → retracks as foreign-only
+    flush();
     expect(calls).toBe(1);
 
     calls = 0;
     s.a = 3;
+    flush();
     expect(calls).toBe(0); // stale own dep must be gone
 
     calls = 0;
     other.n = 1;
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -240,7 +262,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       }),
     });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       void s.a;
       void s.dbl;
@@ -248,6 +270,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     calls = 0;
     s.a = 2;
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -260,13 +283,14 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     let calls = 0;
     let last = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       last = s.dbl as unknown as number;
     });
 
     calls = 0;
     s.a = 2;
+    flush();
     expect(calls).toBe(1);
     expect(last).toBe(4);
   });
@@ -280,7 +304,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       }),
     });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       if (s.mode === "on") void s.dbl;
       else void s.mode;
@@ -288,23 +312,25 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     calls = 0;
     s.mode = "off";
+    flush();
     expect(calls).toBeGreaterThan(0);
 
     calls = 0;
     s.a = 99;
+    flush();
     expect(calls).toBe(0);
   });
 
   it("notifies peer-store subscribers when written inside another store's batch", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({ b: 1 });
     let saw: number | undefined;
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       saw = s2.b;
     });
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
+    flush();
     expect(saw).toBe(5);
   });
 
@@ -313,13 +339,17 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const b = store({ y: 0 });
     const c = computed(() => a.x * 2);
     const seen: number[] = [];
-    b.subscribe(() => {
+    onUpdate(b, () => {
       void b.y;
+      flush();
       seen.push(c());
     });
+    flush();
     expect(seen).toEqual([2]);
     a.x = 2;
+    flush();
     a.x = 3;
+    flush();
     expect(seen).toEqual([2, 4, 6]);
   });
 
@@ -333,11 +363,12 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     void s2.dbl; // warm
     const seen: number[] = [];
-    s1.subscribe(() => {
+    onUpdate(s1, () => {
       seen.push(s2.dbl as unknown as number);
     });
     seen.length = 0;
     s2.b = 5;
+    flush();
     expect(seen).toEqual([10]);
   });
 
@@ -345,13 +376,15 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s1 = store({ n: 0 });
     const s2 = store({ b: 1 });
     const c = computed(() => s2.b * 3);
+    flush();
     expect(c()).toBe(3); // warm
     const seen: number[] = [];
-    s1.subscribe(() => {
+    onUpdate(s1, () => {
       seen.push(c());
     });
     seen.length = 0;
     s2.b = 4;
+    flush();
     expect(seen).toEqual([12]);
   });
 
@@ -365,12 +398,13 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     void s2.dbl;
     const seen: number[] = [];
-    s1.subscribe(() => {
+    onUpdate(s1, () => {
       void s2.b;
       seen.push(s2.dbl as unknown as number);
     });
     expect(seen).toEqual([2]);
     s2.b = 5;
+    flush();
     expect(seen).toEqual([2, 10]);
   });
 
@@ -378,15 +412,17 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s = store({ items: [1, 2] as number[] });
     const s2 = store({ n: 0 });
     const c = computed(() => s.items.length * 10);
+    flush();
     expect(c()).toBe(20); // warm
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(c());
     });
     seen.length = 0;
     s.items.push(3);
     // Array mutators may notify via root clone and nested length sync (#121);
     // assert freshness, not exact paint count.
+    flush();
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.at(-1)).toBe(30);
   });
@@ -402,11 +438,12 @@ describe("subscribe dynamic dependency re-tracking", () => {
       dbl: computed(() => (s2.b as number) * 2),
     });
     const seen: number[] = [];
-    s1.subscribe(() => {
+    onUpdate(s1, () => {
       seen.push(s1.dbl as unknown as number);
     });
     seen.length = 0;
     s2.b = 10;
+    flush();
     expect(seen).toEqual([20]);
   });
 
@@ -419,11 +456,12 @@ describe("subscribe dynamic dependency re-tracking", () => {
     });
     const s1 = store({ a: 1 });
     const seen: number[] = [];
-    s1.subscribe(() => {
+    onUpdate(s1, () => {
       seen.push((s1.a as number) + (s2.dbl as unknown as number));
     });
     seen.length = 0;
     s2.b = 10;
+    flush();
     expect(seen).toEqual([21]);
   });
 
@@ -431,7 +469,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s = store({ a: 1, b: 1 });
     let calls = 0;
     let shouldThrow = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       void s.a;
       if (shouldThrow) throw new Error("boom");
@@ -440,13 +478,14 @@ describe("subscribe dynamic dependency re-tracking", () => {
 
     shouldThrow = true;
     calls = 0;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
 
     shouldThrow = false;
     calls = 0;
     s.b = 3;
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -459,14 +498,16 @@ describe("subscribe dynamic dependency re-tracking", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.dbl as unknown as number);
     });
     seen.length = 0;
     assign((s as any), { a: 5 });
+    flush();
     expect(seen).toEqual([10]);
     const after = seen.length;
     s.unrelated = 1;
+    flush();
     expect(seen.length).toBe(after); // no leftover __pc fire
   });
 
@@ -475,20 +516,21 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s2 = store({ b: 1 });
     const seen: number[] = [];
     let shouldThrow = false;
-    s1.subscribe(() => {
+    onUpdate(s1, () => {
       if (shouldThrow) throw new Error("boom");
       seen.push(s2.b);
     });
     expect(seen).toEqual([1]);
 
     shouldThrow = true;
-    expect(() => {
+    expect(printed(() => {
       s2.b = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
 
     shouldThrow = false;
     seen.length = 0;
     s2.b = 3;
+    flush();
     expect(seen).toEqual([3]); // foreign dep restored
 
     const n = seen.length;
@@ -500,34 +542,36 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s = store({ a: 1, b: 1 });
     let shouldThrow = false;
     let lastA = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       lastA = s.a;
       if (shouldThrow) throw new Error("boom");
       void s.b;
     });
 
     shouldThrow = true;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
 
     shouldThrow = false;
     s.a = 3;
-    expect(lastA).toBe(3); // fresh snapshot, not stale a=2
+    flush();
+    expect(lastA).toBe(3);
   });
 
   it("notifies peer nested write inside another store's batch", () => {
     const s1 = store({ a: 1 });
     const s2 = store({ nested: { x: 1 } });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(s2.nested.x);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       s2.nested.x = 10;
     });
+    flush();
     expect(seen).toEqual([10]);
   });
 
@@ -535,14 +579,15 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s1 = store({ a: 1 });
     const s3 = store({ x: 1 } as { x?: number });
     const seen: unknown[] = [];
-    s3.subscribe(() => {
+    onUpdate(s3, () => {
       seen.push(s3.x);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       delete s3.x;
     });
+    flush();
     expect(seen).toEqual([undefined]);
   });
 
@@ -550,14 +595,15 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s1 = store({ a: 1 });
     const s2 = store({ items: [1] });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(s2.items.length);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       s2.items.push(2);
     });
+    flush();
     expect(seen).toEqual([2]);
   });
 
@@ -565,14 +611,15 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s1 = store({ a: 1 });
     const s2 = store({ nested: { x: 1 } as { x?: number } });
     const seen: unknown[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(s2.nested.x);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       delete s2.nested.x;
     });
+    flush();
     expect(seen).toEqual([undefined]);
   });
 
@@ -581,18 +628,18 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const c = computed(() => s.a * 2);
     const seenC: number[] = [];
     let boom = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.a;
       if (boom) throw new Error("sub1 fail");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seenC.push(c());
     });
     seenC.length = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       assign((s as any), { a: 2 });
-    }).toThrow("sub1 fail");
+    })).toContain("sub1 fail");
     boom = false;
     // Delivered in assign's finally (a=2 → c=4), not leaked to a later write.
     // (main can leave c stale at 2; we keep the computed fresh.)
@@ -607,18 +654,18 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const c = computed(() => s.a * 2);
     const seenC: number[] = [];
     let boom = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.a;
       if (boom) throw new Error("sub1");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seenC.push(c());
     });
     seenC.length = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("sub1");
+    })).toContain("sub1");
     boom = false;
     expect(seenC).toEqual([4]);
     const n = seenC.length;
@@ -630,14 +677,15 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.y}`);
     });
-    a.subscribe(() => {
+    onUpdate(a, () => {
       b.y = a.x * 10;
     });
     seen.length = 0;
     a.x = 1;
+    flush();
     expect(seen).toContain("1/10");
     expect(seen[0]).toBe("1/0");
   });
@@ -653,18 +701,20 @@ describe("subscribe dynamic dependency re-tracking", () => {
         if (s.a === 1) s.b = 8;
       };
       if (order === "reader-first") {
-        s.subscribe(reader);
-        s.subscribe(writer);
+        onUpdate(s, reader);
+        onUpdate(s, writer);
       } else {
-        s.subscribe(writer);
-        s.subscribe(reader);
+        onUpdate(s, writer);
+        onUpdate(s, reader);
       }
       seen.length = 0;
       s.a = 1;
+      flush();
       expect(s.b).toBe(8);
       expect(seen.at(-1)).toBe(8);
       seen.length = 0;
       s.b = 9;
+      flush();
       expect(seen.at(-1)).toBe(9);
     }
   });
@@ -673,26 +723,28 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s = store({ a: 1 });
     let unsub = () => {};
     let armed = false;
-    unsub = s.subscribe(() => {
+    unsub = onUpdate(s, () => {
       // Initial subscribe assigns `unsub` only after the first run returns,
       // so self-unsub on the next notify (once armed).
       if (armed) unsub();
     });
     armed = true;
     s.a = 2; // unsubscribes during this notify
+    flush();
     expect(readersOf(s)).toBe(0);
 
     let n = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       n++;
     });
     n = 0;
     s.a = 3;
+    flush();
     expect(n).toBe(1);
   });
 
   it("notifies no-arg getState()+computed subscribers on unrelated writes", () => {
-    const s = store({ a: 1, q: 0 }) as {
+    const s = store({ a: 1, q: 0 }) as any as {
       a: number;
       q: number;
       getState: () => { a: number; q: number };
@@ -700,16 +752,17 @@ describe("subscribe dynamic dependency re-tracking", () => {
     };
     const c = computed(() => s.a + 1);
     const seen: Array<[string, number]> = [];
-    s.subscribe(() => {
-      seen.push([JSON.stringify(s.getState()), c()]);
+    onUpdate(s, () => {
+      seen.push([JSON.stringify(json(s)), c()]);
     });
     seen.length = 0;
     s.q = 1;
+    flush();
     expect(seen).toEqual([[JSON.stringify({ a: 1, q: 1 }), 2]]);
   });
 
   it("notifies no-arg getState()+store-computed subscribers on unrelated writes", () => {
-    const s = store({ a: 1, q: 0 }) as {
+    const s = store({ a: 1, q: 0 }) as any as {
       a: number;
       q: number;
       c?: number;
@@ -718,14 +771,15 @@ describe("subscribe dynamic dependency re-tracking", () => {
     };
     s.c = computed(() => s.a * 2);
     let n = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       n++;
-      const st = s.getState();
+      const st = json(s);
       void st.a;
       void s.c; // live computed via proxy registers ._c fx
     });
     n = 0;
     s.q = 1;
+    flush();
     expect(n).toBe(1);
   });
 
@@ -770,12 +824,13 @@ describe("subscribe dynamic dependency re-tracking", () => {
   it("re-notifies after a subscriber clamps a write", () => {
     const s = store({ x: 0 });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.x);
       if (s.x > 10) s.x = 10;
     });
     seen.length = 0;
     s.x = 20;
+    flush();
     expect(seen).toEqual([20, 10]);
     expect(s.x).toBe(10);
   });
@@ -783,12 +838,13 @@ describe("subscribe dynamic dependency re-tracking", () => {
   it("re-notifies after a subscriber clamps with assign", () => {
     const s = store({ x: 0 });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.x);
       if (s.x > 10) assign((s as any), { x: 10 });
     });
     seen.length = 0;
     s.x = 20;
+    flush();
     expect(seen).toEqual([20, 10]);
     expect(s.x).toBe(10);
   });
@@ -796,14 +852,15 @@ describe("subscribe dynamic dependency re-tracking", () => {
   it("re-notifies after a subscriber clamps inside batch", () => {
     const s = store({ x: 0 });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.x);
       if (s.x > 10) s.x = 10;
     });
     seen.length = 0;
-    batch(s, () => {
+    batch(() => {
       s.x = 20;
     });
+    flush();
     expect(seen).toEqual([20, 10]);
     expect(s.x).toBe(10);
   });
@@ -811,12 +868,13 @@ describe("subscribe dynamic dependency re-tracking", () => {
   it("re-notifies after a subscriber increments its own key", () => {
     const s = store({ x: 0 });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.x);
       if (s.x > 0 && s.x < 3) s.x = s.x + 1;
     });
     seen.length = 0;
     s.x = 1;
+    flush();
     expect(seen).toEqual([1, 2]);
     expect(s.x).toBe(3);
   });
@@ -824,7 +882,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
   it("appends from a subscriber once after a write", () => {
     const s = store({ x: 0, items: [1] as number[] });
     let runs = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       runs++;
       void s.x;
       s.items.push(2);
@@ -832,18 +890,20 @@ describe("subscribe dynamic dependency re-tracking", () => {
     runs = 0;
     const before = s.items.length;
     s.x = 1;
+    flush();
     expect(runs).toBe(1);
     expect(s.items.length).toBe(before + 1);
   });
 
   it("increments a counter from a subscriber twice after a write", () => {
     const s = store({ x: 0, count: 0 });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.x;
       s.count = s.count + 1;
     });
     const before = s.count;
     s.x = 1;
+    flush();
     expect(s.count - before).toBe(2);
   });
 
@@ -851,7 +911,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const a = store({ x: 0 });
     const b = store({ items: [1] as number[] });
     let runs = 0;
-    a.subscribe(() => {
+    onUpdate(a, () => {
       runs++;
       void a.x;
       b.items.push(2);
@@ -859,6 +919,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     runs = 0;
     const before = b.items.length;
     a.x = 1;
+    flush();
     expect(runs).toBe(1);
     expect(b.items.length).toBe(before + 1);
   });
@@ -866,11 +927,12 @@ describe("subscribe dynamic dependency re-tracking", () => {
   it("notifies skipInitialCall subscribers on later writes", () => {
     const s = store({ n: 1 });
     let calls = 0;
-    s.subscribe(() => {
+    subscribe(storeOf(s), () => {
       calls++;
-    }, { skipInitialCall: true });
+    }, true);
     expect(calls).toBe(0);
     s.n = 2;
+    flush();
     expect(calls).toBe(1);
   });
 
@@ -890,14 +952,18 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s = store({ a: 1, q: 0 } as { a?: number; q: number });
     const h = history(s);
     const c = computed(() => ("a" in s ? s.a! : -1));
+    flush();
     expect(c()).toBe(1);
     s.a = 2;
+    flush();
     expect(c()).toBe(2);
     h.flush();
     delete s.a;
+    flush();
     expect(c()).toBe(-1);
     expect("a" in s).toBe(false);
     h.undo();
+    flush();
     expect(s.a).toBe(2);
     expect("a" in s).toBe(true);
     expect(c()).toBe(2);
@@ -907,22 +973,25 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s = store({ a: 1 } as { a?: number });
     const c = computed(() => (s.a ?? 0) * 2);
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c());
     });
     seen.length = 0;
     delete s.a;
+    flush();
     expect(seen).toEqual([0]);
     expect(c()).toBe(0);
     expect("a" in s).toBe(false);
 
     seen.length = 0;
     s.a = 4;
+    flush();
     expect(seen).toEqual([8]);
     expect(c()).toBe(8);
 
     seen.length = 0;
     s.a = 5;
+    flush();
     expect(seen).toEqual([10]);
     expect(c()).toBe(10);
   });
@@ -931,12 +1000,13 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s1 = store({ a: { b: 1 } as { b?: number } });
     const s2 = store({ z: 0 });
     let n = 0;
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       n++;
       Object.keys(s1.a);
     });
     n = 0;
     delete s1.a.b;
+    flush();
     expect(n).toBe(1);
   });
 
@@ -944,7 +1014,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     const s1 = store({ a: { b: 1 } as { b?: number; c?: number } });
     const s2 = store({ z: 0 });
     let n = 0;
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       n++;
       void s1.a;
     });
@@ -952,6 +1022,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
     s1.a.b = 2;
     s1.a.c = 3;
     delete s1.a.b;
+    flush();
     expect(n).toBe(0);
   });
 

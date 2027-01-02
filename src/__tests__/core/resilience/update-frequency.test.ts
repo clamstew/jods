@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { store } from "../../../core/store"; // Import from store directly
+import { store } from "../../../core/store";
+import { flush, onUpdate } from "../../../index"; // Import from store directly
 
 describe("Performance: Update Frequency Stress Tests", () => {
   beforeEach(() => {
@@ -36,8 +37,9 @@ describe("Performance: Update Frequency Stress Tests", () => {
     });
 
     let subscriberCallCount = 0;
-    const unsubscribe = updateState.subscribe(() => {
+    const unsubscribe = onUpdate(updateState, () => {
       subscriberCallCount++;
+      flush();
     });
 
     // Run high-frequency updates (1000 updates)
@@ -47,11 +49,14 @@ describe("Performance: Update Frequency Stress Tests", () => {
     for (let i = 0; i < UPDATES; i++) {
       // Direct property updates
       updateState.count = updateState.count + 1;
+      flush();
       updateState.lastUpdated = i;
+      flush();
     }
 
     const duration = performance.now() - startTime;
     unsubscribe();
+    flush();
 
     // Verify all updates were processed
     expect(updateState.count).toBe(UPDATES);
@@ -141,8 +146,9 @@ describe("Performance: Update Frequency Stress Tests", () => {
     const unsubscribers = Array(SUBSCRIBER_COUNT)
       .fill(0)
       .map((_, idx) => {
-        return state.subscribe(() => {
+        return onUpdate(state, () => {
           callCounts[idx]++;
+          flush();
         });
       });
 
@@ -152,17 +158,20 @@ describe("Performance: Update Frequency Stress Tests", () => {
     for (let i = 0; i < UPDATE_COUNT; i++) {
       // Direct property update
       state.value = i;
+      flush();
     }
 
     const duration = performance.now() - startTime;
 
     // Clean up subscribers
     unsubscribers.forEach((unsubscribe) => unsubscribe());
+    flush();
 
     // Verify all subscribers were called for each update
     callCounts.forEach((count) => {
       expect(count).toBe(UPDATE_COUNT);
     });
+    flush();
 
     // Performance with multiple subscribers
     const timePerSubscriberNotification =

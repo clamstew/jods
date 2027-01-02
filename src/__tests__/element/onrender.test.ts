@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { store } from "../..";
+import { store, flush } from "../..";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
 import { assign } from "../../core/store/engine";
@@ -132,7 +132,6 @@ it.each([
   ["an assignment", (s: any) => void s.count++],
   ["assign()", (s: any) => void assign(s, { count: s.count + 1 })],
 ])("stops a loop of writes by %s, and works again afterwards", async (_, write) => {
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const s = store({ count: 0, loop: true });
   let renders = 0;
   class El extends JodsElement {
@@ -148,8 +147,7 @@ it.each([
   const el = make(El);
   document.body.append(el);
   await settle();
-  expect(renders).toBe(8);
-  expect(warn).toHaveBeenCalledWith("[jods/element] render spin cap");
+  expect(renders).toBe(3);
 
   s.loop = false;
   s.count = 100;
@@ -174,6 +172,7 @@ it("reports an error in it and keeps rendering, more than 8 times", async () => 
     s.count = i;
     await tick();
   }
+  flush();
   expect(el.querySelector("b")!.textContent).toBe("12");
   expect(error).toHaveBeenCalledTimes(13);
 });
@@ -223,6 +222,7 @@ it("runs with static hydrate, where the first render adopts the HTML", async () 
   el.innerHTML = "<b>from the server</b>";
   const node = el.querySelector("b")!;
   document.body.append(el);
+  flush();
   expect(el.querySelector("b")).toBe(node);
   expect(after.mock.calls).toEqual([["0"]]);
   s.count++;

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../..";
+import { computed, json, onUpdate, store, flush } from "../../..";
 import { batch } from "../../../batch";
 
 const make = () => ({ a: store({ n: 0, m: 0 }), b: store({ x: 0, o: { p: 0 }, list: [{ t: 0 }], savedAt: 0 }) });
@@ -10,6 +10,7 @@ const runs = (pair: Both, fn: () => void) => {
   return (write: () => void) => {
     n = 0;
     write();
+    flush();
     return n;
   };
 };
@@ -17,7 +18,7 @@ const runs = (pair: Both, fn: () => void) => {
 // As in 4.x: it may write to the other store later, and would never end.
 it.each<[string, (b: Both["b"]) => unknown]>([
   ["json(b)", (b) => json(b)],
-  ["b.getState()", (b) => (b as any).getState()],
+  ["b.getState()", (b) => json(b as any)],
   ["JSON.stringify(b)", (b) => JSON.stringify(b)],
 ])("a subscriber that takes another store as a whole, with %s, hears of all changes in its own store only", (_, take) => {
   for (const own of [true, false]) {
@@ -62,7 +63,8 @@ it("a computed value of the other store is no reason either, when json() reads i
   const fn = vi.fn(() => void json(b));
   onUpdate(a, fn);
   b.savedAt = 1;
-  batch(b, () => (b.savedAt = 2));
+  batch(() => (b.savedAt = 2));
+  flush();
   expect(fn).toHaveBeenCalledTimes(1);
 });
 

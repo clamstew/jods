@@ -1,6 +1,7 @@
 /** Values in every place of a tag, and text that only looks like a tag. */
 import { describe, expect, it, vi } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 const draw = (result: ReturnType<typeof html>) => {
   const root = document.createElement("div");
@@ -42,6 +43,7 @@ describe("values in tags", () => {
       class = "a ${2}"
       id=x${3}
     >${4}</p>`);
+    flush();
     expect(root.innerHTML).toBe(`<p title="1" class="a 2" id="x3">4</p>`);
   });
 
@@ -69,6 +71,7 @@ describe("values in tags", () => {
     const root = document.createElement("div");
     render(root, html`${1}<p title=${2} class="a ${3}" .id=${"x"} @click=${() => 1}>${4}</p><table>${html`<tr><td>${5}</td></tr>`}</table>`);
     spy.mockRestore();
+    flush();
     expect(root.textContent).toBe("145");
     expect(seen).toHaveLength(2);
     for (const code of seen) {
@@ -149,6 +152,7 @@ describe("values in tags", () => {
     for (const tag of ["xmp", "iframe", "noembed"]) {
       const strings: any = [`<${tag}>`, `</${tag}><p>`, `</p>`];
       const root = draw((html as any)(Object.assign(strings, { raw: strings }), 1, 2));
+      flush();
       expect([root.innerHTML.replace(/<(\/?)(xmp|iframe|noembed)>/g, "<$1x>"), root.querySelector("p")!.textContent]).toEqual([
         expect.stringMatching(/^<x>1?<\/x><p>2<\/p>$/),
         "2",

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 /** Draws the list before, then after, and counts the rows that moved. */
 function moves(before: number[], after: number[]): number {
@@ -61,6 +62,7 @@ it("keeps the list in its place when a row that moves removes the next one", () 
     html`<div>${ids.map((id) => html`<few-moves-row key=${id} id=${id}></few-moves-row>`)}<p>tail</p></div>`;
   render(root, list(["one", "two"]));
   render(root, list(["two", "one"]));
+  flush();
   expect(root.querySelector("p")!.nextElementSibling).toBeNull();
   root.remove();
 });

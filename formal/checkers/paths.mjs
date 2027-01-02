@@ -52,12 +52,6 @@ export function JODS_HISTORY_URL() {
 export function JODS_BATCH_URL() {
   return distUrl("batch.js");
 }
-export function JODS_PERSIST_URL() {
-  return distUrl("persist.js");
-}
-export function JODS_PERSIST_LOCAL_URL() {
-  return distUrl("persist-local.js");
-}
 export function JODS_DIFF_URL() {
   return distUrl("diff.js");
 }

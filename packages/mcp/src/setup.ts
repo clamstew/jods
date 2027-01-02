@@ -25,7 +25,7 @@ export const SETUP_QUESTIONS = [
   { id: "list", prompt: "Does it show a list?" },
   { id: "history", prompt: "Undo and redo?" },
   { id: "persist", prompt: "Keep the state after a reload, in localStorage?" },
-  { id: "sync", prompt: "Should open pages follow each other live, over a WebSocket?" },
+  { id: "sync", prompt: "Should several people or devices work on the same data, live?" },
   { id: "stream", prompt: "Do events come in from a server, one way?" },
   { id: "react", prompt: "Is it a React app?" },
   { id: "preact", prompt: "Is it a Preact app?" },
@@ -110,12 +110,16 @@ function starter(answers: SetupAnswers, helper: Helper): string {
     helper === "jods/h" && `import { h } from "jods/h";`,
     !isElement && `import { useJods } from "${helper}";`,
     answers.history && `import { history } from "jods/history";`,
-    answers.persist && `import { persist } from "jods/persist/local";`,
+    // For a shared store, both come from jods/live
+    answers.sync
+      ? `import { ${answers.persist ? "persist, " : ""}sync } from "jods/live";`
+      : answers.persist && `import { persist } from "jods/live";`,
     "",
     "const counter = store({ count: 0 });",
     answers.persist && `persist(counter, "counter");`,
-    answers.history &&
-      `const counterHistory = history(counter);${answers.persist ? " // after persist()" : ""}`,
+    answers.sync && `sync(counter, "/live"); // its server: get_jods_example, topic live-server`,
+    answers.sync && "// count++ is only for this demo: two people who press at once count one. See topic live",
+    answers.history && "const counterHistory = history(counter);",
     "",
   ].filter((line) => typeof line === "string");
   return `${lines.join("\n")}\n${component(helper, Boolean(answers.history))}`;
@@ -137,8 +141,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
     helper !== "jods/element" && helper,
     answers.list && ownRows && "jods/list",
     answers.history && "jods/history",
-    answers.persist && "jods/persist/local",
-    answers.sync && "jods/sync",
+    (answers.sync || answers.persist) && "jods/live",
     answers.stream && "jods/stream",
   ].filter((subpath) => typeof subpath === "string");
   return {
@@ -149,7 +152,7 @@ export function planJodsSetup(input: { answers?: SetupAnswers } = {}) {
       answers.list && !isFramework && (ownRows ? "jods/list" : "list"),
       answers.history && "history",
       answers.persist && "persist",
-      answers.sync && "sync",
+      answers.sync && "live",
       answers.stream && "stream",
     ].filter((topic) => typeof topic === "string"),
     rules: isFramework ? RULES.slice(1, 2) : RULES,

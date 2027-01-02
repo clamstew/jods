@@ -26,6 +26,8 @@ It does not cover what `JodsElement` puts in the DOM, `persist`, `sync`, `stream
 
 `node scripts/fuzz/fuzz.mjs dist --oracle` looks for missed notifications and stale values in a single build. Check what it reports by hand before filing it.
 
+Since 7.0 subscribers run a moment after the code. So the harness calls `flush()` before it looks, and compares nothing more once two subscribers answer each other for ever: jods stops them after 100 rounds, and then not all have heard of the last change.
+
 Three smaller ones take a folder that has a `dist`, such as `.` or an unpacked version from npm:
 
 - `node scripts/fuzz/json.mjs . 60`: `json()`, and what those who read it hear, against a slow and simple copy. It prints `{}` when nothing is wrong

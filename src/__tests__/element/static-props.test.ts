@@ -6,6 +6,7 @@ import { store } from "../../core";
 import { JodsElement, define } from "../../element";
 import { h } from "../../h";
 import { html } from "../../html";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -70,6 +71,7 @@ describe("JodsElement static props", () => {
     define(name, makeBadge());
     document.body.innerHTML = `<${name} maxItems="5"></${name}>`;
     const el = document.body.firstElementChild as BadgeEl;
+    flush();
     expect(el.textContent).toBe("|5|false|-");
     el.setAttribute("maxItems", "6");
     await tick();
@@ -85,6 +87,7 @@ describe("JodsElement static props", () => {
       Object.assign(Badge, { observedAttributes: ["other"] });
       define(name, Badge);
       document.body.innerHTML = `<${name} ${attribute}="5" disabled></${name}>`;
+      flush();
       expect(document.body.firstElementChild!.textContent).toBe("|5|true|-");
     }
   });
@@ -100,8 +103,10 @@ describe("JodsElement static props", () => {
     const name = uniqueName("x-child");
     define(name, Child);
     const el = document.createElement(name) as Child & { label: string };
+    flush();
     expect([el.size, el.label]).toEqual([9, "a"]);
     el.label = "b";
+    flush();
     expect(el.label).toBe("b");
   });
 
@@ -154,6 +159,7 @@ describe("JodsElement static props", () => {
     const a = new El();
     const b = new El();
     document.body.append(a, b);
+    flush();
     expect(a.items).toBe(b.items);
     expect(a.meta).toBe(b.meta);
     expect(Object.isFrozen(a.items)).toBe(true);
@@ -167,6 +173,7 @@ describe("JodsElement static props", () => {
     Badge.define(uniqueName("props-defaults"));
     const el = new Badge() as BadgeEl;
     document.body.appendChild(el);
+    flush();
     expect(el.label).toBe("");
     expect(el.maxItems).toBe(10);
     expect(el.disabled).toBe(false);
@@ -233,6 +240,7 @@ describe("JodsElement static props", () => {
     Badge.define(name);
     document.body.innerHTML = `<${name} disabled></${name}>`;
     const el = document.body.firstElementChild as BadgeEl;
+    flush();
     expect(el.disabled).toBe(true);
 
     el.setAttribute("disabled", "");
@@ -260,6 +268,7 @@ describe("JodsElement static props", () => {
     El.define(name);
     document.body.innerHTML = `<${name}></${name}>`;
     const el = document.body.firstElementChild as JodsElement & { open: boolean };
+    flush();
     expect(el.open).toBe(false);
     expect(el.textContent).toBe("false");
   });
@@ -288,10 +297,12 @@ describe("JodsElement static props", () => {
         ].join("|");
       }
     }
+    flush();
     expect(El.observedAttributes).toEqual([]);
     El.define(uniqueName("props-js"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("-||-|undefined|function");
 
     el.user = { name: "ada" };
@@ -366,9 +377,11 @@ describe("JodsElement static props", () => {
     el.maxItems = 99;
     el.label = "pre";
     el.items = ["x"];
+    flush();
     expect(Object.prototype.hasOwnProperty.call(el, "maxItems")).toBe(true);
     customElements.define(name, Badge);
     document.body.appendChild(el);
+    flush();
     expect(el.maxItems).toBe(99);
     expect(el.label).toBe("pre");
     expect(el.items).toEqual(["x"]);
@@ -383,6 +396,7 @@ describe("JodsElement static props", () => {
     el.maxItems = 20;
     el.label = "pre";
     document.body.appendChild(el);
+    flush();
     expect(el.maxItems).toBe(20);
     expect(el.label).toBe("pre");
     expect(el.textContent).toBe("pre|20|false|-");
@@ -410,6 +424,7 @@ describe("JodsElement static props", () => {
       disabled: boolean;
       renderCount: number;
     };
+    flush();
     expect(el.label).toBe("hi");
     expect(el.maxItems).toBe(5);
     expect(el.disabled).toBe(true);
@@ -433,6 +448,7 @@ describe("JodsElement static props", () => {
       label: string;
       count: number;
     };
+    flush();
     expect(el.label).toBe("y");
     expect(el.count).toBe(5);
     expect(el.textContent).toBe("y:5");
@@ -454,6 +470,7 @@ describe("JodsElement static props", () => {
     const el = document.createElement(name) as JodsElement & { label: string };
     el.setAttribute("label", "ok");
     document.body.appendChild(el);
+    flush();
     expect(el.label).toBe("ok");
     expect(el.textContent).toBe("ok");
     el.label = "next";
@@ -479,6 +496,7 @@ describe("JodsElement static props", () => {
       }
     }
 
+    flush();
     expect(BareChild.observedAttributes.slice().sort()).toEqual(
       Parent.observedAttributes.slice().sort()
     );
@@ -488,6 +506,7 @@ describe("JodsElement static props", () => {
     BareChild.define(uniqueName("props-bare-child"));
     const bare = new BareChild();
     document.body.appendChild(bare);
+    flush();
     expect(bare.textContent).toBe("p:2");
     bare.label = "z";
     await tick();
@@ -497,6 +516,7 @@ describe("JodsElement static props", () => {
     OwnChild.define(ownName);
     document.body.innerHTML = `<${ownName} label="L" max-items="9" extra="e"></${ownName}>`;
     const own = document.body.firstElementChild as OwnChild;
+    flush();
     expect(own.textContent).toBe("L:9:e");
   });
 
@@ -518,6 +538,7 @@ describe("JodsElement static props", () => {
     El.define(uniqueName("props-manual"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.label).toBe("manual");
     el.label = "kept";
     await tick();
@@ -542,6 +563,7 @@ describe("JodsElement static props", () => {
         super.attributeChangedCallback(name, oldVal, newVal);
       }
     }
+    flush();
     expect(El.observedAttributes).toEqual(["extra"]);
     El.define(uniqueName("props-override"));
     const el = new El();
@@ -565,6 +587,7 @@ describe("JodsElement static props", () => {
     El.define(uniqueName("props-none"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("1");
     expect(paints).toBe(1);
     s.n = 2;
@@ -603,6 +626,7 @@ describe("JodsElement static props", () => {
     const parent = new Parent();
     document.body.appendChild(parent);
     const child = parent.firstElementChild as BadgeEl;
+    flush();
     expect(child.textContent).toBe("a|3|false|ada");
 
     s.label = "b";
@@ -611,6 +635,7 @@ describe("JodsElement static props", () => {
     s.user = { name: "grace" };
     await tick();
     const next = parent.firstElementChild as BadgeEl;
+    flush();
     expect(next.label).toBe("b");
     expect(next.maxItems).toBe(8);
     expect(next.disabled).toBe(true);
@@ -657,6 +682,7 @@ describe("JodsElement static props", () => {
     const parent = new Parent();
     document.body.appendChild(parent);
     const child = parent.firstElementChild as BadgeEl;
+    flush();
     expect(child.user).toEqual({ name: "ada" });
     expect(child.label).toBe("a");
     expect(child.disabled).toBe(false);
@@ -670,6 +696,7 @@ describe("JodsElement static props", () => {
     s.user = { name: "grace" };
     await tick();
     const next = parent.firstElementChild as BadgeEl;
+    flush();
     expect(next).toBe(child);
     expect(next.label).toBe("b");
     expect(next.maxItems).toBe(8);

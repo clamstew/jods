@@ -3,10 +3,10 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as main from "../index";
-import * as local from "../persist/local";
-import * as devLocal from "../persist-local.dev";
+import * as live from "../live";
+import * as devLive from "../live.dev";
 import { html } from "../html";
-import { store } from "../index";
+import { store, flush, onUpdate as jodsOnUpdate } from "../index";
 import { readersOf } from "../test/engineTestUtils";
 
 type Dev = typeof import("../index.dev");
@@ -39,9 +39,11 @@ function mount(render: (this: any, el: any) => any, more: object = {}) {
   class El extends element.JodsElement {}
   Object.assign(El.prototype, more);
   El.prototype.render = render;
+  flush();
   El.define(tag);
   const el: any = document.createElement(tag);
   document.body.append(el);
+  flush();
   return el;
 }
 
@@ -98,43 +100,36 @@ describe("computed() and onUpdate()", () => {
     expect([Object.keys(dev.store({ total })), JSON.stringify({ total }), total.rows]).toEqual([["total"], "{}", undefined]);
   });
 
-  it("onUpdate() with swapped arguments, a part of a store, or no store", () => {
+  it("onUpdate() with swapped arguments or no store", () => {
     const s = dev.store({ list: [1] });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    dev.onUpdate((() => {}) as any, s as any);
-    dev.onUpdate(s.list as any, () => {});
+    expect(() => dev.onUpdate((() => {}) as any, s as any)).toThrow(TypeError);
+    
     dev.onUpdate(s, () => {});
     dev.onUpdate({ plain: 1 } as any, () => {});
     expect(jodsHints()).toEqual([
       expect.stringContaining("onUpdate(store, ()"),
-      expect.stringContaining("a part of a store"),
+      
       expect.stringContaining("not a store"),
     ]);
     expect(() => dev.onUpdate(s, ((state: any) => state.list) as any)).toThrow(TypeError);
     expect(jodsHints().at(-1)).toContain("gets no arguments since 5.0");
   });
 
-  it("subscribe() with a function that takes the state", () => {
-    const s = dev.store({ a: 1 }), saved: any[] = [];
-    s.subscribe(() => saved.push(1));
-    s.subscribe((...args: any[]) => saved.push(args.length));
-    expect(jodsHints()).toEqual([]);
-    s.subscribe(((state: any) => saved.push(JSON.stringify(state))) as any);
-    expect(jodsHints()).toEqual([expect.stringContaining("gets no arguments since 5.0")]);
-    expect(saved).toEqual([1, 0, undefined]); // as without the hint
-  });
 });
 
 describe("a subscriber that writes what it reads", () => {
   it("once per key, and only when it did not end by itself", () => {
     const s = dev.store<any>({ go: 0, n: 0, max: 0, rows: [] as number[] });
-    s.subscribe(() => void (s.max = Math.max(s.max, s.n))); // ends: the second time it is the same
+    jodsOnUpdate(s, () => void (s.max = Math.max(s.max, s.n))); // ends: the second time it is the same
     s.n = 3;
+    flush();
     expect(s.max).toBe(3);
     expect(jodsHints()).toEqual([]);
-    s.subscribe(() => void (s.go && s.n++));
+    jodsOnUpdate(s, () => void (s.go && s.n++));
     s.go = 1;
     s.go = 2;
+    flush();
     expect(jodsHints()).toEqual([expect.stringContaining('A subscriber changes "n", which it also reads, each time it runs')]);
   });
 });
@@ -176,15 +171,18 @@ describe("calls from other libraries", () => {
       count() { return this.view.rows.length; },
     });
     const total: any = dev.computed(() => s.list.filter((n: number) => n > 1));
+    flush();
     expect([s.view.rows.length, s.count(), dev.json(s).view.days, total().length]).toEqual([2, 2, 2, 1]);
     dev.onUpdate(s, () => void s.view.rows);
     const view: any = dev.computed(() => ({ rows: s.list }));
     for (const key of ["then", "toJSON", "nodeType", "$$typeof", "asymmetricMatch", "displayName", "__esModule"]) void view[key];
     await view;
     JSON.stringify({ view });
+    flush();
     expect(view).not.toEqual({ rows: [1] });
     expect([view().rows.length, view.name, view.length]).toEqual([2, main.computed(() => 1).name, 1]);
     view.rows = 5; // an app's own field
+    flush();
     expect(view.rows).toBe(5);
     expect(jodsHints()).toEqual([]);
   });
@@ -199,56 +197,80 @@ describe("calls from other libraries", () => {
     expect(jodsHints()).toEqual([]);
   });
 
-  it("define() with a function: the browser still throws, and the hint says what to write", () => {
-    expect(() => element.define("dev-hint-fn", (() => html`x`) as any)).toThrow();
+  it("define() takes a class or a function, and says what to write instead of the rest", () => {
+    element.define("dev-hint-fn", () => html`x`);
+    element.define("dev-hint-props", { size: 40 }, () => html`x`);
     element.define("dev-hint-class", class extends HTMLElement {});
-    element.define("dev-hint-class", (() => {}) as any); // does nothing: the name is taken
+    element.define("dev-hint-class", { render() {} } as any); // does nothing: the name is taken
+    expect(jodsHints()).toEqual([]);
+    element.define("dev-hint-order", (() => html`x`) as any, { size: 40 } as any);
+    element.define("dev-hint-object", { render() {} } as any);
+    element.define("dev-hint-other", class {} as any);
+    expect(() => element.define("dev-hint-nothing", undefined as any)).toThrow();
+    (element.JodsElement as any).define("dev-hint-static", () => html`x`);
     expect(jodsHints()).toEqual([
-      expect.stringMatching(/needs a class.*extends JodsElement.*MyApp\.define\("dev-hint-fn"\)/),
+      expect.stringMatching(/"dev-hint-order".*props before the function: define\("dev-hint-order", \{ size: 40 \}, \(\{ size \}\) => html/),
+      expect.stringMatching(/"dev-hint-object".*needs a function that returns html.*or a class that extends JodsElement/),
+      expect.stringMatching(/"dev-hint-other".*a class that does not extend JodsElement/),
+      expect.stringMatching(/"dev-hint-nothing".*needs a function/),
+      expect.stringMatching(/"dev-hint-static".*import \{ define \} from "jods\/element".*MyApp\.define\("dev-hint-static"\)/),
     ]);
   });
 });
 
-describe("persist() of jods/persist/local", () => {
+describe("jods/live", () => {
   const s = () => main.store({ a: 1 });
+  const link = () => ({ send() {}, addEventListener() {} });
+  afterEach(() => localStorage.clear());
 
   it("exports the same names as the published one", () => {
-    expect(Object.keys(devLocal)).toEqual(Object.keys(local));
+    expect(Object.keys(devLive)).toEqual(Object.keys(live));
   });
 
   it.each([
-    [() => ["todos", s()], 'persist(store, "todos")'],
-    [() => [localStorage, s(), { key: "mine" }], 'persist(store, "mine")'],
-    [() => [null], 'persist(store, "jods")'],
-  ] as [() => any[], string][])("arguments in the wrong order throw as before, and the hint has the line", (args, line) => {
-    const errors = [local, devLocal].map(({ persist }) => {
-      try {
-        return (persist as any)(...args());
-      } catch (err) {
-        return String(err);
-      }
-    });
-    expect(errors[1]).toMatch(/^TypeError/);
-    expect(errors[1]).toBe(errors[0]);
-    expect(jodsHints()).toEqual([expect.stringContaining(line)]);
+    ["persist", () => ["todos", s()], "the first argument has to be a store"],
+    ["persist", () => [localStorage, s(), { key: "mine" }], "the first argument has to be a store"],
+    ["persist", () => [s()], 'the second argument has to be the name that it is saved under, such as "todos"'],
+    ["persist", () => [s(), { key: "mine" }], "the second argument has to be the name"],
+    ["sync", () => ["/live", s()], "the first argument has to be a store"],
+    ["sync", () => [link(), s()], "the first argument has to be a store"],
+    ["sync", () => [s()], 'the second argument has to be the address of a server, such as "/live"'],
+    ["sync", () => [s(), {}], "the second argument has to be the address"],
+  ] as ["persist" | "sync", () => any[], string][])("%s: what throws in a published app throws here too, with a text that helps", (name, args, text) => {
+    expect(() => (live[name] as any)(...args())).toThrow(TypeError);
+    expect(() => (devLive[name] as any)(...args())).toThrow(TypeError);
+    expect(() => (devLive[name] as any)(...args())).toThrow(`[jods] ${name}(store, ${name === "sync" ? "to" : "key"}): ${text}`);
+    expect(jodsHints()).toEqual([]);
   });
 
-  it("is quiet for calls that work, and for an error of the app", () => {
-    const state = s();
-    const stop = devLocal.persist(state, "dev-hint", { debounceMs: 0 });
+  it("persist() with options, as in version 6: it says that nothing is saved, and why", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const { persist } of [live, devLive]) (persist as any)(s(), "mine", { debounceMs: 9 })();
+    expect(error.mock.calls.map((call) => call[0])).toEqual(Array(2).fill('[jods] "mine" is not saved on this device.'));
+    expect(jodsHints()).toEqual([expect.stringContaining("There are no options: what should not be saved goes into a store of its own")]);
+  });
+
+  it("persist(): what version 6 has saved under this name is not loaded, and the hint says where to read how", async () => {
+    localStorage.setItem("todos", '{"a":5}');
+    localStorage.setItem("other", '{"b":5}');
+    const state = s(), stops = [devLive.persist(state, "todos"), devLive.persist(s(), "other")];
+    await new Promise((done) => setTimeout(done, 5));
+    stops.forEach((stop) => stop());
+    expect(state.a).toBe(1);
+    expect(jodsHints()).toEqual([expect.stringMatching(/There is "todos" from jods\/persist or from jods 6 on this device.*upgrading#saved-data/)]);
+  });
+
+  it("is quiet for calls that work", async () => {
+    const state = s(), [x, y] = [new BroadcastChannel("hint"), new BroadcastChannel("hint")];
+    const stops = [devLive.persist(state, "hint"), devLive.persist(s(), "mine", sessionStorage), devLive.sync(state, x), devLive.sync(s(), y), devLive.sync(s(), link as any)];
     state.a = 2;
-    stop();
-    expect(localStorage.getItem("dev-hint")).toBe('{"a":2}');
-    devLocal.persist(s())();
-    devLocal.persist(s(), { key: "dev-hint" })();
-    const options = {
-      get key(): string {
-        throw new Error("the app");
-      },
-    };
-    expect(() => devLocal.persist(s(), options)).toThrow("the app");
-    localStorage.clear();
-    expect(jodsHints()).toEqual([]);
+    flush();
+    await new Promise((done) => setTimeout(done, 5));
+    stops.forEach((stop) => stop());
+    [x, y].forEach((channel) => channel.close());
+    const again = s();
+    devLive.persist(again, "hint")();
+    expect([again.a, jodsHints()]).toEqual([2, []]);
   });
 });
 
@@ -269,6 +291,7 @@ describe("what render() returns", () => {
     mount(function () {
       return (this.title = "x") as any;
     });
+    flush();
     expect(jodsHints()).toEqual([expect.stringContaining("a string of HTML")]);
   });
 
@@ -289,6 +312,7 @@ describe("what render() returns", () => {
       this.view = "<b>x</b>";
       return html`${dev.computed(() => 1)}`;
     }, show);
+    flush();
     expect(jodsHints()).toEqual([]);
   });
 
@@ -310,6 +334,7 @@ describe("what render() returns", () => {
     mount(() => html`<button @click=${() => 1} .foo=${() => 2} @focus="${() => 3}">${1}</button><!-- ${() => 4} -->`);
     mount(() => html`<pre>${() => 5}</pre>`); // a page that shows code
     mount(() => html`<p>${Object.assign(dev.computed(() => 1), { toString: () => "1" })}</p>`);
+    flush();
     expect(jodsHints()).toEqual([expect.stringContaining("${total()}, not ${total}")]);
   });
 
@@ -395,6 +420,7 @@ describe("a development build does what the published one does", () => {
     const run = vi.fn(() => s.a);
     const total = dev.computed(run);
     mount(() => html`${JSON.stringify(dev.json({ total }))} ${JSON.stringify(dev.json(s))}`).remove();
+    flush();
     expect(run).toHaveBeenCalledTimes(1);
     expect(readersOf(s)).toBe(0);
   });
@@ -435,7 +461,9 @@ describe("a form that loads the page again", () => {
     if (go && asks) form.dispatchEvent(Object.assign(new Event("formdata", { bubbles: true }), { formData }));
     const leave = new Event("navigate", { cancelable: true });
     navigation.dispatchEvent(leave);
+    flush();
     after(leave);
+    flush();
     await wait();
   };
   const plain = () => mount(() => html`<form><button>Go</button></form>`);
@@ -502,6 +530,7 @@ describe("a form that loads the page again", () => {
     el.querySelector("form").dispatchEvent(
       Object.assign(new Event("submit", { bubbles: true }), { submitter: null })
     );
+    flush();
     expect(own).not.toHaveBeenCalled();
   });
 });
@@ -512,44 +541,137 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
   const run = (flags: string[]) =>
     execFileSync(process.execPath, [...flags, "--input-type=module", "-e", `
       import { createRequire } from "node:module";
-      import { store, json } from "jods";
+      import { store, json, onUpdate } from "jods";
       import { batch } from "jods/batch";
       import { store as reactStore } from "jods/react";
       console.warn = (text) => console.log("hint", text.slice(0, 24));
-      import { persist } from "jods/persist/local";
-      import * as fullPersist from "jods/persist";
+      import * as live from "jods/live";
       const require = createRequire(import.meta.url), cjs = require("jods");
-      for (const save of [persist, require("jods/persist/local").persist])
-        try { save("todos", store({ a: 1 })); } catch { console.log("threw"); }
-      for (const [full, real] of [[fullPersist, await import("./dist/persist.js")], [require("jods/persist"), require("./dist/persist.cjs")]]) {
-        const [a, b] = [store({ n: 1 }), store({ n: 2 })], data = {};
-        const stop = full.persist({ getItem: () => null, setItem: (k, v) => (data[k] = v) }, [a, b], { key: "k" });
-        a.n = 3;
+      globalThis.document = {}; // a browser: on a server nothing is saved
+      for (const [each, real] of [[live, await import("./dist/live.js")], [require("jods/live"), require("./dist/live.cjs")]]) {
+        try { each.persist("todos", store({ a: 1 })); } catch (e) { console.log(String(e).slice(0, 23)); }
+        const data = new Map(), place = { get length() { return data.size; }, key: (i) => [...data.keys()][i], getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
+        const [a, b] = [store({ n: 1 }), store({ n: 1 })], stop = each.persist(a, "k", place);
+        a.n = 2;
         stop();
-        console.log(data.k, full.NEVER_PERSIST === real.NEVER_PERSIST, full.getPersisted === real.getPersisted);
+        real.persist(b, "k", place)();
+        console.log(json(b).n);
       }
       for (const make of [store, cjs.store]) make([1]);
       // Stores work across all entries, whichever build each one is
       for (const s of [store({ a: { b: 1 } }), reactStore({ a: { b: 1 } })]) {
-        let calls = 0;
-        s.subscribe(() => calls++, { skipInitialCall: true });
+        let calls = -1;
+        onUpdate(s, () => (JSON.stringify(s), calls++));
         json(s);
-        batch(s, () => { s.a.b = 2; s.a.b = 3; });
+        batch(() => { s.a.b = 2; s.a.b = 3; });
         console.log(calls, JSON.stringify(json(s)), JSON.stringify(cjs.json(s)));
       }`], { cwd: root, encoding: "utf8" }).trim().split("\n");
-  const saves = '{"n":2} true true';
   const works = Array(2).fill('1 {"a":{"b":3}} {"a":{"b":3}}');
 
   it("gives hints with the development condition", () => {
     expect(run(["-C", "development"])).toEqual([
-      ...Array(2).fill(["hint [jods] persist() of jods", "threw"]).flat(),
-      ...Array(2).fill(["hint [jods] persist() got sev", saves]).flat(),
+      ...Array(2).fill(["TypeError: [jods] persi", "2"]).flat(),
       ...Array(2).fill("hint [jods] store() got an ar"),
       ...works,
     ]);
   });
 
   it("has none without it", () => {
-    expect(run([])).toEqual(["threw", "threw", saves, saves, ...works]);
+    expect(run([])).toEqual([...Array(2).fill([expect.stringMatching(/^TypeError: (?!\[jods\])/), "2"]).flat(), ...works]);
+  });
+});
+
+describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("serializability in the built package", () => {
+  const run = (entry: string, commonjs = false) =>
+    JSON.parse(
+      execFileSync(process.execPath, ["--input-type=module", "-e", `
+        import { createRequire } from "node:module";
+        import { pathToFileURL } from "node:url";
+        globalThis.HTMLElement ??= class {};
+        const require = createRequire(import.meta.url);
+        const path = ${JSON.stringify(resolve(root, "dist", entry))};
+        const { store } = ${commonjs ? "require(path)" : "await import(pathToFileURL(path).href)"};
+        const warnings = [];
+        console.warn = (...args) => warnings.push(args.join(" "));
+        store({ nested: { ok: [1, 2, 3] } });
+        const quiet = warnings.length;
+        store({ nested: { values: new Map() } });
+        console.log(JSON.stringify({ quiet, warnings }));
+      `], { cwd: root, encoding: "utf8" })
+    ) as { quiet: number; warnings: string[] };
+
+  it("warns once in dist/index.dev.js for a Map nested in initial state", () => {
+    expect(run("index.dev.js")).toEqual({
+      quiet: 0,
+      warnings: [expect.stringContaining('Non-serializable value at "nested.values": Map is not JSON-serializable')],
+    });
+  });
+
+  it.each([
+    ["index.dev.cjs", true],
+    ["web.dev.js", false],
+    ["web.dev.cjs", true],
+  ])("warns in dist/%s for a Map nested in initial state", (entry, commonjs) => {
+    expect(run(entry, commonjs)).toEqual({
+      quiet: 0,
+      warnings: [expect.stringContaining('Non-serializable value at "nested.values": Map is not JSON-serializable')],
+    });
+  });
+
+  it.each([
+    ["index.dev.js", false],
+    ["index.dev.cjs", true],
+    ["web.dev.js", false],
+    ["web.dev.cjs", true],
+  ])("warns once per kind in dist/%s for 100 rows with Dates", (entry, commonjs) => {
+    const warnings = JSON.parse(
+      execFileSync(process.execPath, [
+        "--input-type=module",
+        "-e",
+        `
+          import { createRequire } from "node:module";
+          import { pathToFileURL } from "node:url";
+          globalThis.HTMLElement ??= class {};
+          const require = createRequire(import.meta.url);
+          const [path, commonjs] = process.argv.slice(1);
+          const { store } = commonjs === "true" ? require(path) : await import(pathToFileURL(path).href);
+          const warnings = [];
+          console.warn = (...args) => warnings.push(args.join(" "));
+          store({ rows: Array.from({ length: 100 }, () => ({ at: new Date(0), map: new Map() })) });
+          console.log(JSON.stringify(warnings));
+        `,
+        "--",
+        resolve(root, "dist", entry),
+        String(commonjs),
+      ], { cwd: root, encoding: "utf8" })
+    ) as string[];
+    expect(warnings).toEqual([
+      expect.stringContaining('"rows[0].at": Date is not JSON-serializable (use an ISO string) (99 more with the same problem)'),
+      expect.stringContaining('"rows[0].map": Map is not JSON-serializable (99 more with the same problem)'),
+    ]);
+  });
+
+  it.each([
+    ["index.js", false],
+    ["index.cjs", true],
+  ])("does not warn in production dist/%s", (entry, commonjs) => {
+    expect(run(entry, commonjs)).toEqual({ quiet: 0, warnings: [] });
+  });
+
+  it("finds store in no other development entry", async () => {
+    const { readdirSync } = await import("node:fs");
+    const { createRequire } = await import("node:module");
+    const require = createRequire(resolve(root, "package.json"));
+    const entries = readdirSync(resolve(root, "dist")).filter((name) => name.endsWith(".dev.cjs"));
+    const original = globalThis.HTMLElement;
+    if (!original) (globalThis as any).HTMLElement = class {};
+    try {
+      expect(entries.filter((name) => "store" in require(resolve(root, "dist", name))).sort()).toEqual([
+        "index.dev.cjs",
+        "web.dev.cjs",
+      ]);
+    } finally {
+      if (!original) delete (globalThis as any).HTMLElement;
+    }
   });
 });

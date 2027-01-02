@@ -45,21 +45,24 @@ export function pages({ sizes, limits }) {
       { text: "(jods {version}, {date})", values: [sizes.version, sizes.measured] },
       { text: onlyConfigureStore, values: [size(configureStore)] },
       { row: code("store"), section: "adds", values: [size(store)] },
-      ...Object.entries(adds).map(([name, bytes]) => ({
-        row: code(name),
-        section: "adds",
-        values: [size(bytes)],
-      })),
-      ...Object.entries(apps).map(([name, bytes]) => ({
-        row: appCell(name),
-        section: "apps",
-        values: [size(bytes)],
-      })),
-      ...Object.entries(entries).map(([name, bytes]) => ({
-        row: code(name),
-        section: "whole-entries",
-        values: [size(bytes), ...(limits[name] ? [size(limits[name])] : [])],
-      })),
+      ...Object.entries(adds)
+        .map(([name, bytes]) => ({
+          row: code(name),
+          section: "adds",
+          values: [size(bytes)],
+        })),
+      ...Object.entries(apps)
+        .map(([name, bytes]) => ({
+          row: appCell(name),
+          section: "apps",
+          values: [size(bytes)],
+        })),
+      ...Object.entries(entries)
+        .map(([name, bytes]) => ({
+          row: code(name),
+          section: "whole-entries",
+          values: [size(bytes), ...(limits[name] ? [size(limits[name])] : [])],
+        })),
     ]);
 
     const section = "when-to-use-which";
@@ -82,6 +85,18 @@ export function pages({ sizes, limits }) {
       },
       { row: compared("store + jods/element + jods/h"), section: "web-components", values: [size(withH)] },
       { row: compared("store + jods/element"), section: "web-components", values: [size(element)] },
+    ]);
+
+    add(`${folder}/api-reference.md`, language, (size) => [
+      {
+        text:
+          language === "es"
+            ? "con tu store suma {size}, frente a {size} con `jods/html`"
+            : language === "fr"
+              ? "avec votre store, cela fait {size}, contre {size} pour `jods/html`"
+              : "with your store it totals {size}, vs {size} for `jods/html`",
+        values: [size(withH), size(withHtml)],
+      },
     ]);
 
     add(`${folder}/benchmarks.md`, language, (size) => [

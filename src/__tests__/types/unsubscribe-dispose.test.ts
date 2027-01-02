@@ -4,6 +4,7 @@
  */
 import ts from "typescript";
 import { expect, it } from "vitest";
+import { flush } from "../../index";
 
 function check(text: string): string[] {
   const options: ts.CompilerOptions = {
@@ -25,6 +26,7 @@ function check(text: string): string[] {
     name === file
       ? ts.createSourceFile(name, text, ts.ScriptTarget.ES2022, true)
       : getSourceFile(name, ...rest);
+  flush();
   const program = ts.createProgram([file], options, host);
   return ts
     .getPreEmitDiagnostics(program)
@@ -32,13 +34,10 @@ function check(text: string): string[] {
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
 }
 
-it("lets using dispose subscribe() and onUpdate()", () => {
+it("lets using dispose onUpdate()", () => {
   const errors = check(`import { onUpdate, store, type Unsubscribe } from "../index";
 const s = store({ n: 0 });
-{
-  using stop: Unsubscribe = s.subscribe(() => {});
-  void stop;
-}
+
 {
   using stop: Unsubscribe = onUpdate(s, () => {});
   void stop;

@@ -28,5 +28,5 @@ export type ComputedValue<T = any, S = any> = T & {
 
 /** True for what `computed()` returned. In a store you read its result instead. */
 export function isComputed(value: any): value is ComputedValue<any, any> {
-  return typeof value === "function" && value[COMPUTED_SYMBOL] === true;
+  return typeof value === "function" && !!value[COMPUTED_SYMBOL];
 }

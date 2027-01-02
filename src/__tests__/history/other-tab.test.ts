@@ -1,129 +1,114 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { onUpdate, store } from "../../index";
-import { batch } from "../../batch";
+// A store that is saved and has undo: what another tab changes is no step here. undo() takes back only what was done in this tab
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { flush, json, onUpdate } from "../../index";
 import { history } from "../../history";
-import { persist } from "../../persist/local";
+import { closeAll, device, later, open } from "../helpers/device";
 
-const stops: (() => void)[] = [];
-beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
-  stops.splice(0).forEach((stop) => stop());
+  closeAll();
+  vi.restoreAllMocks();
   vi.useRealTimers();
-  localStorage.clear();
 });
 
-const start = () => ({ items: [] as any[], nextId: 1, info: { by: "me" } });
-const other = { items: [{ id: 1, text: "Milk" }], nextId: 2, info: { by: "you" }, extra: true };
-
-/** A store that is saved and has undo, and what another tab saves. */
+const start = (): any => ({ items: [], nextId: 1, info: { by: "me" } });
+/** The app in this tab, and in another one: `there()` changes something in it, and this one hears of it. */
 const app = (options = {}) => {
-  const s: any = store<any>(start());
-  stops.push(persist(s, "todos"));
-  const h = history(s, options);
-  stops.push(() => h.destroy());
-  return { s, h };
+  const d = device(), { s, hear } = open(d, start()), other = open(d, start()), h = history(s, options);
+  later(() => h.destroy());
+  const there = (change: (s: any) => void) => (flush(), other.hear(), change(other.s), flush(), hear());
+  return { s, h, there };
 };
-const otherTab = (value: unknown) => {
-  localStorage.setItem("todos", JSON.stringify(value));
-  window.dispatchEvent(new StorageEvent("storage", { key: "todos", storageArea: localStorage }));
+const milk = (s: any) => {
+  s.items.push({ id: 1, text: "Milk" });
+  s.nextId = 2;
+  s.info.by = "you";
+  s.extra = true;
 };
 
-describe("one change from another tab is one undo step (#461)", () => {
-  it("undo and redo take back all of it", () => {
-    const { s, h } = app();
-    otherTab(other);
-    expect(h.currentIndex).toBe(1);
-    h.undo();
-    expect(JSON.parse(JSON.stringify(s))).toEqual(start());
-    h.redo();
-    expect(JSON.parse(JSON.stringify(s))).toEqual(other);
+describe("a change from another tab (#461)", () => {
+  it("is no step: there is nothing to take back here", () => {
+    const { s, h, there } = app();
+    there(milk);
+    expect(json(s)).toEqual({ items: [{ id: 1, text: "Milk" }], nextId: 2, info: { by: "you" }, extra: true });
+    expect([h.canUndo, h.currentIndex]).toEqual([false, 0]);
+    there((s) => delete s.extra);
+    expect([s.extra, h.canUndo]).toEqual([undefined, false]);
   });
 
-  it("a key that is deleted there belongs to it too", () => {
-    const { s, h } = app();
-    otherTab(other);
+  it("stays when your own steps before and after it are taken back, and put back", () => {
+    const { s, h, there } = app();
+    s.items.push({ id: 7, text: "Bread" });
     h.flush();
-    otherTab({ ...start(), nextId: 3 });
+    there(milk);
+    s.info.by = "me again";
+    h.flush();
     expect(h.currentIndex).toBe(2);
     h.undo();
-    expect(s.extra).toBe(true);
-    expect(s.nextId).toBe(2);
+    expect([s.info.by, s.items.map((x: any) => x.id)]).toEqual(["you", [7, 1]]);
+    h.undo();
+    expect([s.items.map((x: any) => x.id), s.nextId, s.extra, h.canUndo]).toEqual([[1], 2, true, false]);
+    h.redo();
+    h.redo();
+    expect([s.info.by, s.items.map((x: any) => x.id), h.canRedo]).toEqual(["me again", [7, 1], false]);
   });
 
-  it("your own next change is a step of its own", () => {
-    const { s, h } = app();
-    otherTab(other);
-    h.flush();
+  it("counts when it is later than yours: undo() leaves what you no longer have there", () => {
+    const { s, h, there } = app();
+    s.nextId = 5;
+    s.info.by = "me, first";
+    there((s) => (s.nextId = 9));
+    h.undo();
+    expect([s.nextId, s.info.by]).toEqual([9, "me"]);
+  });
+
+  it("is seen by who reads the store and the history", () => {
+    const { s, h, there } = app(), seen: unknown[] = [];
+    later(onUpdate(s, () => void seen.push([s.items.length, s.nextId, h.canUndo])));
+    there(milk);
+    expect(seen.at(-1)).toEqual([1, 2, false]);
     s.nextId = 3;
-    h.flush();
-    otherTab({ ...other, items: [] });
-    h.flush();
-    s.nextId = 4;
-    expect([s.items.length, s.nextId, h.currentIndex]).toEqual([0, 4, 4]);
+    flush();
+    expect(seen.at(-1)).toEqual([1, 3, true]);
     h.undo();
-    expect([s.items.length, s.nextId]).toEqual([0, 3]);
+    flush();
+    expect(seen.at(-1)).toEqual([1, 2, false]);
   });
 
-  it("readers of the history and of the store see the step", () => {
-    const { s, h } = app();
-    const seen: unknown[] = [];
-    stops.push(onUpdate(s, () => void seen.push([s.items.length, s.nextId, h.canUndo])));
-    otherTab(other);
-    expect(seen.at(-1)).toEqual([1, 2, true]);
-    h.undo();
-    expect(seen.at(-1)).toEqual([0, 1, false]);
-  });
-
-  it("the same with throttleMs", () => {
-    const { s, h } = app({ throttleMs: 20 });
-    otherTab(other);
+  it("does not end what is still open with throttleMs", () => {
+    vi.useFakeTimers();
+    const { s, h, there } = app({ throttleMs: 20 });
+    s.nextId = 2;
+    flush();
+    there((s) => s.items.push({ id: 1 }));
+    s.nextId = 3;
+    flush();
     vi.advanceTimersByTime(20);
     expect(h.currentIndex).toBe(1);
     h.undo();
-    expect(s.nextId).toBe(1);
+    expect([s.nextId, s.items.length]).toEqual([1, 1]);
   });
 
-  it("a batch() that is open when it arrives stays one step", () => {
-    const { s, h } = app();
-    batch(s, () => {
-      s.info.by = "both";
-      otherTab(other);
-      s.nextId = 5;
-    });
-    expect(h.currentIndex).toBe(1);
+  it("a subscriber that throws does not lose it, nor the steps", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { s, h, there } = app();
+    later(onUpdate(s, () => {
+      if (s.nextId > 1) throw new Error("mine");
+    }));
+    there(milk);
     expect(s.items.length).toBe(1);
+    s.info.by = "me";
+    flush();
     h.undo();
-    expect(JSON.parse(JSON.stringify(s))).toEqual(start());
+    flush();
+    expect([s.info.by, s.items.length]).toEqual(["you", 1]);
+    expect(error).toHaveBeenCalled();
   });
 
-  it("a subscriber that throws does not lose the step", () => {
-    const { s, h } = app();
-    stops.push(
-      s.subscribe(() => {
-        if (s.nextId > 1) throw new Error("mine");
-      })
-    );
-    otherTab(other);
-    expect(h.currentIndex).toBe(1);
-    h.undo();
-    expect(s.items.length).toBe(0);
-  });
-
-  it("a history that is destroyed in between gets no more entries", () => {
-    const { s, h } = app();
-    let then = 0;
-    stops.push(
-      s.subscribe(() => {
-        if (s.nextId !== 2) return;
-        h.destroy();
-        then = h.currentIndex;
-      })
-    );
-    otherTab(other);
-    expect(s.nextId).toBe(2);
-    // The values arrive together, so the step was whole when the app stopped the history.
-    expect(JSON.parse(JSON.stringify(s))).toEqual(other);
-    s.nextId = 3;
-    expect([then, h.currentIndex]).toEqual([1, 1]);
+  it("goes on after destroy()", () => {
+    const { s, h, there } = app();
+    s.nextId = 4;
+    h.destroy();
+    there((s) => s.items.push({ id: 1 }));
+    expect([s.items.length, s.nextId, h.currentIndex]).toEqual([1, 4, 1]);
   });
 });

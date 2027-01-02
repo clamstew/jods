@@ -20,6 +20,8 @@ two criticisms of that suite:
 
 Nothing is pinned to a commit and there are no line references to maintain.
 
+> **7.0 retirement note:** `jods/persist` and `jods/persist/local` were removed on 7.0 in favor of `jods/live`. Their build-level checkers (`replay-persist.mjs`, `replay-persist-sync.mjs`, `replay-versions.mjs`, `random-tabs.mjs`, and the `persist-*` cases in `repro.mjs`) are retired on this branch and still run on `main` for 6.x. For 7.0 `jods/live` verification, see [`formal/live/`](../live/README.md) and `experiments/seven/random/tabs.mjs`. Pure TLC checks of the 6.x TLA+ specs in `run.mjs` still run because they do not import the build.
+
 ## Run
 
 Needs Java 11+, `tla2tools.jar` (v1.7.4, SHA-256
@@ -54,7 +56,6 @@ fresh temp directory per run.
 | `checkers/repro.mjs` | A JS reproduction, against the build, of every counterexample |
 | `checkers/replay-*.mjs` | Model-to-code conformance (see below) |
 | `checkers/every-order.mjs` | Not a model: runs the real `sync()` through every order in which one side deletes an item and the other one edits it, also with a server between them (#373) |
-| `checkers/random-tabs.mjs` | Not a model: seeded random programs for two and three tabs with `jods/persist/local` (see below) |
 | `checkers/random-stream.mjs` | Not a model: a seeded random test of `jods/stream`, as the example of what is cheaper to test than to model |
 | `checkers/graph.mjs`, `tlc.mjs` | TLC driver, state-graph reader, edge-cover planner |
 

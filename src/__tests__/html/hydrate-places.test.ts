@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { html, render } from "../../html/hydrate";
 
 const server = (text: string) => Object.assign(document.createElement("div"), { innerHTML: text });
-const adopt = (root: ParentNode, result: unknown) => (result as any)[Symbol.for("jods.render")](root, 1);
+/** The first drawing. Did it take over what is there? */
+const adopt = (root: ParentNode, result: unknown): boolean => {
+  const first = root.firstElementChild ?? root.firstChild;
+  (result as any)[Symbol.for("jods.render")](root); // as an element does
+  return (root.firstElementChild ?? root.firstChild) === first;
+};
 
 describe("after the server HTML was taken over", () => {
   it("new content stands in front of the space behind the hole", () => {
@@ -52,5 +57,83 @@ describe("after the server HTML was taken over", () => {
     expect(root.querySelector("div")).toBe(div);
     render(root, view(html`<u>2</u>`));
     expect([div!.innerHTML, root.querySelector("u")!.namespaceURI]).toEqual(["<u>2</u>", "http://www.w3.org/1999/xhtml"]);
+  });
+
+  it("keeps an element that was a hole when that element is hydrated into another root", () => {
+    const b = document.createElement("b");
+    b.textContent = "A";
+    const one = document.createElement("div");
+    render(one, html`<p>${b}</p>`);
+    const two = document.createElement("div");
+    two.append(b);
+    expect(adopt(two, html`<b>A</b>`)).toBe(true);
+    expect(two.querySelector("b")).toBe(b);
+  });
+
+  it("keeps app nodes when a setter hydrates another root during the outer pass", () => {
+    const inner = document.createElement("div");
+    inner.innerHTML = "<i>Z</i>";
+    const tag = `x-nest-held-${Math.random().toString(36).slice(2)}`;
+    customElements.define(
+      tag,
+      class extends HTMLElement {
+        set go(_v: unknown) {
+          (html`<i>Z</i>` as any)[Symbol.for("jods.render")](inner);
+        }
+      },
+    );
+    const root = document.createElement("div");
+    root.innerHTML = `<ul><${tag}></${tag}><b id="mine">A</b></ul>`;
+    const total = root.querySelector("#mine")!;
+    const strings: any = [`<${tag} .go=`, `></${tag}>`];
+    strings.raw = strings;
+    expect(adopt(root, html`<ul>${html(strings, 1)}${html`<b>A</b>`}${total}</ul>`)).toBe(false);
+    expect(root.innerHTML).toBe(`<ul><${tag}></${tag}><b>A</b><b id="mine">A</b></ul>`);
+    expect(root.querySelector("#mine")).toBe(total);
+    expect(inner.innerHTML).toBe("<i>Z</i>");
+  });
+
+  it("keeps outer marks when a nested hydrate throws and the setter catches it", () => {
+    const inner = document.createElement("div");
+    inner.innerHTML = "<i>Z</i>";
+    const boom = {
+      get getRootNode() {
+        throw new Error("inner");
+      },
+    };
+    const tag = `x-nest-throw-${Math.random().toString(36).slice(2)}`;
+    customElements.define(
+      tag,
+      class extends HTMLElement {
+        set go(_v: unknown) {
+          try {
+            (html`<i>${boom}</i>` as any)[Symbol.for("jods.render")](inner);
+          } catch {
+            /* the outer pass goes on */
+          }
+        }
+      },
+    );
+    const root = document.createElement("div");
+    root.innerHTML = `<ul><${tag}></${tag}><b id="mine">A</b></ul>`;
+    const total = root.querySelector("#mine")!;
+    const strings: any = [`<${tag} .go=`, `></${tag}>`];
+    strings.raw = strings;
+    expect(adopt(root, html`<ul>${html(strings, 1)}${html`<b>A</b>`}${total}</ul>`)).toBe(false);
+    expect(root.innerHTML).toBe(`<ul><${tag}></${tag}><b>A</b><b id="mine">A</b></ul>`);
+    expect(root.querySelector("#mine")).toBe(total);
+  });
+
+  it("replaces a manual tbody when a tr is hydrated into a div", () => {
+    const root = document.createElement("div");
+    const tbody = document.createElement("tbody");
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>A</td>";
+    tbody.append(tr);
+    root.append(tbody);
+    expect(adopt(root, html`<tr><td>A</td></tr>`)).toBe(false);
+    expect(root.querySelector("tbody")).toBe(null);
+    expect(root.innerHTML).toBe("<tr><td>A</td></tr>");
+    expect(root.querySelector("tr")).not.toBe(tr);
   });
 });

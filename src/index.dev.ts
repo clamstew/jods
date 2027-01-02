@@ -16,9 +16,9 @@ import {
   onUpdate as onUpdate0,
   store as store0,
 } from "./index";
-import { api, bare, G, untracked as quietly } from "./core/store/engine";
+import { bare, G, storeOf, top, untracked as quietly, valueAt } from "./core/store/engine";
 
-export { isComputed, json } from "./index";
+export { flush, isComputed, json } from "./index";
 export type * from "./index";
 
 const said = new Set<string>();
@@ -62,31 +62,64 @@ function checkRoot(value: any): void {
 
 // The core calls this after a subscriber changed what it reads, so that it ran a second time.
 G.hint = (w) => {
-  if (!w.on || G.gen === w.g) return;
+  if (!w.on || w.late) return; // late: it has not drawn yet, for example because it waits for a frame
   untracked(() => {
     for (let i = 0; i < w.l.length; i += 3) {
-      const [from, key, seen] = w.l.slice(i, i + 3);
-      if (Object.is(from.v(key), seen)) continue;
+      const [from, key, at] = w.l.slice(i, i + 3);
+      if (!(from.v(key) > at)) continue;
       return hint(
-        `A subscriber changes ${typeof key === "string" ? `"${key}", which it also reads` : "what it reads"}, each time it runs. ` +
+        `${w.d ? "A subscriber" : "render()"} changes ${typeof key === "string" ? `"${key}", which it also reads` : "what it reads"}, each time it runs. ` +
           "It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change." 
       );
     }
+    if (w.o) hint("render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.");
   });
 };
 
-// onUpdate() ends here too. In 4.x the function got the state. One that saves `JSON.stringify(state)` would
-// save the word "undefined" now, without an error.
-const { subscribe } = api;
-api.subscribe = (s, fn, options) => {
-  if (typeof fn === "function" && fn.length)
-    hint("The function of onUpdate() and subscribe() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
-  return subscribe(s, fn, options);
+const homes = new WeakMap<object, any[]>(); // homes: which stores have given out this object
+/** Where an object is in a store: `cards[1]`. */
+const where = (s: any, o: object): string | undefined => {
+  const seen = new Set(), look = (x: any, at: string): string | undefined => {
+    if (x === o) return at;
+    if (typeof x !== "object" || !x || seen.has(x) || storeOf(x)) return;
+    seen.add(x);
+    for (const k of Object.keys(x)) {
+      const found = look(valueAt(x, k), Array.isArray(x) ? `${at}[${k}]` : at ? `${at}.${k}` : k);
+      if (found) return found;
+    }
+  };
+  return look(s.x.o, "");
 };
+/** An object that is in two stores: the one that does not write shows the old state, and does not save the new one. */
+function watchHomes(s: any): void {
+  const { wrap } = s;
+  s.wrap = (o: any) => {
+    const x = wrap(o), from = typeof x === "object" && x ? bare(x) : x;
+    if (typeof x === "object" && from !== x && !storeOf(x)) {
+      const all = homes.get(from);
+      if (!all) homes.set(from, [s]);
+      else if (!all.includes(s)) all.push(s);
+    }
+    return x;
+  };
+  // Before each write
+  (s.i ||= new Set()).add(({ o, s }: any) => {
+    const all = homes.get(o);
+    if (!all?.[1]) return;
+    homes.set(o, [s]); // this is looked for once
+    untracked(() => {
+      const here = where(s, o), other = all.map((x) => top(x) !== top(s) && where(x, o)).find(Boolean);
+      if (here && other)
+        hint(`One object is in two stores, as "${here}" and as "${other}". It is changed through the first one, and the second one does not hear of that. Keep only the id there, or a copy.`);
+    });
+  });
+}
 
 export const store = ((initial: any) => {
   untracked(() => checkRoot(initial));
-  return store0(initial);
+  const made = store0(initial);
+  untracked(() => watchHomes(storeOf(made)));
+  return made;
 }) as typeof store0;
 
 /**
@@ -129,12 +162,13 @@ export const computed = ((fn: any) => {
 
 export const onUpdate = ((target: any, callback: any) => {
   untracked(() => {
-    if (typeof target === "function" && typeof callback !== "function" && !target.subscribe)
+    if (typeof target === "function" && typeof callback !== "function" && !storeOf(target))
       hint("onUpdate() takes the store first: onUpdate(store, () => ...).");
-    else if (bare(target) !== target && !target.subscribe) // part of a store
-      hint("onUpdate() got a part of a store, so it runs once and never again. Pass the store itself: onUpdate(store, ...).");
-    else if (target && !target.subscribe)
-      hint("onUpdate() got something that is not a store, so it runs once and never again. Make one with store({ ... }), and pass that.");
+    else if (bare(target) === target)
+      hint("onUpdate() got something that is not a store, so it hears only of what its function reads. Make one with store({ ... }), and pass that.");
+    // In 4.x the function got the state. One that saves `JSON.stringify(state)` would save the word "undefined" now, without an error.
+    if (typeof callback === "function" && callback.length)
+      hint("The function of onUpdate() gets no arguments since 5.0. Read from the store itself: onUpdate(counter, () => console.log(counter.count)).");
   });
   return onUpdate0(target, callback);
 }) as typeof onUpdate0;

@@ -6,7 +6,7 @@ description: One-way event streaming from async sources into a jods store with s
 
 # 📡 Streaming with `stream()`
 
-`stream()` puts messages from outside into a store, for example chat messages or measurements. It only receives. To also send your own changes, use [`sync()`](./sync/framework-integration.md).
+`stream()` puts messages from outside into a store, for example chat messages or measurements. It only receives. To also send your own changes, use [`sync()`](./guides/save-and-share.md).
 
 ```javascript
 import { store } from "jods";
@@ -48,7 +48,7 @@ You can also pass the mutate handler as the 3rd argument (options as 4th):
 stream(socket, chat, (msg, store) => {
   store.messages.push(msg);
   store.lastAt = Date.now();
-});
+}, { parseJson: true });
 ```
 
 ## Supported sources
@@ -72,7 +72,7 @@ stream(socket, chat, (msg, store) => {
 | `transform` | `(event) => any` | Reshape or coerce before validation |
 | `schema` | Zod-like or predicate | Validate each event; invalid events are skipped |
 | `throttleMs` | `number` (ms) | Queue events and flush together at most once per window |
-| `batch` | `boolean` | Coalesce each flush into one `batch(store, fn)` from `jods/batch` |
+| `batch` | `boolean` | Take all events that arrive in one turn together, as one change |
 | `parseJson` | `boolean` | `JSON.parse` string `event.data` payloads automatically |
 | `eventName` | `string` | Event name for `EventTarget` / `EventEmitter` sources |
 | `ssrSafe` | `boolean` (default `true`) | Skip browser-only sources during SSR |
@@ -214,7 +214,7 @@ stream(socket, telemetry, {
 
 ## Backpressure
 
-High-volume streams can overwhelm the UI. Use `throttleMs` to queue events and apply them in periodic flushes. Every coalesced flush (throttle or `batch: true`) runs inside `batch(store, fn)` from `jods/batch`, so subscribers fire **once per flush**:
+High-volume streams can overwhelm the UI. Use `throttleMs` to queue events and apply them in periodic flushes. Subscribers hear **once per flush**:
 
 ```javascript
 stream(socket, store, {

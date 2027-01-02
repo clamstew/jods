@@ -6,7 +6,7 @@ description: Streaming unidireccional de eventos desde fuentes asíncronas hacia
 
 # 📡 Streaming con `stream()`
 
-`stream()` pone en un store mensajes que llegan de fuera, por ejemplo mensajes de chat o mediciones. Solo recibe. Para enviar también tus propios cambios, usa [`sync()`](./sync/framework-integration.md).
+`stream()` pone en un store mensajes que llegan de fuera, por ejemplo mensajes de chat o mediciones. Solo recibe. Para enviar también tus propios cambios, usa [`sync()`](./guides/save-and-share.md).
 
 ```javascript
 import { store } from "jods";
@@ -48,7 +48,7 @@ También puedes pasar el manejador de mutación como 3.er argumento (las opcione
 stream(socket, chat, (msg, store) => {
   store.messages.push(msg);
   store.lastAt = Date.now();
-});
+}, { parseJson: true });
 ```
 
 ## Fuentes admitidas
@@ -72,7 +72,7 @@ stream(socket, chat, (msg, store) => {
 | `transform` | `(event) => any` | Remodela o convierte antes de la validación |
 | `schema` | Tipo Zod o predicado | Valida cada evento; los eventos no válidos se omiten |
 | `throttleMs` | `number` (ms) | Encola eventos y los vacía juntos como máximo una vez por ventana |
-| `batch` | `boolean` | Agrupa cada vaciado en un único `batch(store, fn)` de `jods/batch` |
+| `batch` | `boolean` | Toma juntos todos los eventos que llegan en un turno, como un solo cambio |
 | `parseJson` | `boolean` | Aplica `JSON.parse` automáticamente a payloads `event.data` de tipo cadena |
 | `eventName` | `string` | Nombre del evento para fuentes `EventTarget` / `EventEmitter` |
 | `ssrSafe` | `boolean` (por defecto `true`) | Omite fuentes solo de navegador durante el SSR |
@@ -214,7 +214,7 @@ stream(socket, telemetry, {
 
 ## Contrapresión
 
-Los streams de alto volumen pueden saturar la UI. Usa `throttleMs` para encolar eventos y aplicarlos en vaciados periódicos. Cada vaciado agrupado (throttle o `batch: true`) se ejecuta dentro de `batch(store, fn)` de `jods/batch`, de modo que los suscriptores se disparan **una vez por vaciado**:
+Los streams de alto volumen pueden saturar la UI. Usa `throttleMs` para encolar eventos y aplicarlos en vaciados periódicos. Los suscriptores se enteran **una vez por vaciado**:
 
 ```javascript
 stream(socket, store, {

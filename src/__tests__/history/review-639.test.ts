@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
-import { onUpdate, store } from "../../index";
+import { onUpdate, store, flush } from "../../index";
 import { history } from "../../history";
+import { storeOf, subscribe } from "../../core/store/engine";
 
 const turn = () => Promise.resolve();
 
@@ -72,7 +73,8 @@ it("6: travelTo(0) tells subscribers once", async () => {
     h.flush();
   }
   const seen: number[] = [];
-  s.subscribe(() => seen.push(s.n), { skipInitialCall: true });
+  subscribe(storeOf(s), () => seen.push(s.n), true);
   h.travelTo(0);
+  flush();
   expect(seen).toEqual([0]);
 });

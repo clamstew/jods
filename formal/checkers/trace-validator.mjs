@@ -1,17 +1,20 @@
-// Independent Checker #1: TLC Trace Validation against real clamstew/jods JS execution
+// Independent Checker #1: TLC Trace Validation against real clamstew/jods JS execution (7.0 API @ c870fd0d6)
+// Ported to 7.0: store.subscribe()/getState() removed in aada4959f; uses onUpdate(), flush() for outside-batch microtasks,
+// and Object.getOwnPropertyDescriptor()+isComputed() for side-effect-free computed detection.
+// Exits nonzero if any scenario throws, diverges, or differs from expected admitted count.
 import { execFileSync } from "node:child_process";
 import { writeFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { JODS_INDEX_URL, JODS_HISTORY_URL, JODS_BATCH_URL, TLA_DIR, resolveTla2toolsJar, resolveJava, resultsFile } from "./paths.mjs";
-const { store, computed } = await import(JODS_INDEX_URL());
+const { store, computed, isComputed, onUpdate, flush } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 /** Several keys in one step. */
-const assign = (s, part) => batch(s, () => Object.assign(s, part));
+const assign = (s, part) => batch(() => Object.assign(s, part));
 /** The state of now. The subscriber that asks does not follow it: the inner one does, and stops. */
 const look = (s) => {
   let state;
-  s.subscribe(() => { state = { ...s }; })();
+  onUpdate(s, () => { state = { ...s }; })();
   return state;
 };
 
@@ -153,7 +156,10 @@ function runStoreScenario(name, ops) {
       const id = op.sub;
       let isInit = true;
       subMode[id] = op.mode;
-      const unsub = s.subscribe(() => {
+      const unsub = onUpdate(s, () => {
+        // In 7.0, { skipInitialCall: true } was removed (aada4959f); callers skip the initial run manually.
+        // Returning early on the initial run reads zero keys -> whole-store tracking, matching StoreCore.tla.
+        if (isInit && op.skipInitial) return;
         if (op.mode === "key_a") void s.a;
         else if (op.mode === "cond") {
           const av = s.a;
@@ -162,7 +168,7 @@ function runStoreScenario(name, ops) {
         const st = look(s);
         lastSeen[id] = { a: "a" in st ? st.a : -1, b: "b" in st ? st.b : -1 };
         if (!isInit) waveNotified.add(id);
-      }, op.skipInitial ? { skipInitialCall: true } : undefined);
+      });
       isInit = false;
       active.add(id);
       unsubs[id] = unsub;
@@ -173,12 +179,14 @@ function runStoreScenario(name, ops) {
       delete unsubs[op.sub];
     } else if (op.type === "set") {
       s[op.key] = op.val;
+      if (batchDepth === 0) flush();
     } else if (op.type === "setState") {
       assign(s, { [op.key]: op.val });
     } else if (op.type === "delete") {
       delete s[op.key];
+      if (batchDepth === 0) flush();
     } else if (op.type === "beginBatch") {
-      beginBatch(s);
+      beginBatch();
       batchDepth++;
     } else if (op.type === "commitBatch") {
       commitBatch();
@@ -211,7 +219,7 @@ function runComputedScenario(name, ops) {
     if (op.type === "readC1") lastReadC1 = s.c1;
     else if (op.type === "readC2") lastReadC2 = s.c2;
     else if (op.type === "writeX") s.x = op.val;
-    else if (op.type === "beginBatch") { beginBatch(s); inBatch = true; }
+    else if (op.type === "beginBatch") { beginBatch(); inBatch = true; }
     else if (op.type === "commitBatch") { commitBatch(); inBatch = false; }
     trace.push(snap());
   }
@@ -228,8 +236,8 @@ function runComputedScenario(name, ops) {
 function runMultiStoreScenario(name, ops) {
   const stores = { A: store({ v: 0 }), B: store({ v: 0 }) };
   const lastSeen = { A: 0, B: 0 };
-  stores.A.subscribe(() => { lastSeen.A = stores.A.v; });
-  stores.B.subscribe(() => { lastSeen.B = stores.B.v; });
+  onUpdate(stores.A, () => { lastSeen.A = stores.A.v; });
+  onUpdate(stores.B, () => { lastSeen.B = stores.B.v; });
   const stack = [];
 
   const snap = () => ({
@@ -241,23 +249,24 @@ function runMultiStoreScenario(name, ops) {
 
   for (const op of ops) {
     if (op.type === "startBatch") {
-      beginBatch(stores[op.store]);
+      beginBatch();
       stack.push(op.store);
     } else if (op.type === "endBatch") {
       const top = stack.pop();
       commitBatch();
     } else if (op.type === "write") {
       stores[op.store].v = op.val;
+      if (stack.length === 0) flush();
     } else if (op.type === "throwOuterBatch") {
-      // Runs batch(op.store, () => { beginBatch(op.inner); inner.v = op.val; throw err; })
+      // Runs batch(() => { beginBatch(); inner.v = op.val; throw err; })
       // and records each atomic transition matching MultiStoreBatch.tla:
       // StartBatch(outer), StartBatch(inner), WriteStore(inner, val), ThrowOuterBatch(outer).
       const savedLen = stack.length;
       try {
-        batch(stores[op.store], () => {
+        batch(() => {
           stack.push(op.store);
           trace.push(snap());
-          beginBatch(stores[op.inner]);
+          beginBatch();
           stack.push(op.inner);
           trace.push(snap());
           stores[op.inner].v = op.val;
@@ -331,7 +340,7 @@ const storeScenarios = [
     { type: "setState", key: "a", val: 1 },
     { type: "commitBatch" },
   ]],
-  ["S8: skipInitialCall subscriber is notified by later proxy sets and batch commits (CE-10 fixed since f4c60f9)", [
+  ["S8: onUpdate manual skip-first-run subscriber is notified by later proxy sets and batch commits (7.0 replacement for skipInitialCall)", [
     { type: "sub", sub: "s1", mode: "global", skipInitial: true },
     { type: "set", key: "a", val: 1 },
     { type: "beginBatch" },
@@ -399,20 +408,7 @@ const multiStoreScenarios = [
     { type: "write", store: "A", val: 1 },
     { type: "write", store: "B", val: 1 },
   ]],
-  ["M2: write to B inside A.batch notifies B at the outer commit (CE-2 fixed since f4c60f9)", [
-    { type: "startBatch", store: "A" },
-    { type: "write", store: "A", val: 1 },
-    { type: "write", store: "B", val: 1 },
-    { type: "endBatch" },
-  ]],
-  ["M3: nested B.batch inside A.batch flushes B and restores B quiet for later ordinary writes (CE-1 fixed in e3965a5f)", [
-    { type: "startBatch", store: "A" },
-    { type: "startBatch", store: "B" },
-    { type: "write", store: "B", val: 1 },
-    { type: "endBatch" },
-    { type: "endBatch" },
-    { type: "write", store: "B", val: 0 },
-  ]],
+
   ["M4: sequential batches on A then B work normally", [
     { type: "startBatch", store: "A" },
     { type: "write", store: "A", val: 1 },
@@ -421,7 +417,7 @@ const multiStoreScenarios = [
     { type: "write", store: "B", val: 1 },
     { type: "endBatch" },
   ]],
-  ["M5: throwing batch(A) after beginBatch(B) unwinds B from G.batches (FV-500-1 fixed in jods@5.0.2)", [
+  ["M5: throwing batch(A) after beginBatch() unwinds B from G.batches (FV-500-1 fixed in jods@5.0.2)", [
     { type: "throwOuterBatch", store: "A", inner: "B", val: 1 },
   ]],
 ];
@@ -433,8 +429,8 @@ async function runHistoryScenario(name, opts, ops, mode = "v610") {
   const s = store({ count: 1 });
   const h = history(s, opts);
   const snap = (action, settled) => {
-    const raw = s.getState().dbl;
-    const dbl = typeof raw === "function" ? (s.count ? s.dbl / s.count : -2) : -1;
+    const raw = Object.getOwnPropertyDescriptor(s, "dbl")?.value;
+    const dbl = isComputed(raw) ? (s.count ? s.dbl / s.count : -2) : -1;
     // Side-effect-free observation of the 6.0 History API (PR #639):
     // length, currentIndex, canUndo, canRedo plus live count and dbl.
     return {
@@ -469,7 +465,7 @@ async function runHistoryScenario(name, opts, ops, mode = "v610") {
     if (op.type === "write") s.count = op.val;
     else if (op.type === "def") {
       const c = computed(() => s.count * op.m);
-      if (op.batch) batch(s, () => { s.dbl = c; }); else s.dbl = c;
+      if (op.batch) batch(() => { s.dbl = c; }); else s.dbl = c;
     } else if (op.type === "del") delete s.dbl;
     else if (op.type === "back") h.undo();
     else if (op.type === "forward") h.redo();
@@ -525,49 +521,88 @@ const historyScenarios = [
     { type: "write", val: 2 }, { type: "write", val: 3 }]],
 ];
 
+const COMMIT = "c870fd0d60dd7eb44608b08bc0d652a8fa6973e0";
+const EXPECTED_RETIRED = new Set(["M2", "M3"]);
+const retiredMultiStoreScenarios = [
+  [
+    "M2",
+    "M2: write to B inside A.batch notifies B immediately (per-store batch scoping)",
+    "Per-store batch(store, fn)/beginBatch(store) was removed in 7.0; batch() is a single global depth counter that defers all stores until the outermost commit",
+    "ea7d2abdf",
+  ],
+  [
+    "M3",
+    "M3: nested B.batch inside A.batch flushes B on inner exit (per-store batch scoping)",
+    "Per-store batch(store, fn)/beginBatch(store) was removed in 7.0; inner commitBatch() only decrements the global depth counter and flushes all stores at the outermost commit",
+    "ea7d2abdf",
+  ],
+];
 const allResults = [];
-for (const [name, ops] of storeScenarios) {
-  const r = runStoreScenario(name, ops);
-  allResults.push(r);
-  console.log(`[${r.ok ? "ADMITTED" : "DIVERGED"}] ${r.model} | ${r.name} (${r.steps} steps)${r.error ? "\n  " + r.error : ""}`);
-}
-for (const [name, ops] of computedScenarios) {
-  const r = runComputedScenario(name, ops);
-  allResults.push(r);
-  console.log(`[${r.ok ? "ADMITTED" : "DIVERGED"}] ${r.model} | ${r.name} (${r.steps} steps)${r.error ? "\n  " + r.error : ""}`);
-}
-for (const [name, ops] of multiStoreScenarios) {
-  const r = runMultiStoreScenario(name, ops);
-  allResults.push(r);
-  console.log(`[${r.ok ? "ADMITTED" : "DIVERGED"}] ${r.model} | ${r.name} (${r.steps} steps)${r.error ? "\n  " + r.error : ""}`);
-}
 
-for (const [name, opts, ops] of historyScenarios) {
+async function runCase(model, name, traceLen, fn) {
   let r;
   try {
-    r = await runHistoryScenario(name, opts, ops);
+    r = await fn();
   } catch (err) {
-    // A JS exception while executing the scenario is a divergence, not a crash
-    // of the whole checker.
-    r = { model: "HistoryCore", name, steps: 0, ok: false, traceLength: ops.length + 1, initialStates: 0, statesGenerated: 0, distinctStates: 0, reachedEnd: false, error: "JS scenario threw: " + String(err && err.message || err) };
+    r = {
+      model,
+      name,
+      steps: 0,
+      ok: false,
+      threw: true,
+      traceLength: traceLen,
+      initialStates: 0,
+      statesGenerated: 0,
+      distinctStates: 0,
+      reachedEnd: false,
+      error: "JS scenario threw: " + String((err && err.stack) || err),
+    };
   }
   allResults.push(r);
-  console.log(`[${r.ok ? "ADMITTED" : "DIVERGED"}] ${r.model} | ${r.name} (${r.steps} steps)${r.error ? "\n  " + r.error : ""}`);
+  const tag = r.threw ? "ERROR" : r.ok ? "ADMITTED" : "DIVERGED";
+  console.log(`[${tag}] ${r.model} | ${r.name} (${r.steps} steps)${r.error ? "\n  " + r.error : ""}`);
 }
 
-const admitted = allResults.filter((r) => r.ok).length;
-const diverged = allResults.filter((r) => !r.ok).length;
-const totalSteps = allResults.reduce((acc, r) => acc + r.steps, 0);
-console.log(`\nTrace validation summary: ${admitted}/${allResults.length} traces admitted (${totalSteps} total JS transitions), ${diverged} diverged.`);
+for (const [name, ops] of storeScenarios) {
+  await runCase("StoreCore", name, ops.length + 1, () => runStoreScenario(name, ops));
+}
+for (const [name, ops] of computedScenarios) {
+  await runCase("ComputedCore", name, ops.length + 1, () => runComputedScenario(name, ops));
+}
+for (const [name, ops] of multiStoreScenarios) {
+  await runCase("MultiStoreBatch", name, ops.length + 1, () => runMultiStoreScenario(name, ops));
+}
+for (const [id, name, reason, removingCommit] of retiredMultiStoreScenarios) {
+  const r = { model: "MultiStoreBatch", id, name, steps: 0, retired: true, reason, removingCommit };
+  allResults.push(r);
+  console.log(`[RETIRED] ${r.model} | ${r.name}`);
+  console.log(`  Retired in ${removingCommit}: ${reason}`);
+}
+for (const [name, opts, ops] of historyScenarios) {
+  await runCase("HistoryCore", name, ops.length + 1, () => runHistoryScenario(name, opts, ops));
+}
+
+const retired = allResults.filter((r) => r.retired);
+const retiredIds = new Set(retired.map((r) => r.id));
+const active = allResults.filter((r) => !r.retired);
+const admitted = active.filter((r) => r.ok).length;
+const errors = active.filter((r) => r.threw).length;
+const diverged = active.filter((r) => !r.ok && !r.threw).length;
+const totalSteps = active.reduce((acc, r) => acc + r.steps, 0);
+console.log(`\nTrace validation summary: ${admitted}/${active.length} active traces admitted (${totalSteps} total JS transitions), ${diverged} diverged, ${errors} errors, ${retired.length} retired.`);
 
 writeFileSync(
   resultsFile("trace-validation.json"),
   JSON.stringify(
     {
-      commit: "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+      commit: COMMIT,
       totalTraces: allResults.length,
+      activeTraces: active.length,
       admitted,
       diverged,
+      errors,
+      retired: retired.length,
+      expectedRetired: [...EXPECTED_RETIRED],
       totalSteps,
       results: allResults,
     },
@@ -575,3 +610,10 @@ writeFileSync(
     2
   )
 );
+
+const unexpectedRetired = [...retiredIds].filter((id) => !EXPECTED_RETIRED.has(id));
+const missingRetired = [...EXPECTED_RETIRED].filter((id) => !retiredIds.has(id));
+if (errors > 0 || diverged > 0 || admitted !== active.length || unexpectedRetired.length > 0 || missingRetired.length > 0) {
+  console.error(`trace-validator mismatch: admitted=${admitted}/${active.length}, diverged=${diverged}, errors=${errors}, unexpectedRetired=${JSON.stringify(unexpectedRetired)}, missingRetired=${JSON.stringify(missingRetired)}`);
+  process.exitCode = 1;
+}

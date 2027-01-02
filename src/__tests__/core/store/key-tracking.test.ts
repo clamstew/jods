@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { computed, json, store } from "../../../index";
-import { batch, beginBatch, commitBatch } from "../../../batch";
+import { computed, json, store, flush, onUpdate } from "../../../index";
+import { batch } from "../../../batch";
 import { resetBatchState } from "../../../test/engineTestUtils";
 import { history } from "../../../history";
 import { assign } from "../../../core/store/engine";
@@ -63,7 +63,7 @@ const readers: [string, (read: () => unknown) => () => [unknown, number]][] = [
       let runs = -1;
       let seen: unknown;
       const c = computed(read);
-      store({ z: 0 }).subscribe(() => {
+      onUpdate(store({ z: 0 }), () => {
         runs++;
         seen = c();
       });
@@ -75,7 +75,7 @@ const readers: [string, (read: () => unknown) => () => [unknown, number]][] = [
     (read) => {
       let runs = -1;
       let seen: unknown;
-      store({ z: 0 }).subscribe(() => {
+      onUpdate(store({ z: 0 }), () => {
         runs++;
         seen = read();
       });
@@ -94,18 +94,22 @@ for (const [level, at] of levels)
           let runs = 0;
           const step = (write: () => void) => {
             write();
+            flush();
             expect(check()).toEqual([read(at(s)), ++runs]);
           };
           step(() => (at(s).w = 1));
+          flush();
           step(() => delete at(s).w);
+          flush();
           step(() => (at(s).w = 2));
+          flush();
           expect(check()[1]).toBe(3); // reading again does not run it again
         });
 
         it("sees a key added in a batch", () => {
           const s = make();
           const check = attach(() => read(at(s)));
-          batch(s as any, () => {
+          batch(() => {
             at(s).w = 1;
             at(s).w = 2;
           });
@@ -120,28 +124,33 @@ for (const [level, at] of levels)
         const s = make();
         let runs = -1;
         let seen: unknown;
-        (s as any).subscribe(() => {
+        onUpdate(s as any, () => {
           runs++;
           seen = read(at(s));
         });
         at(s).w = 1;
+        flush();
         expect([seen, runs]).toEqual([read(at(s)), 1]);
         delete at(s).w;
+        flush();
         expect([seen, runs]).toEqual([read(at(s)), 2]);
       });
 
     it("hears about a new key set to undefined", () => {
       const s = make();
       let keys = "";
-      (s as any).subscribe(() => {
+      onUpdate(s as any, () => {
         keys = Object.keys(at(s)).join();
       });
       const c = computed(() => "w" in at(s));
+      flush();
       expect(c()).toBe(false);
       at(s).w = undefined;
+      flush();
       expect(keys.split(",")).toContain("w");
       expect(c()).toBe(true);
       delete at(s).w;
+      flush();
       expect(keys.split(",")).not.toContain("w");
       expect(c()).toBe(false);
     });
@@ -151,20 +160,23 @@ describe("own subscriber that lists the store's keys", () => {
   it("is not run by writes to keys it did not read", () => {
     const s = make();
     let runs = 0;
-    (s as any).subscribe(() => {
+    onUpdate(s as any, () => {
       runs++;
       Object.keys(s);
     });
     s.v = 2;
     s.o.v = 2;
+    flush();
     expect(runs).toBe(1);
     assign((s as any), { v: 3, w: 1 });
+    flush();
     expect(runs).toBe(2);
-    batch(s as any, () => {
+    batch(() => {
       s.v = 4;
       s.x = 1;
       delete s.w;
     });
+    flush();
     expect(runs).toBe(3);
   });
 });
@@ -183,9 +195,10 @@ it("a subscriber that reads a key directly and through a computed runs once", ()
     const c = computed(read);
     let own = -1;
     let foreign = -1;
-    s.subscribe(() => (own++, read() + c()));
-    store({ z: 0 }).subscribe(() => (foreign++, read() + c()));
+    onUpdate(s, () => (own++, read() + c()));
+    onUpdate(store({ z: 0 }), () => (foreign++, read() + c()));
     write(s);
+    flush();
     expect([own, foreign]).toEqual([1, 1]);
   }
 });
@@ -193,7 +206,7 @@ it("a subscriber that reads a key directly and through a computed runs once", ()
 describe("whole-store reads in a computed", () => {
   for (const [how, read] of [
     ["json", (s: any) => JSON.stringify(json(s))],
-    ["getState", (s: any) => JSON.stringify(s.getState())],
+    ["getState", (s: any) => JSON.stringify(json(s))],
     ["toJSON", (s: any) => JSON.stringify(s)],
   ] as const)
     for (const [who, attach] of readers.slice(0, 3))
@@ -201,10 +214,13 @@ describe("whole-store reads in a computed", () => {
         const s = make();
         const check = attach(() => read(s));
         s.w = 1;
+        flush();
         expect(check()).toEqual([read(s), 1]);
         assign((s as any), { x: 1, y: 2 });
+        flush();
         expect(check()[0]).toEqual(read(s));
         delete s.w;
+        flush();
         expect(check()[0]).toEqual(read(s));
       });
 });
@@ -259,37 +275,11 @@ describe("missing keys", () => {
     c();
     s.v = 2;
     c();
+    flush();
     expect(runs).toBe(1);
     expect(h.currentIndex).toBe(1);
     h.destroy();
   });
-});
-
-it("writes after an unclosed beginBatch() arrive at its commit", () => {
-  const s = make();
-  const h = history(s as any);
-  let seen: unknown;
-  (s as any).subscribe(() => {
-    seen = s.v;
-  });
-  batch(s as any, () => {
-    beginBatch(s as any);
-    s.v = 2;
-  });
-  expect(seen).toBe(2);
-  h.flush();
-  s.v = 3;
-  expect(seen).toBe(2);
-  commitBatch();
-  expect(seen).toBe(3);
-  expect(h.currentIndex).toBe(2);
-  h.undo();
-  expect(s.v).toBe(2);
-  h.undo();
-  expect(s.v).toBe(1);
-  s.v = 4;
-  expect(seen).toBe(4);
-  h.destroy();
 });
 
 describe("deleting a nested key", () => {
@@ -297,7 +287,7 @@ describe("deleting a nested key", () => {
     const s = store({ votes: { a: 1, b: 2 } as Bag });
     let foreign = 0;
     let runs = 0;
-    store({ z: 0 }).subscribe(() => {
+    onUpdate(store({ z: 0 }), () => {
       foreign++;
       void s.votes.a;
     });
@@ -305,17 +295,19 @@ describe("deleting a nested key", () => {
     c();
     delete s.votes.b;
     c();
+    flush();
     expect([foreign, runs]).toEqual([1, 1]);
   });
 
   it("of a key that is not there tells nobody", () => {
     const s = make();
     let runs = 0;
-    (s as any).subscribe(() => {
+    onUpdate(s as any, () => {
       runs++;
       void s.o.v;
     });
     delete s.o.nope;
+    flush();
     expect(runs).toBe(1);
   });
 });

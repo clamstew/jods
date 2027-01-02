@@ -48,13 +48,24 @@ errors(); // { age: ["Too small: expected number to be >=18"] }
 
 ## Check data from other people
 
-`sync` refuses a change that would leave the store in a wrong shape:
+On your server, `canWrite` hears of each change before it counts: a changed field with its new value, a new row as a whole.
 
-```ts
-import { sync } from "jods/sync";
+```js
+import { j } from "jods/zod";
+import { serve } from "jods/live/server";
 
-sync(socket, todo, { validateSchema: Todo, onError: console.error });
+const Todo = j.object({ id: j.string(), text: j.string().max(200), done: j.boolean() }).strict();
+
+serve(board, socket, {
+  canWrite([list, id, field], value) {
+    if (list !== "todos" || !id) return false;
+    if (field) return Todo.shape[field]?.safeParse(value).success;
+    return value === undefined || Todo.safeParse(value).success; // undefined: deleted
+  },
+});
 ```
+
+[More about `canWrite`](./guides/save-and-share#who-may)
 
 ## Check form posts on the server {#server}
 

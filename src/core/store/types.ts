@@ -44,17 +44,16 @@ export type StoreData<T> = {
     : K]: T[K];
 };
 
-/** What each store has besides your keys. */
-export interface Store<T extends StoreState> {
-  /** The state as a plain object. `render()` follows it only with `stores`. With computed values: `json(store)`. */
-  getState(): T;
+/** @internal */
+declare const StoreBrand: unique symbol;
 
-  /**
-   * The same as `onUpdate(store, subscriber)`. Returns a function that stops it.
-   * With `skipInitialCall: true` it does not run at the start.
-   */
-  subscribe(subscriber: Subscriber, options?: { skipInitialCall?: boolean }): Unsubscribe;
+/**
+ * A store is its data and nothing else: no subscribe(), no getState(). `onUpdate(store, fn)` hears of changes, `json(store)` is a copy.
+ * The type only says that something wants a store.
+ */
+export interface Store<T extends StoreState> {
+  /** @internal Only a type: an object from inside of a store, or a number, is no store. */
+  readonly [StoreBrand]: T;
 }
 
-import type { Subscriber, Unsubscribe } from "../../types";
 import type { ComputedValue } from "../computed-value";

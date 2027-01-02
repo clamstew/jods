@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
+import { json } from "../../../index";
 
 /**
  * Helper function to generate large nested state objects
@@ -79,7 +80,7 @@ describe("Performance: Large State Objects", () => {
     expect(duration).toBeLessThan(500); // CI-safe ceiling; local runs are far below this
 
     // Verify store has the expected structure
-    const state = testStore.getState();
+    const state = json(testStore);
     expect(state.prop0.prop0).toBeDefined();
     expect(state.prop4.prop4).toBeDefined();
   });
@@ -91,7 +92,7 @@ describe("Performance: Large State Objects", () => {
     const largeState = generateLargeNestedState(depth, breadth);
     const testStore = store(largeState);
     const path = getDeepPath(depth, breadth);
-    const originalValue = getNestedProperty(testStore.getState(), path);
+    const originalValue = getNestedProperty(json(testStore), path);
 
     // Use a specific value instead of random
     const newValue = 999;
@@ -109,7 +110,7 @@ describe("Performance: Large State Objects", () => {
     });
 
     // Verify the update was applied correctly
-    const updatedValue = getNestedProperty(testStore.getState(), path);
+    const updatedValue = getNestedProperty(json(testStore), path);
 
     // Check that the value changed correctly
     expect(updatedValue).not.toEqual(originalValue);
@@ -159,7 +160,7 @@ describe("Performance: Large State Objects", () => {
 
     const deepValue = computed(function getDeepValue() {
       computedCallCount++;
-      const state = testStore.getState();
+      const state = json(testStore);
       return getNestedProperty(state.data, dummyPath);
     });
 
@@ -217,7 +218,7 @@ describe("Performance: Large State Objects", () => {
 
     let jsonString = "";
     const duration = medianMs(() => {
-      jsonString = JSON.stringify(testStore.getState());
+      jsonString = JSON.stringify(json(testStore));
     });
 
     expect(jsonString).toBeDefined();

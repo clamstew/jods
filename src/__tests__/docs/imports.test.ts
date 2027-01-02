@@ -23,12 +23,7 @@ function files(dir: string, exts: RegExp): string[] {
 
 const SPECIAL: Record<string, string> = {
   jods: "src/index.ts",
-  "jods/persist/adapters": "src/persist-adapters.ts",
-  "jods/persist/local": "src/persist/local.ts",
-  "jods/persist/session": "src/persist/session.ts",
-  "jods/persist/indexeddb": "src/persist/indexeddb.ts",
-  "jods/persist/filter": "src/persist/filter.ts",
-  "jods/sync/protect": "src/sync/protect.ts",
+  "jods/live/server": "src/live/server.ts",
   "jods/react": "src/react-integration.ts",
   "jods/preact": "src/preact-integration.ts",
   "jods/zod": "src/zod.ts",

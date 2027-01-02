@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../index";
+import { computed, json, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
-import { persist } from "../../persist/local";
 
 // The numbers and rules in docs/docs/guides/performance-best-practices.md.
 const tick = () => new Promise<void>((r) => queueMicrotask(() => r()));
@@ -14,18 +13,22 @@ const mount = (render: () => unknown, extra: object = {}) => {
   class El extends JodsElement {
     render() {
       count.renders++;
+      flush();
       return render() as any;
     }
   }
   El.define(`x-which-tool-${n++}`);
   const el = Object.assign(new El(), extra);
   document.body.append(el);
+  flush();
   return { el, count };
 };
 
 afterEach(() => {
   document.body.textContent = "";
+  flush();
   localStorage.clear();
+  flush();
 });
 
 describe("change the thing you mean", () => {
@@ -40,6 +43,7 @@ describe("change the thing you mean", () => {
     s.votes = { ...s.votes, p7: 9 };
     await tick();
     const all = renders() - start - one;
+    flush();
     expect([one, all]).toEqual([1, 500]);
   });
 });
@@ -52,19 +56,21 @@ describe("batch", () => {
     await tick();
     expect([count.renders, el.textContent]).toEqual([2, "111"]);
   });
-  it("onUpdate runs per write, or once with batch()", () => {
+  it("onUpdate runs once after all writes of a turn, or at the end of batch()", () => {
     const s = store({ a: 0, b: 0, c: 0 });
     const seen = vi.fn();
     onUpdate(s, seen);
     seen.mockClear();
     s.a = 1; s.b = 1; s.c = 1;
-    expect(seen).toHaveBeenCalledTimes(3);
-    batch(s, () => { s.a = 2; s.b = 2; s.c = 2; });
-    expect(seen).toHaveBeenCalledTimes(4);
+    expect(seen).toHaveBeenCalledTimes(0);
+    flush();
+    expect(seen).toHaveBeenCalledTimes(1);
+    batch(() => { s.a = 2; s.b = 2; s.c = 2; });
+    expect(seen).toHaveBeenCalledTimes(2);
   });
 });
 
-describe("undo and save", () => {
+describe("undo", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
   const type = (s: { text: string }) => { for (const c of "hello") s.text += c; };
@@ -74,17 +80,8 @@ describe("undo and save", () => {
     const paused = history(s, { throttleMs: 300 });
     type(s);
     vi.advanceTimersByTime(300);
+    flush();
     expect([each.currentIndex, paused.currentIndex]).toEqual([1, 1]);
-  });
-  it("persist writes once per pause", () => {
-    const s = store({ text: "" });
-    const set = vi.spyOn(Storage.prototype, "setItem");
-    persist(s, "k");
-    set.mockClear();
-    type(s);
-    vi.advanceTimersByTime(1000);
-    expect(set).toHaveBeenCalledTimes(1);
-    set.mockRestore();
   });
 });
 

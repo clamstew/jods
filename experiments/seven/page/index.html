@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jods 7 on two phones</title>
+<meta name="claude:search" content="A playable demo of a trial version of the JavaScript library jods. Two phones, one for Pip the squirrel and one for Dewey the duck, share a to-do board through a small server. You switch on airplane mode, change things on both, undo, reload a phone or restart the server, and watch the changes come together. Warm sand and orange hills, below them the code and the size.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=JetBrains+Mono&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --sky:light-dark(#ffe8c7,#2a211a);--far:light-dark(#ffd596,#3a2c20);--near:light-dark(#fbbf6b,#4b3624);--ground:light-dark(#e8944a,#6b4526);
+  --bg:light-dark(#fffaf2,#1b1714);--card:light-dark(#fff,#26201b);--soft:light-dark(#fff3e0,#2e2721);--ink:light-dark(#2b2118,#f8efe4);--dim:light-dark(#5b4a3c,#d3c3b1);
+  --line:light-dark(#e6d0b3,#5a4a3b);--teal:light-dark(#0f5f73,#7dd3e8);--on-teal:light-dark(#fff,#0b2f38);--yellow:#ffd166;--pip:light-dark(#d9541e,#ff8a4f);--dewey:light-dark(#0e8a9c,#3fc3d6);--case:light-dark(#2b2118,#0f0c0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+p{margin:0;max-width:68ch}a{color:var(--teal)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;background:var(--card);font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--yellow);color:#3b2a05;border-color:#2b2118}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1120px;margin:auto}
+
+/* The two phones and the server between them */
+.stage{position:relative;background:var(--sky);padding-top:clamp(18px,3vw,36px);padding-bottom:28px;isolation:isolate}
+.hills{position:absolute;inset:auto 0 0;width:100%;height:min(72%,460px);z-index:-1}
+.intro{display:grid;gap:12px;margin-bottom:clamp(8px,2vw,20px)}
+.set{display:grid;grid-template-columns:minmax(0,340px) minmax(184px,1fr) minmax(0,340px);align-items:center;justify-content:center}
+.seat{position:relative;padding-top:104px}
+.seat img{position:absolute;top:0;height:116px}.seat:first-child img{left:14px}.seat:last-child img{right:14px}
+team-phone{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:402px;position:relative;background:var(--card);border:9px solid var(--case);border-radius:34px;overflow:hidden;box-shadow:0 10px 0 #0002}
+team-phone header{display:flex;align-items:center;gap:8px;padding:8px 8px 6px 14px;background:var(--soft)}
+team-phone header div{flex:1;line-height:1.2}team-phone header b{display:block;font-family:"Baloo 2",sans-serif;font-size:18px;color:var(--who)}
+team-phone header small{font-size:13px;color:var(--dim)}team-phone.off header small{color:var(--pip);font-weight:700}
+.plane{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.plane svg{width:20px;height:20px;fill:currentColor}
+.plane input{appearance:none;width:46px;height:28px;margin:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer}
+.plane input::after{content:"";position:absolute;inset:3px auto auto 3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:translate .15s}
+.plane input:checked{background:#e8944a}.plane input:checked::after{translate:18px}
+team-phone form{display:flex;gap:6px;padding:8px}
+team-phone form input{flex:1;height:44px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+team-phone form button{padding:0 14px;border-radius:12px}
+team-phone ul{margin:0;padding:0 4px;list-style:none;overflow-y:auto}
+team-phone li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+team-phone li input[type=checkbox]{width:22px;height:22px;margin:11px 10px;accent-color:var(--by)}
+team-phone li input:not([type]){flex:1;height:44px;padding:0;border:0;background:none;border-radius:6px}
+team-phone li.done input:not([type]){text-decoration:line-through;color:var(--dim)}
+team-phone li button{width:44px;padding:0;border:0;background:none;font-size:20px;color:var(--dim)}
+team-phone .closed{grid-row:1/-1;place-self:center;font-weight:700}
+team-phone nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px;background:var(--soft)}
+team-phone nav button{padding:0 4px;border-width:2px;border-color:var(--line);font-size:15px}
+.mid{display:grid;grid-template-columns:minmax(14px,1fr) auto minmax(14px,1fr);align-items:center;padding-top:104px}
+.wire{position:relative;height:4px;background:var(--ink)}
+.wire.cut{background:repeating-linear-gradient(90deg,var(--ink) 0 5px,#0000 5px 12px);opacity:.45}
+.wire i{position:absolute;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--yellow);border:2px solid var(--ink);animation:go var(--ms) linear forwards}
+.wire i.back{animation-direction:reverse}
+@keyframes go{from{left:var(--a)}to{left:var(--b)}}
+.wire.l{--a:0%;--b:100%}.wire.r{--a:100%;--b:0%}
+.server{display:grid;gap:8px;justify-items:center;text-align:center;font-size:14px;line-height:1.3;padding:0 6px;width:124px}
+.server svg{width:84px;display:block}.server button{font-size:14px;padding:0 12px}
+.say{position:sticky;top:8px;z-index:3;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 10px 8px 18px;border-radius:18px;background:var(--case);color:#fff6ea;font-weight:600;line-height:1.35}
+.say p{flex:1;max-width:none}.say button{flex:none}
+
+.shows{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:20px}
+.shows article{display:grid;grid-template-rows:auto 1fr auto;gap:8px;justify-items:start;padding-top:14px;border-top:4px solid var(--yellow)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.code{background:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:20px;align-items:start}
+.two>*{display:grid;gap:12px}
+pre{margin:0;padding:16px;overflow-x:auto;background:light-dark(#2b2118,#0f0c0a);color:#fff6ea;border-radius:16px;font:13px/1.6 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bars{display:grid;gap:14px;margin:0}.bars div{display:grid;gap:4px}
+.bars dt{display:flex;justify-content:space-between;gap:12px;font-weight:700}.bars dd{margin:0;height:26px;border-radius:0 8px 8px 0;background:var(--line)}.bars .own dd{background:var(--teal)}
+ul.plain{margin:14px 0 0;padding-left:20px;max-width:75ch}ul.plain li{margin-bottom:8px}
+@media(max-width:900px){.shows{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:639px){
+  .stage{padding-top:10px;padding-bottom:20px}.intro{gap:6px}h1{font-size:28px}
+  .say{min-height:60px;padding-left:14px;font-size:15px;top:4px}
+  .set{grid-template-columns:minmax(0,1fr)}.seat{padding-top:0}.seat img,.seat:last-child img{height:46px;top:10px;left:14px;right:auto;z-index:1;pointer-events:none}
+  team-phone{height:268px;border-width:6px;border-radius:24px;box-shadow:none}
+  team-phone header{padding:3px 8px 3px 66px}team-phone form,team-phone nav{padding:4px 8px}
+  .mid{grid-template-columns:1fr;padding:0;justify-items:center}
+  .wire{width:4px;height:9px}.wire.cut{background:repeating-linear-gradient(0deg,var(--ink) 0 3px,#0000 3px 6px)}
+  .wire i{left:2px;top:auto;margin:-7px 0 0 -7px;animation-name:go2}@keyframes go2{from{top:var(--a)}to{top:var(--b)}}
+  .server{grid-template-columns:32px 1fr auto;width:min(100%,320px);text-align:left;align-items:center;font-size:13px}.server svg{width:32px}
+  .shows{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.wire i{display:none}.plane input::after{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="band stage">
+  <svg class="hills" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="var(--far)" d="M-20 292C80 256 230 248 350 278S560 304 680 226 900 4 1070 4s290 60 410 130v290H-20Z"/>
+    <path fill="var(--near)" d="M-20 342C120 296 270 302 440 326S700 338 860 268s320-60 620 30v130H-20Z"/>
+    <path fill="var(--ground)" d="M-20 354h1500v70H-20Z"/>
+  </svg>
+  <div class="in">
+    <div class="intro">
+      <h1>One board, two phones</h1>
+      <div class="say"><p id="say" role="status">Change something on one phone. Then try it in airplane mode.</p><button class="main" id="next">Show me</button></div>
+    </div>
+    <div class="set">
+      <div class="seat"><img src="pip.webp" alt="Pip the squirrel"><team-phone who="Pip"></team-phone></div>
+      <div class="mid">
+        <span class="wire l" id="wire-Pip"></span>
+        <div class="server">
+          <svg viewBox="0 0 84 96" aria-hidden="true"><path d="M8 90h72" stroke="#0003" stroke-width="8" stroke-linecap="round"/><rect x="6" y="4" width="72" height="84" rx="10" fill="#0f5f73" stroke="#2b2118" stroke-width="4"/><g fill="#0b4a5a" stroke="#2b2118" stroke-width="3"><rect x="15" y="14" width="54" height="18" rx="5"/><rect x="15" y="37" width="54" height="18" rx="5"/><rect x="15" y="60" width="54" height="18" rx="5"/></g><g fill="#ffd166"><circle cx="25" cy="23" r="4"/><circle cx="25" cy="46" r="4"/><circle cx="25" cy="69" r="4"/></g><path d="M38 23h22M38 46h22M38 69h22" stroke="#7dd3e8" stroke-width="4" stroke-linecap="round"/></svg>
+          <span>The server takes all but the word “cat”</span>
+          <button id="restart">Restart</button>
+        </div>
+        <span class="wire r" id="wire-Dewey"></span>
+      </div>
+      <div class="seat"><img src="dewey.webp" alt="Dewey the duck"><team-phone who="Dewey"></team-phone></div>
+    </div>
+  </div>
+</section>
+
+<section class="band"><div class="in">
+  <h2>Four things to try</h2>
+  <div class="shows">
+    <article><h3>Both are offline</h3><p>Each phone goes on alone. When they are back, both changes are there, also in the same row.</p><button class="main" data-show="offline">Show me</button></article>
+    <article><h3>Undo is yours</h3><p>Pip’s undo takes back what Pip did last. What Dewey did meanwhile stays.</p><button class="main" data-show="undo">Show me</button></article>
+    <article><h3>The server says no</h3><p>A change shows at once. If the server refuses it, it goes away again, and nobody else ever sees it.</p><button class="main" data-show="no">Show me</button></article>
+    <article><h3>Closed without a connection</h3><p>What was not sent yet is saved on the phone. It arrives when the phone is open and online again.</p><button class="main" data-show="closed">Show me</button></article>
+  </div>
+  <div class="row"><button id="slow" aria-pressed="false">Slow network: off</button><button id="again">Start again</button></div>
+</div></section>
+
+<section class="band code"><div class="in">
+  <h2>What you write for it</h2>
+  <div class="two">
+    <div><div class="head"><h3>The page</h3><button data-copy="page">Copy</button></div>
+<pre id="page"></pre></div>
+    <div><div class="head"><h3>The server</h3><button data-copy="serve">Copy</button></div>
+<pre id="serve"></pre>
+      <h3>What a visitor downloads for this board</h3>
+      <dl class="bars" id="bars"></dl>
+      <p>Whole app, compressed, with everything it needs to work offline and to undo. I wrote both, so take it as a first number.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>What it does not do</h2>
+  <ul class="plain">
+    <li>When two people type in the same text at the same time, the later text stays. Yjs mixes them letter by letter.</li>
+    <li>It is made for things a team shares: boards, lists, settings, small tables. A new page loads the whole store, so not for a million rows.</li>
+    <li>Each row needs an <code>id</code> of its own. Without ids, a list counts as one value.</li>
+    <li>It is a trial on the branch <code>claude/seven</code>. Nothing of it is published.</li>
+  </ul>
+</div></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

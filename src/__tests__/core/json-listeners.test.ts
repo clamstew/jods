@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { batch } from "../../batch";
-import { computed, json, store } from "../../index";
+import { computed, json, store, flush, onUpdate } from "../../index";
 import { watch, type Watcher } from "../../core/store/engine";
 
 const rows = (n: number) => Array.from({ length: n }, (_, id) => ({ id, sub: { text: "row " + id } }));
@@ -16,9 +16,10 @@ describe("json(store) while somebody listens", () => {
   it("does not look at the rows again when only another key changed", () => {
     const s = store({ count: 0, rows: rows(3) });
     let last: any;
-    s.subscribe(() => void (last = json(s)));
+    onUpdate(s, () => void (last = json(s)));
     const before = last;
     s.count++;
+    flush();
     expect(last).toEqual({ count: 1, rows: rows(3) });
     expect(last.rows).toBe(before.rows);
   });
@@ -26,11 +27,13 @@ describe("json(store) while somebody listens", () => {
   it("hears of a change deep inside, also of a row that came later", () => {
     const s = store({ rows: rows(2) });
     let text = "";
-    s.subscribe(() => void (text = json(s).rows.map((r) => r.sub.text).join()));
+    onUpdate(s, () => void (text = json(s).rows.map((r) => r.sub.text).join()));
     s.rows[1].sub.text = "a";
+    flush();
     expect(text).toBe("row 0,a");
     s.rows.push({ id: 9, sub: { text: "new" } });
     s.rows[2].sub.text = "b";
+    flush();
     expect(text).toBe("row 0,a,b");
   });
 
@@ -44,10 +47,12 @@ describe("json(store) while somebody listens", () => {
       },
     });
     let seen: any;
-    s.subscribe(() => void (seen = json(s)));
+    onUpdate(s, () => void (seen = json(s)));
     other.price = 5;
+    flush();
     expect(seen).toEqual({ n: 1, total: 10, tax: 1 });
     other.tax = 7;
+    flush();
     expect(seen).toEqual({ n: 1, total: 10, tax: 7 });
   });
 
@@ -55,8 +60,9 @@ describe("json(store) while somebody listens", () => {
     const inner = store({ list: rows(1) });
     const s = store({ inner });
     let seen: any;
-    s.subscribe(() => void (seen = json(s)));
+    onUpdate(s, () => void (seen = json(s)));
     inner.list[0].sub.text = "x";
+    flush();
     expect(seen).toEqual({ inner: { list: [{ id: 0, sub: { text: "x" } }] } });
   });
 
@@ -68,7 +74,7 @@ describe("json(store) while somebody listens", () => {
     s.rows[0].sub.text = "a";
     json(s.rows[0]); // this makes a new copy of the row. The copy of the list is old, all the same
     expect(text()).toBe(now());
-    batch(s, () => {
+    batch(() => {
       s.rows[1].sub.text = "b";
       expect(text()).toBe(now());
       s.n = 5;

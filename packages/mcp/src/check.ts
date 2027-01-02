@@ -23,10 +23,16 @@ export type Finding = {
 };
 
 /** The entry to suggest for a name that several entries export. */
-const HOME: Record<string, string> = { persist: "jods/persist/local", diff: "jods/diff" };
+const HOME: Record<string, string> = { persist: "jods/live", diff: "jods/diff" };
+
+/** What does the same in jods 7. `from "jods/persist/local"` is in most code an agent has seen. */
+const KEEP = 'For this device: import { persist } from "jods/live", and persist(store, "key"). For everybody: import { persist, sync } from "jods/live", and next to it sync(store, "/live"). https://jods.run/upgrading#save-and-share';
 
 const CLASS_FORM =
   'import { JodsElement } from "jods/element"; class MyApp extends JodsElement { render() { return html`...`; } } and then MyApp.define("my-app").';
+
+const SHORT_FORM =
+  'A component that only shows something: import { define } from "jods/element"; define("my-app", () => html`...`), or with props define("my-app", { size: 40 }, ({ size }) => html`...`).';
 
 const MUTATORS = new Set(["push", "splice", "pop", "shift", "unshift", "sort", "reverse"]);
 
@@ -164,14 +170,6 @@ function runsInRender(node: ts.Node, render: Fn): boolean {
   return true;
 }
 
-/** The statement `node` is in, or nothing when a function or class is between them. */
-function statementOf(node: ts.Node): ts.Node | undefined {
-  for (let at = node; at; at = at.parent) {
-    if (isFn(at) || ts.isClassLike(at)) return;
-    if (ts.isStatement(at) && !ts.isBlock(at)) return at;
-  }
-}
-
 /** False when the snippet creates `id` itself, and not with store(). */
 function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
   if (!id || /^(?:this|window|document|globalThis|self)$/.test(id)) return false;
@@ -187,31 +185,27 @@ function mayBeStore({ declared, isJods }: Snippet, id: string): boolean {
   );
 }
 
+/** Surely a store: the snippet makes `id` with store(). */
+function isMade({ declared, isJods }: Snippet, id: string): boolean {
+  return !!declared.get(id)?.every(
+    (value) => value && ts.isCallExpression(value) && ts.isIdentifier(value.expression) && isJods(value.expression.text, "store")
+  );
+}
+
 /** Functions of jods that take a store. */
-const TAKES_STORE = ["onUpdate", "json", "persist", "history", "sync", "batch"];
+const TAKES_STORE = ["onUpdate", "json", "persist", "history", "sync", "serve"];
 
 /**
  * The names that are surely a store of jods: made with its store(), or given to one of its
  * functions. Other libraries have subscribe() and setState() too, so any other name is not enough.
  */
-function storesOf({ nodes, declared, imports, isJods }: Snippet): Set<string> {
-  const stores = new Set<string>();
-  for (const [name, made] of declared) {
-    const isStore = made.every(
-      (value) => value && ts.isCallExpression(value) && ts.isIdentifier(value.expression) && isJods(value.expression.text, "store")
-    );
-    if (isStore) stores.add(name);
-  }
+function storesOf(snippet: Snippet): Set<string> {
+  const { nodes, declared, isJods } = snippet;
+  const stores = new Set([...declared.keys()].filter((id) => isMade(snippet, id)));
   for (const node of nodes) {
     if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) continue;
-    const [one, two] = node.arguments;
+    const [made] = node.arguments;
     const called = node.expression.text;
-    // sync(socket, store), and persist(storage, store) of jods/persist. In persist(store, key) of the others it comes first.
-    const from = imports.find((item) => item.local === called)?.source;
-    const isSecond =
-      isJods(called, "sync") ||
-      (isJods(called, "persist") && (from ? from === "jods/persist" : !!two && !ts.isStringLiteralLike(two)));
-    const made = isSecond ? two : one;
     if (!made || !ts.isIdentifier(made) || declared.has(made.text)) continue;
     if (TAKES_STORE.some((name) => isJods(called, name))) stores.add(made.text);
   }
@@ -233,12 +227,19 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         message: `"${source}" is gone since jods 5.0.`,
         suggestion: "Use the loaders and actions of your framework, and a plain store() with jods/react: https://jods.run/guides/remix-react-router",
       });
+    } else if (/^jods\/(?:persist(?:\/|$)|sync(?:\/|$))/.test(source)) {
+      findings.set(source, {
+        severity: "error",
+        rule: "wrong-import",
+        message: `"${source}" is gone since jods 7.0.`,
+        suggestion: KEEP,
+      });
     } else if (!entry) {
       findings.set(source, {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" does not exist.`,
-        suggestion: id === "defineComponent" ? CLASS_FORM : `The entries are: ${SUBPATHS.join(", ")}.`,
+        suggestion: id === "defineComponent" ? `${SHORT_FORM} Or ${CLASS_FORM}` : `The entries are: ${SUBPATHS.join(", ")}.`,
       });
     } else if (id !== "*" && !entry.includes(id)) {
       const home = HOME[id] ?? SUBPATHS.find((subpath) => EXPORTS[subpath].includes(id));
@@ -246,7 +247,7 @@ function wrongImports({ imports, reexports }: Snippet): Finding[] {
         severity: "error",
         rule: "wrong-import",
         message: `"${source}" does not export ${id === "default" ? "a default" : id} (jods ${JODS_VERSION}).`,
-        suggestion: id === "defineComponent" ? CLASS_FORM : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
+        suggestion: id === "defineComponent" ? `${SHORT_FORM} Or ${CLASS_FORM}` : id === "usePersist" ? KEEP : home ? `import { ${id} } from "${home}"` : `It exports: ${entry.join(", ")}.`,
       });
     }
   }
@@ -316,24 +317,21 @@ export function checkJodsUsage(
   const callsOf = (id: string) =>
     calls.filter(({ expression }) => ts.isIdentifier(expression) && isJods(expression.text, id));
 
-  const takesFunction = calls.some(({ expression, arguments: args }) => {
-    const component = args[1] && bare(args[1]);
-    if (!component) return false;
-    const isDefine =
-      expression.getText() === "JodsElement.define" ||
-      imports.some(
-        ({ local, name, source }) => local === expression.getText() && name === "define" && source.startsWith("jods")
-      );
-    if (!isDefine) return false;
-    return isFn(component) || ts.isObjectLiteralExpression(component) || (ts.isIdentifier(component) && !!declared.get(component.text)?.some(isFn));
-  });
-  if (takesFunction) {
-    findings.push({
-      severity: "error",
-      rule: "function-component",
-      message: "define() takes a class, not a function or an object.",
-      suggestion: CLASS_FORM,
-    });
+  /** The functions of components without a class: define("my-app", () => ...), or with props before the function. */
+  const renders: Fn[] = [];
+  for (const { expression, arguments: args } of calls) {
+    const isStatic = expression.getText() === "JodsElement.define";
+    if (!isStatic && !imports.some(({ local, name, source }) => local === expression.getText() && name === "define" && source.startsWith("jods"))) continue;
+    const given = args.slice(1).map(bare);
+    const functions = given.map((one) => (isFn(one) ? one : ts.isIdentifier(one) ? declared.get(one.text)?.find(isFn) : undefined));
+    const last = functions.at(-1);
+    const wrong =
+      isStatic && given.length ? "JodsElement.define() is for a class and takes only the name, so this shows nothing."
+      : functions[0] && given.length > 1 ? "define() takes the props before the function."
+      : given.length && ts.isObjectLiteralExpression(given.at(-1)!) ? "define() takes a class or a function, not an object."
+      : "";
+    if (last && !wrong) renders.push(last);
+    if (wrong) findings.push({ severity: "error", rule: "function-component", message: wrong, suggestion: `${SHORT_FORM} Or ${CLASS_FORM}` });
   }
 
   const stores = storesOf(snippet);
@@ -375,6 +373,20 @@ export function checkJodsUsage(
   const worst = withArguments.find(({ severity }) => severity === "error") ?? withArguments[0];
   if (worst) findings.push(worst);
 
+  for (const [method, instead] of [
+    ["subscribe", (id: string) => `import { onUpdate } from "jods": onUpdate(${id}, () => ...)`],
+    ["getState", (id: string) => `Read what you need, such as ${id}.count. For all of it as plain data: json(${id}).`],
+  ] as const) {
+    const call = calls.find(({ expression }) => isMethodOf(expression, method));
+    if (!call) continue;
+    findings.push({
+      severity: "error",
+      rule: "store-method",
+      message: `A store has no ${method}() since jods 7.0. It has only your data.`,
+      suggestion: instead(rootOf(call.expression)),
+    });
+  }
+
   const setState = calls.find(({ expression }) => isMethodOf(expression, "setState"));
   if (setState) {
     const id = rootOf(setState.expression);
@@ -382,7 +394,7 @@ export function checkJodsUsage(
       severity: "error",
       rule: "set-state",
       message: "A store has no setState() since jods 5.0.",
-      suggestion: `Write the keys, or several with Object.assign(${id}, { ... }). For one onUpdate run: batch(${id}, () => Object.assign(${id}, { ... })) from jods/batch. One turn is already one undo step; across turns use history(${id}, { throttleMs }).`,
+      suggestion: `Write the keys, or several with Object.assign(${id}, { ... }). It is one onUpdate run and one undo step; across turns use history(${id}, { throttleMs }).`,
     });
   }
 
@@ -403,7 +415,7 @@ export function checkJodsUsage(
       message:
         "JodsElement declares store or stores even though render() can auto-track store reads.",
       suggestion:
-        "render() tracks the stores it reads. Keep store/stores only when a store must repaint even if a given render does not read it.",
+        "render() tracks the stores it reads. Delete the field: jods does not read it any more.",
     });
   }
 
@@ -446,44 +458,45 @@ export function checkJodsUsage(
     });
   }
 
-  const persists = callsOf("persist");
-  const histories = callsOf("history").flatMap((call) => {
-    const id = call.arguments[0] ? rootOf(call.arguments[0]) : "";
-    return id && id !== "this" ? { call, id } : [];
-  });
-  for (const { call, id } of histories) {
-    const place = statementOf(call)?.parent;
-    const loads = persists.filter(({ arguments: args }) =>
-      args.some((arg) => ts.isIdentifier(arg) && arg.text === id)
-    );
-    // With an earlier persist(), it is loaded as far as the snippet shows.
-    if (!place || loads.some((load) => load.pos < call.pos)) continue;
-    if (!loads.some((load) => statementOf(load)?.parent === place)) continue;
-    findings.push({
-      severity: "error",
-      rule: "history-before-persist",
-      message: `history(${id}) starts before persist() loads ${id}, so Undo removes everything that was loaded.`,
-      suggestion: "Call persist() first, then history().",
-    });
+  // The order of jods 6 and of other libraries: persist("todos", s), persist(localStorage, s), sync(socket, s).
+  const NO_STORE =
+    /^(?:["'`[]|new (?:WebSocket|BroadcastChannel)\b|(?:(?:window|globalThis)\.)?(?:local|session)Storage$)/;
+  for (const [name, call] of [
+    ["persist", 'persist(store, "key")'],
+    ["sync", 'sync(store, "/live")'],
+    ["serve", "serve(store, socket, { canWrite })"],
+  ]) {
+    for (const { arguments: args } of callsOf(name)) {
+      const [first, second, third] = args.map(bare);
+      if (!first) continue;
+      const isTurned = ts.isIdentifier(first) && !isMade(snippet, first.text) && !!second && isMade(snippet, second.getText());
+      if (isTurned || NO_STORE.test(first.getText())) {
+        findings.push({
+          severity: "error",
+          rule: "live-arguments",
+          message: `${name}() takes one store, and it comes first.`,
+          suggestion: `${call}. For several stores, one call for each.`,
+        });
+      } else if (name === "persist" && [second, third].some((arg) => arg && ts.isObjectLiteralExpression(arg))) {
+        findings.push({
+          severity: "error",
+          rule: "live-arguments",
+          message: "persist() has no options since jods 7.0. With an object as an argument, nothing is saved.",
+          suggestion: `${call}. What should not be saved goes in a store of its own. For another shape, change the data after persist(). https://jods.run/guides/save-and-share`,
+        });
+      }
+    }
   }
 
-  for (const { expression, arguments: args } of persists) {
-    const source = imports.find(({ local }) => local === expression.getText())?.source ?? "";
-    const isText = (node?: ts.Expression) => !!node && ts.isStringLiteralLike(node);
-    const isStorage = /^(?:(?:window|globalThis)\.)?(?:local|session)Storage$/.test(args[0]?.getText() ?? "");
-    if (/^jods\/persist\/(?:local|session|indexeddb)$/.test(source) && (isText(args[0]) || isStorage)) {
+  const from = (name: string, source: string) => imports.some((one) => one.name === name && one.source === source);
+  if (from("persist", "jods/persist") && from("sync", "jods/live")) {
+    const shared = new Set(callsOf("sync").map((call) => call.arguments[0]?.getText()));
+    if (callsOf("persist").some((call) => shared.has(call.arguments[0]?.getText()))) {
       findings.push({
         severity: "error",
-        rule: "persist-arguments",
-        message: `persist() from ${source} takes the store first, and no storage.`,
-        suggestion: 'persist(store, "key")',
-      });
-    } else if (source === "jods/persist" && isText(args[1])) {
-      findings.push({
-        severity: "error",
-        rule: "persist-arguments",
-        message: "persist() from jods/persist takes a storage first: persist(storage, store, { key }).",
-        suggestion: 'For localStorage: import { persist } from "jods/persist/local", then persist(store, "key").',
+        rule: "persist-and-sync",
+        message: "This store is saved with a gone persist entry and shared with jods/live. What was changed without a connection would be gone after a reload.",
+        suggestion: 'Take both from one: import { persist, sync } from "jods/live". The calls stay the same.',
       });
     }
   }
@@ -498,7 +511,7 @@ export function checkJodsUsage(
   }
 
   // The methods are bound, so they can be taken out. A value taken out stays as it was.
-  const copied = histories.flatMap(({ call: { parent } }) =>
+  const copied = callsOf("history").flatMap(({ parent }) =>
     ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name)
       ? parent.name.elements
           .map(({ name, propertyName }) => (propertyName ?? name).getText())
@@ -537,19 +550,9 @@ export function checkJodsUsage(
     break;
   }
 
-  // `s.open = s.rows.find((row) => row.id === id)`: one row in two places. Right until
-  // it is saved, synced or undone, so only when the snippet does that and changes the row.
-  const keepers = [...persists, ...callsOf("sync"), ...callsOf("history")];
-  /** `{ exclude: ["open"] }` or `{ include: ["rows"] }`: that key is not saved, so nothing comes back as a copy. */
-  const leavesOut = (call: ts.CallExpression, key: string) =>
-    call.arguments.filter(ts.isObjectLiteralExpression).some(({ properties }) =>
-      properties.some((option) => {
-        if (!ts.isPropertyAssignment(option) || !ts.isArrayLiteralExpression(option.initializer)) return false;
-        const named = option.initializer.elements.some((item) => ts.isStringLiteralLike(item) && item.text === key);
-        const name = option.name.getText();
-        return (name === "exclude" && named) || (name === "include" && !named);
-      })
-    );
+  // `s.open = s.rows.find((row) => row.id === id)`: one row in two places. In a store that is saved
+  // or shared they are two, so only when the snippet does that and changes the row.
+  const keepers = [...callsOf("persist"), ...callsOf("sync"), ...callsOf("serve")];
   for (const node of nodes) {
     if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) continue;
     const { left } = node;
@@ -557,9 +560,7 @@ export function checkJodsUsage(
     if (!ts.isPropertyAccessExpression(left) || !ts.isIdentifier(left.expression)) continue;
     const id = left.expression.text;
     const key = left.name.text;
-    const isKept = keepers.some(
-      (call) => call.arguments.some((arg) => ts.isIdentifier(arg) && arg.text === id) && !leavesOut(call, key)
-    );
+    const isKept = keepers.some(({ arguments: [arg] }) => arg && ts.isIdentifier(arg) && arg.text === id);
     if (!isKept || !mayBeStore(snippet, id)) continue;
     const list = ts.isElementAccessExpression(found)
       ? found.expression
@@ -591,17 +592,58 @@ export function checkJodsUsage(
     findings.push({
       severity: "warning",
       rule: "same-object-twice",
-      message: `${place} is the same object as one in ${from}. After loading, sync or undo they are two, and a change to one does not show in the other.`,
+      message: `${place} is the same object as one in ${from}. In a store that is saved or shared they are two, and a change to one does not show in the other.`,
       suggestion: `Keep the id, ${id}.${key}Id, and find the object when you need it: computed(() => ${from}.find((item) => item.id === ${id}.${key}Id)).`,
     });
     break;
   }
 
-  const wholeFile = imports.some(({ name, source }) => name === "JodsElement" && source === "jods/element");
+  const wholeFile = imports.some(({ name, source }) => name === "JodsElement" && ["jods/element", "jods/web"].includes(source));
   const madeWithH = callsOf("h");
   const templates = nodes.filter(
     (node) => ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag) && isJods(node.tag.text, "html")
   );
+
+  const drawn: { render: Fn; element?: ts.ClassLikeDeclaration }[] = [
+    ...classes.flatMap((element) => [renderOf(element)].filter((render) => !!render).map((render) => ({ render: render!, element }))),
+    ...renders.map((render) => ({ render })),
+  ];
+  for (const { render, element } of drawn) {
+    if (returnsBareList(render)) {
+      findings.push({
+        severity: "error",
+        rule: "bare-list-in-render",
+        message: "render() returns a list of html templates, which shows as [object Object].",
+        suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
+      });
+    }
+    // json(s.rows) and a store that the element declares are followed.
+    const isDeclared = (id: string) =>
+      !!element && fieldsOf(element, "store", "stores").some(
+        ({ initializer }) => initializer && [...nodesIn(initializer)].some((node) => ts.isIdentifier(node) && node.text === id)
+      );
+    const wholes = [
+      ...callsOf("json").map((call) => ({ call, from: call.arguments[0] })),
+      ...calls.flatMap((call) => {
+        const { expression } = call;
+        return ts.isPropertyAccessExpression(expression) && expression.name.text === "getState" ? [{ call, from: expression.expression }] : [];
+      }),
+    ];
+    if (
+      wholes.some(
+        ({ call, from }) =>
+          from && ts.isIdentifier(from) && mayBeStore(snippet, from.text) && !isDeclared(from.text) && isIn(call, render) && runsInRender(call, render)
+      )
+    ) {
+      findings.push({
+        severity: "warning",
+        rule: "json-in-render",
+        message: "json(store) and store.getState() in render() read the whole store, so the element renders after every change. Before jods 5.0, it does not follow them and can keep old values.",
+        suggestion:
+          "Read the keys that you show, or put the call inside a computed() and read that.",
+      });
+    }
+  }
 
   for (const element of classes) {
     for (const member of element.members) {
@@ -621,42 +663,6 @@ export function checkJodsUsage(
       });
     }
     const own = [...nodesIn(element)];
-    const render = renderOf(element);
-    if (render && returnsBareList(render)) {
-      findings.push({
-        severity: "error",
-        rule: "bare-list-in-render",
-        message: "render() returns a list of html templates, which shows as [object Object].",
-        suggestion: "Return one template around the list: html`${items.map((item) => html`...`)}`.",
-      });
-    }
-    // json(s.rows) and a store that the element declares are followed.
-    const isDeclared = (id: string) =>
-      fieldsOf(element, "store", "stores").some(
-        ({ initializer }) => initializer && [...nodesIn(initializer)].some((node) => ts.isIdentifier(node) && node.text === id)
-      );
-    const wholes = [
-      ...callsOf("json").map((call) => ({ call, from: call.arguments[0] })),
-      ...calls.flatMap((call) => {
-        const { expression } = call;
-        return ts.isPropertyAccessExpression(expression) && expression.name.text === "getState" ? [{ call, from: expression.expression }] : [];
-      }),
-    ];
-    if (
-      render &&
-      wholes.some(
-        ({ call, from }) =>
-          from && ts.isIdentifier(from) && mayBeStore(snippet, from.text) && !isDeclared(from.text) && isIn(call, render) && runsInRender(call, render)
-      )
-    ) {
-      findings.push({
-        severity: "warning",
-        rule: "json-in-render",
-        message: "json(store) and store.getState() in render() read the whole store, so the element renders after every change. Before jods 5.0, it does not follow them and can keep old values.",
-        suggestion:
-          "Read the keys that you show, or put the call inside a computed() and read that.",
-      });
-    }
     if (own.some((node) => writtenBy(node)?.getText() === "this.signal")) {
       findings.push({
         severity: "error",
@@ -670,14 +676,14 @@ export function checkJodsUsage(
     const inside = element.members.find(
       (member) => ts.isClassStaticBlockDeclaration(member) && /^static\s*\{\s*this\.define\s*\(/.test(member.getText())
     );
-    if (inside && fieldsOf(element, "props", "shadow", "hydrate").some((field) => field.pos > inside.pos)) {
+    if (inside && fieldsOf(element, "props", "shadow").some((field) => field.pos > inside.pos)) {
       findings.push({
         severity: "error",
         rule: "define-before-static-fields",
         message:
-          'static { this.define("..."); } is placed before static props, static shadow, or static hydrate.',
+          'static { this.define("..."); } is placed before static props or static shadow.',
         suggestion:
-          "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props, static shadow, and static hydrate first, then static { this.define(\"...\"); }.",
+          "Prefer ClassName.define(\"...\") after the class body. If you register inside the class, declare static props and static shadow first, then static { this.define(\"...\"); }.",
       });
     }
 
@@ -705,10 +711,9 @@ export function checkJodsUsage(
     });
   }
 
-  const madeInRender = classes.some((element) => {
-    const render = renderOf(element);
+  const madeInRender = drawn.some(({ render }) => {
     // reconcileList() keeps the rows, and what is in them.
-    if (!render || /\breconcileList\b/.test(render.getText())) return false;
+    if (/\breconcileList\b/.test(render.getText())) return false;
     return madeWithH.some(
       (call) => isIn(call, render) && /^["'](?:input|textarea|select)["']$/.test(call.arguments[0]?.getText() ?? "")
     );
@@ -723,7 +728,7 @@ export function checkJodsUsage(
         "Use jods/html, or create it once in build() and change its properties in render().",
     });
   }
-  const mixed = classes.some(
+  const mixed = [...classes, ...renders].some(
     (element) => madeWithH.some((call) => isIn(call, element)) && templates.some((template) => isIn(template, element))
   );
   if (mixed) {
@@ -733,19 +738,6 @@ export function checkJodsUsage(
       message: "This component mixes jods/h and jods/html.",
       suggestion:
         "Avoid mixing helpers in one component unless each branch has a clear reason, such as jods/html for a focused editor and jods/h for retained output.",
-    });
-  }
-
-  if (
-    /from\s+["']jods\/persist["']/.test(code) &&
-    /\bpersist\s*\(\s*(?:(?:window|globalThis)\.)?(?:(?:local|session)Storage\b|\w+\s*\))/.test(code)
-  ) {
-    findings.push({
-      severity: "info",
-      rule: "persist-adapter",
-      message: "jods/persist is for storage of your own, such as a server.",
-      suggestion:
-        'For localStorage, use the smaller jods/persist/local: persist(store, "key"). It also keeps the changes of other tabs. For sessionStorage: jods/persist/session.',
     });
   }
 

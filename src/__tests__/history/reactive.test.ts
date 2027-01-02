@@ -3,7 +3,7 @@
  * Reading canUndo / canRedo / currentIndex tracks history updates.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { store, computed, onUpdate } from "../../index";
+import { store, computed, onUpdate, flush, json as jodsJson } from "../../index";
 import { history } from "../../history";
 import { batch } from "../../batch";
 import { JodsElement, define } from "../../element";
@@ -21,6 +21,7 @@ describe("jods/history reactive navigation", () => {
     const s = store({ count: 0 });
     const h = history(s);
 
+    flush();
     expect(h.currentIndex).toBe(0);
     expect(h.canUndo).toBe(false);
     expect(h.canRedo).toBe(false);
@@ -29,20 +30,24 @@ describe("jods/history reactive navigation", () => {
     expect("getCurrentIndex" in h).toBe(false);
 
     s.count = 1;
+    flush();
     expect(h.currentIndex).toBe(1);
     expect(h.canUndo).toBe(true);
     expect(h.canRedo).toBe(false);
 
     h.undo();
+    flush();
     expect(h.currentIndex).toBe(0);
     expect(h.canUndo).toBe(false);
     expect(h.canRedo).toBe(true);
 
     h.redo();
+    flush();
     expect(h.canRedo).toBe(false);
 
     h.undo();
     s.count = 2;
+    flush();
     expect(h.canRedo).toBe(false);
     expect(h.currentIndex).toBe(1);
   });
@@ -71,6 +76,7 @@ describe("jods/history reactive navigation", () => {
 
     expect(seen).toEqual([false]);
     s.count = 1;
+    flush();
     expect(h.canUndo).toBe(true);
     expect(seen.at(-1)).toBe(true);
     stop();
@@ -98,6 +104,7 @@ describe("jods/history reactive navigation", () => {
     h.travelTo(0);
     h.clear();
 
+    flush();
     expect(seen[0]).toEqual({ canUndo: false, canRedo: false, index: 0 });
     expect(seen.some((row) => row.canUndo && row.index === 1)).toBe(true);
     expect(seen.some((row) => row.canUndo && row.index === 2)).toBe(true);
@@ -122,18 +129,22 @@ describe("jods/history reactive navigation", () => {
     });
 
     s.count = 1;
+    flush();
     expect(canUndo()).toBe(true);
     expect(historyIndex()).toBe(1);
 
     h.undo();
+    flush();
     expect(canUndo()).toBe(false);
     expect(historyIndex()).toBe(0);
     expect(h.canRedo).toBe(true);
 
     h.redo();
+    flush();
     expect(historyIndex()).toBe(1);
 
     h.clear();
+    flush();
     expect(canUndo()).toBe(false);
     expect(historyIndex()).toBe(0);
     expect(seen.at(-1)).toEqual({ canUndo: false, historyIndex: 0 });
@@ -165,6 +176,7 @@ describe("jods/history reactive navigation", () => {
     s.count = 1;
     h.flush();
     s.count = 2;
+    flush();
     expect(seen.at(-1)).toEqual({
       canUndo: true,
       canRedo: false,
@@ -172,6 +184,7 @@ describe("jods/history reactive navigation", () => {
     });
 
     h.undo();
+    flush();
     expect(seen.at(-1)).toEqual({
       canUndo: true,
       canRedo: true,
@@ -179,6 +192,7 @@ describe("jods/history reactive navigation", () => {
     });
 
     h.redo();
+    flush();
     expect(seen.at(-1)).toEqual({
       canUndo: true,
       canRedo: false,
@@ -186,6 +200,7 @@ describe("jods/history reactive navigation", () => {
     });
 
     h.travelTo(0);
+    flush();
     expect(seen.at(-1)).toEqual({
       canUndo: false,
       canRedo: true,
@@ -193,6 +208,7 @@ describe("jods/history reactive navigation", () => {
     });
 
     h.clear();
+    flush();
     expect(seen.at(-1)).toEqual({
       canUndo: false,
       canRedo: false,
@@ -205,7 +221,7 @@ describe("jods/history reactive navigation", () => {
     const s = store({ count: 0 });
     const h = history(s);
     const seen: Array<[number, number, boolean]> = [];
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       seen.push([s.count, h.currentIndex, h.canUndo]);
     });
 
@@ -215,6 +231,7 @@ describe("jods/history reactive navigation", () => {
     s.count = 2;
     h.flush();
     s.count = 3;
+    flush();
     expect(seen).toHaveLength(4);
     expect(seen).toEqual([
       [0, 0, false],
@@ -235,7 +252,7 @@ describe("jods/history reactive navigation", () => {
     const s = store({ count: 0 });
     const seen: Array<[number, number, boolean]> = [];
     let h: ReturnType<typeof history> | undefined;
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       if (!h) return;
       seen.push([s.count, h.currentIndex, h.canUndo]);
     });
@@ -246,6 +263,7 @@ describe("jods/history reactive navigation", () => {
     s.count = 2;
     h.flush();
     s.count = 3;
+    flush();
     expect(seen).toHaveLength(3);
     expect(seen).toEqual([
       [1, 1, true],
@@ -265,16 +283,17 @@ describe("jods/history reactive navigation", () => {
     const s = store({ count: 0 });
     const h = history(s);
     const seen: Array<[number, number, boolean]> = [];
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       seen.push([s.count, h.currentIndex, h.canUndo]);
     });
 
     expect(seen).toEqual([[0, 0, false]]);
-    batch(s, () => {
+    batch(() => {
       s.count = 1;
       s.count = 2;
       s.count = 3;
     });
+    flush();
     expect(seen).toHaveLength(2);
     expect(seen).toEqual([
       [0, 0, false],
@@ -282,6 +301,7 @@ describe("jods/history reactive navigation", () => {
     ]);
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(s.count).toBe(0);
     stop();
   });
@@ -294,13 +314,14 @@ describe("jods/history reactive navigation", () => {
     const stopUpdate = onUpdate(s, () => {
       fromUpdate.push([s.count, h.canUndo]);
     });
-    const stopSubscribe = s.subscribe(() => {
+    const stopSubscribe = onUpdate(s, () => {
       fromSubscribe.push([s.count, h.canUndo]);
     });
 
-    batch(s, () => {
+    batch(() => {
       s.count = 1;
     });
+    flush();
     expect(fromUpdate.filter((row) => row[0] === 1)).toEqual([[1, true]]);
     expect(fromSubscribe.filter((row) => row[0] === 1)).toEqual([[1, true]]);
     stopUpdate();
@@ -311,13 +332,14 @@ describe("jods/history reactive navigation", () => {
     const s = store({ n: 0 });
     const h = history(s);
     const seen: number[] = [];
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       seen.push(h.currentIndex);
     });
 
     s.n = 1;
     h.flush();
     s.n = 2;
+    flush();
     expect(seen).toEqual([0, 1, 2]);
     stop();
   });
@@ -326,15 +348,16 @@ describe("jods/history reactive navigation", () => {
     const s = store({ n: 0 });
     const h = history(s);
     const seen: number[] = [];
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       seen.push(h.currentIndex);
     });
 
-    batch(s, () => {
+    batch(() => {
       s.n = 1;
       s.n = 2;
       s.n = 3;
     });
+    flush();
     expect(seen).toEqual([0, 1]);
     expect(h.currentIndex).toBe(1);
     expect(s.n).toBe(3);
@@ -348,10 +371,11 @@ describe("jods/history reactive navigation", () => {
     h.flush();
     s.n = 2;
     h.undo();
+    flush();
     expect(h.currentIndex).toBe(1);
 
     const seen: Array<{ index: number; n: number; redo: boolean }> = [];
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       seen.push({
         index: h.currentIndex,
         n: s.n,
@@ -360,8 +384,10 @@ describe("jods/history reactive navigation", () => {
     });
 
     s.n = 99;
+    flush();
     expect(seen.at(-1)).toEqual({ index: 2, n: 99, redo: false });
     h.undo();
+    flush();
     expect(s.n).toBe(1);
     stop();
   });
@@ -370,8 +396,9 @@ describe("jods/history reactive navigation", () => {
     const s = store({ n: 0 });
     const h = history(s, { maxEntries: 3 });
     const seen: number[] = [];
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       seen.push(h.currentIndex);
+      flush();
       expect(h.currentIndex).toBeLessThanOrEqual(3);
     });
 
@@ -382,6 +409,7 @@ describe("jods/history reactive navigation", () => {
     s.n = 3;
     h.flush();
     s.n = 4;
+    flush();
     expect(seen.at(-1)).toBe(3);
     expect(h.currentIndex).toBe(3);
     stop();
@@ -392,7 +420,7 @@ describe("jods/history reactive navigation", () => {
     const h = history(s);
     const historyIndex = computed(() => h.currentIndex);
     const seen: Array<[number, number]> = [];
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       seen.push([s.n, historyIndex()]);
     });
 
@@ -400,11 +428,8 @@ describe("jods/history reactive navigation", () => {
     s.n = 1;
     h.flush();
     s.n = 2;
-    expect(seen).toEqual([
-      [0, 0],
-      [1, 1],
-      [2, 2],
-    ]);
+    flush();
+    expect(seen).toEqual([[0, 0], [1, 1], [2, 2]]);
     stop();
   });
 
@@ -412,21 +437,25 @@ describe("jods/history reactive navigation", () => {
     const s = store({ n: 0 });
     const h = history(s);
     let g = 0;
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       void s.n;
       void h.currentIndex;
       if (s.n === 1 && !g++) s.n = 2;
     });
 
     s.n = 1;
+    flush();
     expect(s.n).toBe(2);
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(s.n).toBe(0);
     h.redo();
+    flush();
     expect(s.n).toBe(2);
     h.flush();
     s.n = 3;
+    flush();
     expect(h.currentIndex).toBe(2);
     stop();
   });
@@ -435,16 +464,18 @@ describe("jods/history reactive navigation", () => {
     const s = store({ n: 0 });
     const h = history(s);
     let g = 0;
-    const stop = s.subscribe(() => {
-      void s.getState();
+    const stop = onUpdate(s, () => {
+      void jodsJson(s);
       void h.currentIndex;
       if (s.n === 1 && !g++) s.n = 2;
     });
 
     s.n = 1;
+    flush();
     expect(s.n).toBe(2);
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(s.n).toBe(0);
     stop();
   });
@@ -459,10 +490,12 @@ describe("jods/history reactive navigation", () => {
     });
 
     s.n = 1;
+    flush();
     expect(s.n).toBe(2);
     expect(s.n).toBe(2);
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(s.n).toBe(0);
     stop();
   });
@@ -473,17 +506,18 @@ describe("jods/history reactive navigation", () => {
     let depth = 0;
     let maxDepth = 0;
     let runs = 0;
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       depth++;
       maxDepth = Math.max(maxDepth, depth);
       runs++;
-      void s.getState();
+      void jodsJson(s);
       void h.currentIndex;
       if (s.step === 1) s.step = 2;
       depth--;
     });
 
     s.step = 1;
+    flush();
     expect(maxDepth).toBe(1);
     expect(s.step).toBe(2);
     expect(runs).toBeGreaterThan(1);
@@ -511,6 +545,7 @@ describe("jods/history reactive navigation", () => {
     });
     const h = history(s);
 
+    flush();
     expect(lazyEvals).toBe(0);
     expect(boomEvals).toBe(0);
     expect(getterReads).toBe(0);
@@ -524,6 +559,7 @@ describe("jods/history reactive navigation", () => {
     expect(h.currentIndex).toBe(1);
 
     s.count = 2;
+    flush();
     expect(lazyEvals).toBe(0);
     expect(boomEvals).toBe(0);
     expect(getterReads).toBe(0);
@@ -541,6 +577,7 @@ describe("jods/history reactive navigation", () => {
     h.flush();
     s.n = 2;
     h.clear();
+    flush();
     expect(seen.at(-1)).toBe(0);
     expect(h.currentIndex).toBe(0);
     stop();
@@ -550,12 +587,13 @@ describe("jods/history reactive navigation", () => {
     const s = store({ n: 0 });
     const h = history(s);
     let g = 0;
-    const stop = s.subscribe(() => {
+    const stop = onUpdate(s, () => {
       void s.n;
       if (h.currentIndex === 1 && s.n === 1 && !g++) s.n = 2;
     });
 
     s.n = 1;
+    flush();
     expect(s.n).toBe(2);
     expect(s.n).toBe(2);
     expect(h.currentIndex).toBe(1);
@@ -574,6 +612,7 @@ describe("jods/history reactive navigation", () => {
 
     expect(calls).toBe(1);
     h.clear();
+    flush();
     expect(calls).toBe(1);
     expect(h.canUndo).toBe(false);
     stop();
@@ -590,10 +629,12 @@ describe("jods/history reactive navigation", () => {
     });
 
     s.count = 1;
+    flush();
     expect(runs).toBe(2);
     stop();
     h.undo();
     s.count = 2;
+    flush();
     expect(runs).toBe(2);
   });
 
@@ -611,8 +652,10 @@ describe("jods/history reactive navigation", () => {
     runs = 0;
     s.count = 1;
     h.undo();
+    flush();
     expect(runs).toBe(0);
     h.redo();
+    flush();
     expect(canUndo()).toBe(true);
   });
 
@@ -634,6 +677,7 @@ describe("jods/history reactive navigation", () => {
     });
 
     s.count = 1;
+    flush();
     expect(historyIndex()).toBe(1);
     const undoAfter1 = undoEvals;
     const redoAfter1 = redoEvals;
@@ -643,6 +687,7 @@ describe("jods/history reactive navigation", () => {
     s.count = 2;
     h.flush();
     s.count = 3;
+    flush();
     expect(canUndo()).toBe(true);
     expect(canRedo()).toBe(false);
     expect(historyIndex()).toBe(3);
@@ -661,9 +706,11 @@ describe("jods/history reactive navigation", () => {
     });
 
     s.count = 1;
+    flush();
     expect(s.extra).toBe(1);
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect({ count: s.count, extra: s.extra }).toEqual({ count: 0, extra: 0 });
     stop();
   });
@@ -675,24 +722,30 @@ describe("jods/history reactive navigation", () => {
     let calls = 0;
     const stop = onUpdate(probe, () => {
       void h.canUndo;
+      flush();
       calls++;
     });
 
     s.count = 1;
+    flush();
     const afterPush = calls;
     expect(afterPush).toBeGreaterThan(1);
 
     h.destroy();
+    flush();
     s.count = 2;
+    flush();
     expect(h.currentIndex).toBe(1);
     expect(h.canUndo).toBe(true);
     expect(calls).toBe(afterPush);
 
     h.undo();
+    flush();
     expect(s.count).toBe(0);
     expect(h.currentIndex).toBe(0);
     expect(calls).toBe(afterPush + 1); // canUndo is different now. In 4.7 it did not hear of that
     stop();
+    flush();
   });
 });
 
@@ -723,6 +776,7 @@ describe("JodsElement.render() history auto-track", () => {
     const el = new HistoryBar();
     document.body.appendChild(el);
 
+    flush();
     expect(el.textContent).toBe("0:00");
     expect(renders).toBe(1);
 
@@ -779,6 +833,7 @@ describe("JodsElement.render() history auto-track", () => {
     const el = new HistoryBar();
     document.body.appendChild(el);
 
+    flush();
     expect(el.textContent).toBe("0:00");
     expect(renders).toBe(1);
 
@@ -825,6 +880,7 @@ describe("JodsElement.render() history auto-track", () => {
     define(uniqueName("hist-view"), HistoryView);
     const el = new HistoryView();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("none");
 
     s.count = 1;
@@ -855,6 +911,7 @@ describe("JodsElement.render() history auto-track", () => {
     define(uniqueName("hist-destroy"), HistoryBar);
     const el = new HistoryBar();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("false:0");
 
     s.count = 1;
@@ -886,6 +943,7 @@ describe("JodsElement.render() history auto-track", () => {
     s.count = 3;
     h.undo();
     h.clear();
+    flush();
     expect(h.canUndo).toBe(false);
     expect(seen.at(-1)).toBe(0);
   });
@@ -897,9 +955,11 @@ describe("JodsElement.render() history auto-track", () => {
       if (h.canUndo && s.extra < 3) s.extra++;
     });
     s.count = 1;
+    flush();
     expect(s.extra).toBe(2);
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect({ count: s.count, extra: s.extra }).toEqual({ count: 0, extra: 0 });
   });
 
@@ -910,8 +970,10 @@ describe("JodsElement.render() history auto-track", () => {
       if (h.canUndo && s.o.extra < 3) s.o.extra++;
     });
     s.rows[0].done = true;
+    flush();
     expect([s.o.extra, h.currentIndex]).toEqual([2, 1]);
     h.undo();
+    flush();
     expect([s.rows[0].done, s.o.extra]).toEqual([false, 0]);
   });
 
@@ -926,8 +988,10 @@ describe("JodsElement.render() history auto-track", () => {
     s.count = 1;
     h.flush();
     s.count = 2;
+    flush();
     expect(seen).toEqual([true, 2]);
     s.count = 3;
+    flush();
     expect(seen).toEqual([true, 2]);
   });
 });

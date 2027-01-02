@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 // The types are checked by `pnpm type-check`: a wrong one fails there.
 describe("html: types of event handlers", () => {
@@ -11,6 +12,7 @@ describe("html: types of event handlers", () => {
     const input = root.querySelector("input")!;
     input.value = "acorn";
     input.dispatchEvent(new Event("input"));
+    flush();
     expect(s.draft).toBe("acorn");
   });
 
@@ -20,8 +22,25 @@ describe("html: types of event handlers", () => {
       @keydown=${(e) => e.key === "Enter"}
       @pointerdown=${({ clientX }) => clientX + 1}
       @pick=${(e) => e.detail.id}
+      @input=${(e) => e.data}
+      @submit=${(e) => e.submitter}
+      @wheel=${(e) => e.deltaY}
+      @touchstart=${(e) => e.touches.length}
+      @copy=${(e) => e.clipboardData}
+      @toggle=${(e) => e.newState}
+      @transitionend=${(e) => e.propertyName}
+      @animationend=${(e) => e.animationName}
       @x=${(e) => expectTypeOf(e.preventDefault).toEqualTypeOf<() => void>()}
     ></form>`;
+    const typo = (): void => {
+      void html`<form
+        @submit=${(e) => {
+          // @ts-expect-error a typing mistake is not a method of the event
+          e.preventDefualt();
+        }}
+      ></form>`;
+    };
+    expect(typeof typo).toBe("function");
   });
 
   it("still takes handlers with a type, and handlers without an event", () => {

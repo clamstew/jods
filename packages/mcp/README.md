@@ -50,16 +50,17 @@ Optional tool argument `projectDir` makes lookups read `projectDir/node_modules/
 | `estimate_bundle_size` | Gzipped sizes, in a production build and as unbundled files |
 | `compare_migration_size` | Before/after gzip + LOC, jods sizes, optional versioned production baseline |
 
-The server tells agents to start with the example app, and to run `check_jods_usage` before they finish. That first answer also settles what agents without help guessed wrong: the form of a component, import paths, the arguments of `persist`, reading a `computed`, the names for undo, and changing lists directly.
+The server tells agents to start with the example app, and to run `check_jods_usage` before they finish. That first answer also settles what agents without help guessed wrong: the form of a component, import paths, reading a `computed`, the names for undo, and changing lists directly.
 
 It recommends one way for each job:
 
 - **Markup:** `jods/html`. `jods/h` only when size matters most, and plain `jods/element` for canvas or one line of text
-- **Saved state:** `jods/persist/local`. Full `jods/persist` only for a server, encrypted storage or a storage of your own
+- **Saved state:** `persist()` of `jods/live`
+- **The same data for several people:** `persist()` and `sync()` of `jods/live`, and `serve()` on the server
 - **Lists:** `key=${id}` on each row. One component per row only for busy lists of over 1,000 rows
 - **Forms:** `@submit` on the form, without `preventDefault()`
 - **Parts of a page:** a function that returns `` html`…` ``, and one object with a view for each page
-- **Undo:** `history()` after `persist()`
+- **Undo:** `history()`
 
 jods is for the browser, so there is no setup for a server. The example `react-router` shows a route with a loader, an action and a form draft in a `store()`.
 
@@ -80,6 +81,6 @@ pnpm test
 
 Root `jods` build must exist first (`pnpm build` at the repo root) so API and size tools can read `dist/`.
 
-`run-examples.test.ts` type-checks and runs all code the server returns, with the released jods and with the one in this repo. Snippets that import an entry missing from the released package are checked only against `jods-repo` until the next release bumps `jods-latest`. After a release: `node scripts/use-release.mjs`.
+`run-examples.test.ts` type-checks and runs all code the server returns, with the released jods and with the one in this repo. Snippets that import an entry missing from the released package are checked only against `jods-repo` until the next release bumps `jods-latest`. `JODS_VERSION` and `SUBPATHS` come from the root `package.json` (`node scripts/write-version.mjs` and `node scripts/write-subpaths.mjs`, also run by `pnpm build`). `prepack` builds the server and refreshes the export names. After a release: `node scripts/use-release.mjs`.
 
 That first answer, for the jods in this repo, is also `USAGE.md` in the `jods` package, for agents without this server. After you change it: `pnpm build && node scripts/write-page.mjs`. A test compares the two.

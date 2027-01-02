@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
+import { flush } from "../../index";
 
 type User = { name: string };
 
@@ -20,6 +21,7 @@ it("render() gets the element, so its props can be taken out", async () => {
   card.user = { name: "Pip" };
   document.body.append(card);
   const b = card.querySelector("b")!;
+  flush();
   expect([b.textContent, b.getAttribute("width")]).toEqual(["Pip", "64"]);
 
   card.user = { name: "Dewey" };

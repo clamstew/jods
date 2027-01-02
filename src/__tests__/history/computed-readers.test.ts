@@ -1,6 +1,6 @@
 /** computed() values that read a history are right at any time, also when nothing listens to them. */
 import { describe, expect, it, vi } from "vitest";
-import { computed, onUpdate, store } from "../../index";
+import { computed, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
@@ -9,8 +9,10 @@ const setup = () => {
   const counter = store({ count: 0 });
   const counterHistory = history(counter);
   counter.count = 1;
+  flush();
   counterHistory.flush();
   counter.count = 2;
+  flush();
   return { counter, counterHistory };
 };
 
@@ -35,7 +37,7 @@ describe("computed() values that read a history", () => {
       () => counter.count++,
       () => counterHistory.flush(),
       () => counter.count++,
-      () => batch(counter, () => {
+      () => batch(() => {
         counter.count++;
         check();
         counter.count++;
@@ -77,6 +79,7 @@ describe("computed() values that read a history", () => {
         step();
         index();
         index();
+        flush();
         expect(run).toHaveBeenCalledTimes(1);
       }
       if (subscribed) expect(seen).toEqual([2, 1, 2, 3]);
@@ -112,8 +115,10 @@ describe("computed() values that read a history", () => {
     const stop = onUpdate(counter, () => void canUndo());
     stop();
     counterHistory.travelTo(0);
+    flush();
     expect(canUndo()).toBe(false);
     counterHistory.redo();
+    flush();
     expect(canUndo()).toBe(true);
   });
 
@@ -130,6 +135,7 @@ describe("computed() values that read a history", () => {
     customElements.define("history-buttons", HistoryButtons);
     const el = document.createElement("history-buttons");
     document.body.append(el);
+    flush();
     const after = async (step: () => void) => {
       renders = 0;
       step();

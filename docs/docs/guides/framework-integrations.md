@@ -39,20 +39,20 @@ export function Profile() {
 }
 ```
 
-- **Read from the hook, write to the store.** `user.first = "Ash"` updates the page. Writing to what `useJods()` returned does not.
+- **Read from the hook, write to the store.** `user.first = "Ash"` updates the page. Writing to what `useJods()` returned does the same, but then nobody sees that the store changes.
 - **Make the store outside the component.** Inside, each render would make a new one. For state of one component, `useState` is enough.
-- **Optional selector:** `useJods(user, (s) => s.first)` re-renders only when that value changes. Pass a third `isEqual` when you return a new object or array each time. If a store holds a nested `user` and the selector is `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
+- **Optional selector:** `useJods(user, (s) => s.first)` re-renders only when that value changes. It may return a new object or array each time: what is inside is compared. A third argument, `isEqual`, can call more things equal. If a store holds a nested `user` and the selector is `(s) => s.user`, an in-place write such as `user.age = 2` re-renders the component. A write to an unrelated key does not.
 - **Without a selector, the component re-renders when a value it read has changed.** Nested keys follow the same rule as `computed()` and `onUpdate()`. Reading `name` inside a nested object does not re-render when another key of that object changes. Replacing the nested object does. Taking the nested object without reading a key inside it does not follow an in-place write. A write to another top-level key does not re-render.
 - **Key lists.** `Object.keys()`, `in`, and a spread follow string keys that are added or deleted. Symbol keys do not count. See [Symbol keys](../api-reference#store).
-- **Every change.** With `const state = useJods(user)`, calling `state.getState()` during render re-renders after any write, nested ones too. Use this only when you want a re-render on every change. `JSON.stringify(state)` re-renders on the same changes, but it is slower on large stores. `state.getState()` type-checks, so use `getState()` in TypeScript too.
+- **Every change.** With `const state = useJods(user)`, `json(state)` reads everything, so the component re-renders after any change, nested ones too. Use it only when you want that.
 - **Only during render.** A read in an effect or a click handler does not add a tracked key.
-- **`React.memo` and lists:** `user.tags.push("new")` keeps the same array, so a `memo` child that gets `tags` does not render. Pass it the values it shows, or give it its own `useJods()` with a selector.
+- **`React.memo` and effects:** `useJods(user)` gives the same objects and lists until something changes that the component reads. So an effect with `[tags]` can set state, and a `memo` child that gets `tags` draws only after a change. Then all of them are new, also those in which nothing changed. Use a selector for what only the effect reads, or if the effect changes what its component reads: `useJods(user, u => u.tags)` gives the same list until something in it changes.
 
-To save the store, see [State Persistence](../state-persistence#framework-integration). React 18 or later (`useSyncExternalStore` from `"react"`).
+To save the store, call [`persist()`](./save-and-share) next to it. React 18 or later (`useSyncExternalStore` from `"react"`).
 
 ## Preact {#preact-integration}
 
-`useJods` from `jods/preact` reads the store the same way as React `useJods` without a selector. The component re-renders when a value it read has changed. Nested keys, key lists, `getState()`, and `JSON.stringify()` follow the same rules. Only reads during render count. There is no selector. Preact 10 or later.
+`useJods` from `jods/preact` reads the store the same way as React `useJods` without a selector. The component re-renders when a value it read has changed. Nested keys, key lists, `json()`, and `JSON.stringify()` follow the same rules. Only reads during render count. There is no selector. Preact 10 or later.
 
 ```jsx
 import { store } from "jods";
@@ -92,6 +92,6 @@ jods is made for the browser. A store in a module on a server is shared by every
 ## It does not update? {#troubleshooting}
 
 1. The component reads the store directly, without `useJods()`.
-2. The code writes to the value from `useJods()`, not to the store.
-3. The store is made inside the component.
-4. A child in `React.memo` gets a list that was changed in place.
+2. The store is made inside the component.
+3. A child draws later on its own, and then reads something new of a row that it got as a prop: it opens details with a `useState`, it comes with `lazy()`, or a list draws only the rows in view. Give that child its own `useJods()`.
+4. A row is kept in `useState`. It is the one of an earlier render. Keep its id, and look for the row in what `useJods()` returns.

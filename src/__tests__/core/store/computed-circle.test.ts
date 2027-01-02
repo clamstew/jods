@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computed, json, store } from "../../..";
+import { computed, json, store, flush, onUpdate } from "../../..";
 
 // json() inside of a computed value asks every computed value of the store, also those that read this one.
 describe("computed values that read each other", () => {
@@ -24,9 +24,12 @@ describe("computed values that read each other", () => {
   it("a subscriber hears of each of them once", () => {
     const s = make();
     const seen: unknown[] = [];
-    s.subscribe(() => void seen.push([s.cb, s.cc]));
+    onUpdate(s, () => void seen.push([s.cb, s.cc]));
+    flush();
     s.n = 2;
+    flush();
     s.n = 3;
+    flush();
     expect(seen).toEqual([[1, "1,1"], [2, "2,2"], [3, "3,3"]]);
   });
 
@@ -40,12 +43,13 @@ describe("computed values that read each other", () => {
   it("a true circle ends, and is asked again after a write", () => {
     const s: any = store({ n: 1, a: computed(() => (s.b || 0) + s.n), b: computed(() => (s.a || 0) + s.n) });
     let runs = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       runs++;
       void [s.a, s.b];
     });
     expect(typeof s.a).toBe("number");
     s.n = 5;
+    flush();
     expect(runs).toBe(2);
     expect(typeof s.b).toBe("number");
   });

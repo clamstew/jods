@@ -10,7 +10,6 @@
     "repro": "node checkers/repro.mjs",
     "replay:sync": "node checkers/replay-sync.mjs",
     "replay:list": "node checkers/replay-list.mjs",
-    "replay:persist": "node checkers/replay-persist.mjs",
     "replay:core": "node checkers/replay-core.mjs"
   }
 }

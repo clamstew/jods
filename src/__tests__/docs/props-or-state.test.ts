@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 
 // The edit form in "Do props go into state?" in docs/docs/guides/web-components.md
 class TodoEdit extends JodsElement {
@@ -48,9 +48,11 @@ it("a prop from the store is shared, and a draft is not", async () => {
   document.body.append(root);
 
   row.querySelector("button").click();
+  flush();
   expect(list.todos[0].done).toBe(true);
 
   const input = edit.querySelector("input");
+  flush();
   expect(input.value).toBe("Nap");
   input.value = "Sleep";
   list.todos[0].done = false;
@@ -159,6 +161,7 @@ describe("the edit form", () => {
     await paint();
     expect(field(row(1)).value).toBe("Mine");
     save(row(1));
+    flush();
     expect(texts(list)).toEqual(["Nap", "Mine", "Play"]);
     steps.destroy();
   });

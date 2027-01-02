@@ -93,6 +93,11 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "guides/save-and-share",
+          label: "🔗 Save and Share",
+        },
+        {
+          type: "doc",
           id: "guides/yjs-crdt",
           label: "🔄 Yjs + Jods",
         },
@@ -125,35 +130,8 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: "doc",
-      id: "state-persistence",
-      label: "💾 State Persistence",
-    },
-    {
-      type: "doc",
-      id: "storage-adapters",
-      label: "🗄️ Storage Adapters",
-    },
-    {
-      type: "doc",
       id: "zod-integration",
       label: "🧪 Zod Integration",
-    },
-    {
-      type: "category",
-      label: "🔄 sync",
-      collapsed: true,
-      items: [
-        {
-          type: "doc",
-          id: "sync/framework-integration",
-          label: "🔌 Sync a Store",
-        },
-        {
-          type: "doc",
-          id: "sync/api-reference",
-          label: "📚 API Reference",
-        },
-      ],
     },
     {
       type: "doc",
@@ -188,7 +166,7 @@ const sidebars: SidebarsConfig = {
     {
       type: "doc",
       id: "upgrading",
-      label: "⬆️ Upgrading to Version 6",
+      label: "⬆️ Upgrading to Version 7",
     },
     {
       type: "doc",

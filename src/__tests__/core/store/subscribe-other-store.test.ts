@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { history } from "../../../history";
-import { computed, json, store } from "../../..";
+import { computed, json, store, flush, onUpdate } from "../../..";
 import { follow } from "../../helpers/follow";
 
 const make = () => {
@@ -16,9 +16,13 @@ it.each([
 ])("hears of its own store when it also reads %s", (_, read, one, two) => {
   const o = make(), seen: number[] = [];
   follow(o.s, (st: any) => seen.push(st.a + read(o)));
+  flush();
   o.s.a = 2;
+  flush();
   o.other.n = 2;
+  flush();
   o.s.a = 3;
+  flush();
   expect(seen).toEqual([1 + one, 2 + one, 2 + two, 3 + two]);
 });
 
@@ -32,11 +36,16 @@ it("json() has the keys in the order of now", () => {
 
 it("a subscriber that ends an undo step hears of the next change", () => {
   const s = store({ a: 0 }), h = history(s, { throttleMs: 1000 });
-  s.subscribe(() => h.flush());
+  onUpdate(s, () => h.flush());
+  flush();
   s.a = 1;
+  flush();
   s.a = 2;
+  flush();
   s.a = 3;
+  flush();
   expect(h.currentIndex).toBe(3);
   h.undo();
+  flush();
   expect(s.a).toBe(2);
 });

@@ -1,12 +1,10 @@
 import { expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../../index";
+import { computed, json, onUpdate, store, flush } from "../../../index";
 import { diff } from "../../../diff";
 import { batch } from "../../../batch";
 import { history } from "../../../history";
-import { persist } from "../../../persist/local";
-import { persist as persistAny } from "../../../persist";
+import { persist } from "../../../live";
 import { assign } from "../../../core/store/engine";
-import { patch } from "../../../sync";
 
 const make = () => store({
   get full() {
@@ -34,8 +32,10 @@ it("a getter in a store follows what it reads, and only its readers run", () => 
   onUpdate(s, () => void seen.push(s.full));
   s.first = "Bo";
   s.edits = 5;
+  flush();
   expect(seen).toEqual(["Ann Lee", "Bo Lee"]);
   s.list.push(5);
+  flush();
   expect(s.odd).toEqual([1, 3, 5]);
 });
 
@@ -73,40 +73,38 @@ it("undo() leaves it alone, also when it comes before its data", () => {
   const s = make(), h = history(s);
   s.first = "Bo";
   h.flush();
-  batch(s, () => {
+  batch(() => {
     s.last = "Ray";
     s.list.push(5);
   });
   h.undo();
+  flush();
   expect(json(s)).toEqual({ ...data, first: "Bo", full: "Bo Lee", loud: "BO", odd: [1, 3] });
   h.undo();
+  flush();
   expect(json(s)).toEqual({ ...data, full: "Ann Lee", loud: "ANN", odd: [1, 3] });
   h.redo();
+  flush();
   expect([s.full, s.edits, h.currentIndex]).toEqual(["Bo Lee", 0, 1]);
 });
 
-it("so do persist, a patch from sync, and assign()", async () => {
+it("so do persist() and assign()", () => {
   const error = vi.spyOn(console, "error");
   const r = make(), s = make();
   const stop = persist(r, "getters");
   r.first = "Bo";
-  stop(); // saves
-  expect(JSON.parse(localStorage.getItem("getters")!)).toEqual({ ...data, first: "Bo" });
+  flush();
+  stop();
+  for (const name of ["loud", "full", "odd"]) expect(JSON.stringify(localStorage)).not.toContain(name);
   persist(s, "getters")();
+  flush();
   expect([s.full, s.edits, s.odd]).toEqual(["Bo Lee", 0, [1, 3]]);
-  // `jods/persist` of 4.x saved the first value of a getter too
-  const saved = JSON.stringify({ ...data, first: "Bo", loud: "ANN", full: "Ann Lee", odd: [] });
-  const t = make(), items = new Map([["k", saved]]);
-  persistAny({ getItem: (k) => items.get(k) ?? null, setItem: (k, v) => void items.set(k, v), removeItem: (k) => void items.delete(k) }, t, { key: "k", debounceMs: 0 });
-  await vi.waitFor(() => expect(t.full).toBe("Bo Lee"));
-  t.last = "Ray";
-  await vi.waitFor(() => expect(JSON.parse(items.get("k")!)).toEqual({ ...data, first: "Bo", last: "Ray" }));
-  expect(t.edits).toBe(0);
   const u = make();
-  patch(u, { first: { __old: "Ann", __new: "Bo" }, loud: { __old: "ANN", __new: "BO" }, full: { __old: "Ann Lee", __new: "x" } } as any);
-  assign(u, { last: "Ray", loud: "BO", full: "x" });
+  assign(u, { first: "Bo", last: "Ray", loud: "BO", full: "x" });
+  flush();
   expect([u.full, u.edits]).toEqual(["Bo Ray", 0]);
   expect(error).not.toHaveBeenCalled();
+  localStorage.clear();
 });
 
 it("in a store inside a store, `this` is the inner one", () => {
@@ -126,8 +124,10 @@ it("in a store inside a store, `this` is the inner one", () => {
   const cart = inside(), app = store({ name: "outer", part: { cart }, all: [inside()] }), seen: any[] = [];
   const is = { name: "inner", items: [{ p: 2 }], total: 2, label: "I am inner", size: 1 };
   onUpdate(app, () => void seen.push(json(app)));
+  flush();
   expect([json(app), json(app.part), json({ cart })]).toEqual([{ name: "outer", part: { cart: is }, all: [is] }, { cart: is }, { cart: is }]);
   cart.items.push({ p: 3 });
+  flush();
   const now = { ...is, items: [{ p: 2 }, { p: 3 }], total: 5, size: 2 };
   expect([json(app).part.cart, json(app.part).cart, seen.at(-1).part.cart]).toEqual([now, now, now]);
   expect(diff(app, store({ name: "outer", part: { cart: inside() }, all: [inside()] }))).toMatchObject({ part: { cart: { total: { __old: 5, __new: 2 } } } });
@@ -148,14 +148,13 @@ it("store() leaves the functions of the object alone", () => {
   expect([one.b, ten.b]).toEqual([2, 20]);
 });
 
-it("in a getState(), `this` of a getter is that copy", () => {
+it("in a copy it is a value", () => {
   const cart = store({ items: [{ p: 2 }, { p: 3 }], get total() {
     return this.items.reduce((sum, { p }) => sum + p, 0);
   } });
-  expect(json({ cart: cart.getState() }).cart.total).toBe(5);
-  const copy = store(cart.getState());
-  copy.items = [{ p: 9 }];
-  expect([copy.total, cart.total]).toEqual([9, 5]);
+  const copy = json(cart);
+  cart.items = [{ p: 9 }];
+  expect([copy.total, cart.total]).toEqual([5, 9]);
 });
 
 it("a `set` without a `get` hears of every value, also undefined", () => {
@@ -177,7 +176,8 @@ it("a `set` that writes a variable tells who reads the `get`", () => {
     size = to;
   } } });
   const seen: number[] = [];
-  s.subscribe(() => seen.push(s.box.size));
+  onUpdate(s, () => seen.push(s.box.size));
   s.box.size = 2;
+  flush();
   expect(seen).toEqual([1, 2]);
 });

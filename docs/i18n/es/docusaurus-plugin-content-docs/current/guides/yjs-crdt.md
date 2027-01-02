@@ -5,7 +5,7 @@ description: Comparte un tablero con CRDT de Yjs, y deja que Jods lo proyecte y 
 
 # Yjs + Jods
 
-`jods/sync` se queda con el último cambio (gana la última escritura). Cuando dos personas editan el mismo campo o el mismo texto a la vez, o editan sin conexión y vuelven a conectar, una puede perder trabajo. Si eso importa, deja que [Yjs](https://docs.yjs.dev) guarde los datos compartidos en CRDT y que Jods los proyecte y los pinte.
+[`jods/live`](./save-and-share) conserva los cambios de todos, pero un texto es un solo valor: si dos personas editan el mismo texto en el mismo momento, se queda entero el último. Si escriben un texto juntas, deja que [Yjs](https://docs.yjs.dev) guarde los datos compartidos en CRDT y que Jods los proyecte y los pinte.
 
 ## 🛠️ Instalar
 
@@ -15,7 +15,7 @@ npm install jods yjs lib0
 
 ## 🏆 Regla de oro
 
-Escribe cada cambio compartido en Yjs, nunca directamente en el store de Jods. No uses `jods/sync` ni `jods/history` sobre los mismos datos compartidos (usa `Y.UndoManager` en su lugar).
+Escribe cada cambio compartido en Yjs, nunca directamente en el store de Jods. No uses `sync()` de `jods/live` ni `jods/history` sobre los mismos datos compartidos (usa `Y.UndoManager` en su lugar).
 
 ## 🧪 Store + Yjs
 

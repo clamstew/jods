@@ -10,6 +10,7 @@ import {
 } from "../../element";
 import { h } from "../../h";
 import { html } from "../../html";
+import { flush } from "../../index";
 
 type Expect<T extends true> = T;
 type Equal<A, B> =
@@ -89,6 +90,7 @@ describe("JodsElement root and render types", () => {
     type _LightRoot = Expect<Equal<LightRoot, ShadowRoot | LightHtml>>;
     type _ShadowRoot = Expect<Equal<ShadowRootType, ShadowRoot | Shadowed>>;
 
+    flush();
     expect(LightHtml).toBeTypeOf("function");
     expect(LightParent).toBeTypeOf("function");
     expect(LightUnion).toBeTypeOf("function");

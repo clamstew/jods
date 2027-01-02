@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { flush, onUpdate } from "../../index";
 
 const distDir = resolve(__dirname, "../../../dist");
 const distIndexJs = resolve(distDir, "index.js");
@@ -49,18 +50,19 @@ describe("mixed ESM/CJS jods/batch and jods/stream", () => {
       const { store } = await import(pathToFileURL(distIndexJs).href);
       const req = createRequire(pathToFileURL(distBatchCjs).href);
       const { batch } = req(distBatchCjs) as {
-        batch: (s: any, fn: () => void) => void;
+        batch: (fn: () => void) => void;
       };
       const s = store({ n: 0 });
       let calls = 0;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         calls++;
       });
       calls = 0;
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
         s.n = 2;
       });
+      flush();
       expect(s.n).toBe(2);
       expect(calls).toBe(1);
     }
@@ -76,14 +78,15 @@ describe("mixed ESM/CJS jods/batch and jods/stream", () => {
       const { batch } = await import(pathToFileURL(distBatchJs).href);
       const s = store({ n: 0 });
       let calls = 0;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         calls++;
       });
       calls = 0;
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
         s.n = 2;
       });
+      flush();
       expect(s.n).toBe(2);
       expect(calls).toBe(1);
     }
@@ -99,7 +102,7 @@ describe("mixed ESM/CJS jods/batch and jods/stream", () => {
       };
       const s = store({ items: [] as string[] });
       let calls = 0;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         calls++;
       });
       calls = 0;
@@ -128,7 +131,7 @@ describe("mixed ESM/CJS jods/batch and jods/stream", () => {
       const { stream } = await import(pathToFileURL(distStreamJs).href);
       const s = store({ items: [] as string[] });
       let calls = 0;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         calls++;
       });
       calls = 0;

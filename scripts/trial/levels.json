@@ -1,0 +1,621 @@
+{
+ "agents-page.test.ts": {
+  "32": 9,
+  "59": 9,
+  "137": 9,
+  "helpers": 1
+ },
+ "batch.test.ts": {
+  "307": 2,
+  "418": 9,
+  "519": 2,
+  "566": 9,
+  "627": 9,
+  "658": 9,
+  "693": 2,
+  "722": 9,
+  "749": 9,
+  "778": 9,
+  "804": 9,
+  "828": 9,
+  "helpers": 1
+ },
+ "broadcast-channel-sync.test.ts": {
+  "191": 2,
+  "277": 2
+ },
+ "dev-hints.test.ts": {
+  "101": 9,
+  "117": 9,
+  "236": 2,
+  "543": 9,
+  "552": 9,
+  "helpers": 1
+ },
+ "batch/jods-batch.test.ts": {
+  "39": 9,
+  "helpers": 1
+ },
+ "batch/two-versions.test.ts": {
+  "20": 9,
+  "46": 9,
+  "71": 9,
+  "87": 9,
+  "119": 9,
+  "helpers": 1
+ },
+ "core/json-date.test.ts": {
+  "18": 2,
+  "35": 2,
+  "44": 2
+ },
+ "core/json.test.ts": {
+  "17": 9,
+  "helpers": 1
+ },
+ "core/small-core.test.ts": {
+  "9": 2
+ },
+ "docs/faq.test.ts": {
+  "284": 9,
+  "315": 2,
+  "343": 2,
+  "helpers": 1
+ },
+ "docs/guides.test.ts": {
+  "8": 9,
+  "70": 2,
+  "helpers": 1
+ },
+ "docs/which-tool.test.ts": {
+  "55": 9,
+  "79": 2,
+  "helpers": 1
+ },
+ "element/auto-track.test.ts": {
+  "534": 9,
+  "603": 9,
+  "helpers": 1
+ },
+ "element/element.test.ts": {
+  "1004": 9,
+  "1025": 9,
+  "1045": 9,
+  "1063": 9,
+  "1149": 9,
+  "1284": 9,
+  "1606": 9,
+  "1686": 9,
+  "1714": 9,
+  "1748": 9,
+  "1844": 9,
+  "1906": 9,
+  "1943": 9,
+  "1974": 9,
+  "2289": 9,
+  "2340": 9,
+  "2370": 9,
+  "2398": 9,
+  "2446": 9,
+  "2494": 9,
+  "2550": 9,
+  "2672": 9,
+  "helpers": 1
+ },
+ "element/hydrate-events.test.ts": {
+  "218": 9,
+  "348": 9,
+  "373": 9,
+  "helpers": 1
+ },
+ "element/node-render.test.ts": {
+  "226": 9,
+  "254": 9,
+  "helpers": 1
+ },
+ "element/onrender.test.ts": {
+  "22": 9,
+  "131": 9,
+  "helpers": 1
+ },
+ "element/static-hydrate.test.ts": {
+  "172": 9,
+  "237": 9,
+  "413": 9,
+  "helpers": 1
+ },
+ "frameworks/track-array-keys.test.ts": {
+  "21": 9,
+  "38": 9,
+  "helpers": 1
+ },
+ "history/computed-readers.test.ts": {
+  "120": 9,
+  "helpers": 1
+ },
+ "history/in-a-subscriber.test.ts": {
+  "49": 9,
+  "98": 9,
+  "helpers": 1
+ },
+ "history/other-tab.test.ts": {
+  "86": 9,
+  "helpers": 1
+ },
+ "history/reactive.test.ts": {
+  "390": 9,
+  "671": 2,
+  "helpers": 1
+ },
+ "history/typing.test.ts": {
+  "306": 9,
+  "helpers": 1
+ },
+ "html/hydrate-places.test.ts": {
+  "9": 9,
+  "18": 9,
+  "29": 9,
+  "39": 9,
+  "47": 9,
+  "helpers": 1
+ },
+ "html/hydrate-walk.test.ts": {
+  "24": 9,
+  "37": 9,
+  "58": 9,
+  "70": 9,
+  "81": 9,
+  "94": 9,
+  "122": 9,
+  "134": 9,
+  "150": 9,
+  "169": 9,
+  "178": 9,
+  "190": 9,
+  "209": 9,
+  "218": 9,
+  "230": 9,
+  "243": 9,
+  "263": 9,
+  "276": 9,
+  "306": 9,
+  "helpers": 1
+ },
+ "persist/back-button.test.ts": {
+  "187": 2,
+  "243": 2,
+  "440": 2
+ },
+ "persist/filter-import.test.ts": {
+  "30": 2,
+  "42": 2,
+  "50": 2
+ },
+ "persist/persist-317.test.ts": {
+  "26": 2
+ },
+ "persist/persist-full-storage.test.ts": {
+  "38": 9,
+  "53": 2,
+  "115": 2,
+  "helpers": 1
+ },
+ "persist/persist-indexeddb.test.ts": {
+  "456": 2
+ },
+ "persist/persist-list-items.test.ts": {
+  "36": 2,
+  "45": 2,
+  "59": 2
+ },
+ "persist/persist-local-sync-flush.test.ts": {
+  "121": 2,
+  "171": 2
+ },
+ "persist/persist-local-sync-tabs.test.ts": {
+  "246": 2,
+  "277": 9,
+  "309": 2,
+  "323": 9,
+  "338": 9,
+  "376": 2,
+  "391": 2,
+  "helpers": 1
+ },
+ "persist/persist-local-validate.test.ts": {
+  "20": 2,
+  "72": 2,
+  "99": 2,
+  "119": 2,
+  "134": 2
+ },
+ "persist/persist-order.test.ts": {
+  "54": 2,
+  "321": 2,
+  "336": 9,
+  "helpers": 1
+ },
+ "persist/persist-shared-keys.test.ts": {
+  "131": 2,
+  "291": 2,
+  "317": 9,
+  "337": 2,
+  "helpers": 1
+ },
+ "persist/persist-tabs-typing.test.ts": {
+  "67": 2,
+  "92": 2,
+  "103": 2,
+  "135": 2,
+  "163": 2,
+  "193": 2,
+  "205": 2,
+  "246": 2,
+  "263": 2,
+  "281": 2,
+  "308": 2,
+  "322": 2,
+  "335": 2,
+  "397": 2,
+  "418": 2,
+  "436": 2,
+  "453": 2,
+  "475": 2,
+  "509": 2,
+  "531": 2,
+  "559": 2,
+  "572": 2,
+  "586": 2,
+  "604": 2
+ },
+ "persist/persist-tabs.test.ts": {
+  "36": 2,
+  "48": 2,
+  "65": 2,
+  "76": 2,
+  "88": 2,
+  "104": 2,
+  "118": 2,
+  "139": 2,
+  "151": 2,
+  "165": 2,
+  "209": 2,
+  "241": 2,
+  "259": 2,
+  "273": 2,
+  "297": 2,
+  "358": 2,
+  "503": 9,
+  "578": 2,
+  "656": 2,
+  "695": 2,
+  "708": 2,
+  "739": 2,
+  "764": 2,
+  "783": 9,
+  "802": 2,
+  "814": 2,
+  "840": 2,
+  "856": 2,
+  "870": 9,
+  "885": 2,
+  "899": 2,
+  "910": 2,
+  "helpers": 1
+ },
+ "persist/persist-throttle.test.ts": {
+  "11": 2
+ },
+ "persist/persist-version-key.test.ts": {
+  "7": 2,
+  "33": 2
+ },
+ "persist/persist-web-storage.test.ts": {
+  "144": 2
+ },
+ "persist/save-on-close-indexeddb.test.ts": {
+  "18": 2,
+  "42": 2,
+  "52": 2,
+  "153": 2,
+  "175": 2,
+  "197": 2
+ },
+ "persist/save-on-close.test.ts": {
+  "17": 2,
+  "58": 2,
+  "86": 2
+ },
+ "persist/security.test.ts": {
+  "199": 2,
+  "214": 2,
+  "226": 9,
+  "helpers": 1
+ },
+ "sync/sync-list-or-object.test.ts": {
+  "37": 2,
+  "54": 2,
+  "65": 2
+ },
+ "sync/sync-lost-writes.test.ts": {
+  "110": 9,
+  "151": 2,
+  "179": 9,
+  "198": 2,
+  "247": 2,
+  "280": 2,
+  "528": 9,
+  "helpers": 1
+ },
+ "sync/sync-protection.test.ts": {
+  "46": 2,
+  "83": 2,
+  "91": 2,
+  "145": 2,
+  "216": 2,
+  "223": 2,
+  "271": 2,
+  "316": 2,
+  "457": 2
+ },
+ "sync/sync-safe-fixes.test.ts": {
+  "26": 2,
+  "69": 2,
+  "91": 2,
+  "136": 2,
+  "156": 9,
+  "226": 9,
+  "233": 9,
+  "240": 9,
+  "297": 9,
+  "303": 9,
+  "329": 9,
+  "helpers": 1
+ },
+ "sync/sync-undefined.test.ts": {
+  "30": 2,
+  "44": 2,
+  "60": 2,
+  "77": 2,
+  "87": 2,
+  "94": 2,
+  "112": 2,
+  "120": 2
+ },
+ "sync/sync.test.ts": {
+  "261": 9,
+  "helpers": 1
+ },
+ "types/public-exports.test.ts": {
+  "10": 9,
+  "helpers": 1
+ },
+ "types/unsubscribe-dispose.test.ts": {
+  "35": 9,
+  "helpers": 1
+ },
+ "core/life-cycle/on-update-computed.test.ts": {
+  "9": 9,
+  "85": 9,
+  "178": 9,
+  "186": 9,
+  "196": 2,
+  "218": 2,
+  "helpers": 1
+ },
+ "core/life-cycle/on-update.test.ts": {
+  "5": 2,
+  "14": 2,
+  "24": 2,
+  "49": 9,
+  "helpers": 1
+ },
+ "core/resilience/update-frequency.test.ts": {
+  "31": 2,
+  "134": 2
+ },
+ "core/store/assign-batch-back.test.ts": {
+  "15": 9,
+  "106": 9,
+  "helpers": 1
+ },
+ "core/store/assign-json-cache.test.ts": {
+  "108": 2
+ },
+ "core/store/batch-perf.test.ts": {
+  "88": 9,
+  "116": 9,
+  "helpers": 1
+ },
+ "core/store/computed-circle.test.ts": {
+  "24": 2
+ },
+ "core/store/computed-perf.test.ts": {
+  "98": 2,
+  "189": 9,
+  "helpers": 1
+ },
+ "core/store/computed-stale.test.ts": {
+  "234": 9,
+  "351": 9,
+  "692": 9,
+  "715": 9,
+  "738": 9,
+  "891": 2,
+  "1005": 2,
+  "1019": 9,
+  "1364": 2,
+  "1562": 2,
+  "1582": 2,
+  "1670": 9,
+  "1690": 2,
+  "1716": 2,
+  "1734": 2,
+  "1752": 9,
+  "1779": 9,
+  "1808": 9,
+  "helpers": 1
+ },
+ "core/store/cross-store-calls.test.ts": {
+  "16": 9,
+  "32": 9,
+  "74": 2,
+  "87": 9,
+  "helpers": 1
+ },
+ "core/store/deleted-keys.test.ts": {
+  "151": 2,
+  "279": 9,
+  "helpers": 1
+ },
+ "core/store/getters.test.ts": {
+  "88": 2,
+  "112": 2,
+  "151": 9,
+  "helpers": 1
+ },
+ "core/store/hot-path-fixes.test.ts": {
+  "56": 2,
+  "69": 2
+ },
+ "core/store/key-tracking.test.ts": {
+  "91": 2,
+  "200": 2,
+  "268": 9,
+  "helpers": 1
+ },
+ "core/store/many-listeners.test.ts": {
+  "8": 2,
+  "48": 9,
+  "helpers": 1
+ },
+ "core/store/missed-notify.test.ts": {
+  "68": 9,
+  "99": 9,
+  "108": 9,
+  "249": 2,
+  "helpers": 1
+ },
+ "core/store/nested-notify.test.ts": {
+  "108": 2
+ },
+ "core/store/nested-waves.test.ts": {
+  "112": 9,
+  "156": 9,
+  "helpers": 1
+ },
+ "core/store/only-what-it-read.test.ts": {
+  "19": 2,
+  "29": 9,
+  "40": 9,
+  "49": 2,
+  "57": 2,
+  "78": 2,
+  "88": 2,
+  "113": 2,
+  "184": 2,
+  "192": 2,
+  "200": 2,
+  "helpers": 1
+ },
+ "core/store/other-keys.test.ts": {
+  "45": 2,
+  "88": 2,
+  "100": 2
+ },
+ "core/store/other-store.test.ts": {
+  "helpers": 1
+ },
+ "core/store/proxy.test.ts": {
+  "16": 9,
+  "45": 2,
+  "77": 9,
+  "helpers": 1
+ },
+ "core/store/right-in-4-6.test.ts": {
+  "39": 9,
+  "51": 9,
+  "60": 9,
+  "75": 9,
+  "90": 9,
+  "helpers": 1
+ },
+ "core/store/same-keys.test.ts": {
+  "helpers": 1
+ },
+ "core/store/shallow-write-regressions.test.ts": {
+  "95": 9,
+  "helpers": 1
+ },
+ "core/store/stack-review-repros-2.test.ts": {
+  "14": 2,
+  "30": 2,
+  "70": 9,
+  "113": 9,
+  "130": 2,
+  "160": 2,
+  "helpers": 1
+ },
+ "core/store/stack-review-repros.test.ts": {
+  "120": 2
+ },
+ "core/store/store-in-store.test.ts": {
+  "407": 2,
+  "542": 9,
+  "helpers": 1
+ },
+ "core/store/subscribe-other-store.test.ts": {
+  "12": 2,
+  "33": 2
+ },
+ "core/store/subscribe-pause.test.ts": {
+  "6": 2,
+  "helpers": 1
+ },
+ "core/store/subscribe-retrack.test.ts": {
+  "135": 2,
+  "186": 9,
+  "311": 2,
+  "430": 9,
+  "473": 9,
+  "499": 9,
+  "579": 9,
+  "605": 9,
+  "helpers": 1
+ },
+ "core/store/subscription.test.ts": {
+  "29": 2,
+  "39": 2,
+  "helpers": 1
+ },
+ "core/store/symbol-keys.test.ts": {
+  "176": 9,
+  "helpers": 1
+ },
+ "core/store/unseen-state.test.ts": {
+  "7": 2
+ },
+ "frameworks/preact/useJodsPreact-fine-grained.test.ts": {
+  "459": 9,
+  "helpers": 1
+ },
+ "frameworks/preact/usePersist.test.ts": {
+  "225": 2
+ },
+ "frameworks/react/react-sync-integration.test.tsx": {
+  "367": 9,
+  "helpers": 1
+ },
+ "frameworks/react/useJods-fine-grained-next.test.tsx": {
+  "433": 9,
+  "helpers": 1
+ },
+ "core/store/follow-all.test.ts": {
+  "62": 9,
+  "76": 9,
+  "84": 9,
+  "110": 9,
+  "134": 9,
+  "helpers": 1
+ }
+}

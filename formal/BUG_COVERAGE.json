@@ -1,4 +1,5 @@
 {
+  "sevenNote": "On claude/seven @ c870fd0d6, the four core JS checkers are ported to the 7.0 API (onUpdate, json, flush, batch(fn)). CE-10/PBT-7 are retired (aada4959f), M2/M3 per-store batch traces are retired (ea7d2abdf), and src/persist and src/sync were removed (c056e2522). Source line maps retain the jods@6.3.0 pin de73658a3.",
   "repository": "clamstew/jods",
   "pinnedCommit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
   "summary": {
@@ -326,7 +327,11 @@
         }
       },
       "explanation": "Modeled in StoreCore.tla and reproduced in CE-10. Batch commit still notifies it on main e857da1, while proxy writes and setState never do.",
-      "statusAtF4c60f9": "fixed_on_main_f4c60f9"
+      "statusAtF4c60f9": "fixed_on_main_f4c60f9",
+      "retiredInSeven": {
+        "commit": "aada4959f",
+        "reason": "store.subscribe() and { skipInitialCall: true } were removed in 7.0; CE-10 and PBT-7 are retired in the 7.0 checkers"
+      }
     },
     {
       "id": "ISSUE-84-DOUBLE",

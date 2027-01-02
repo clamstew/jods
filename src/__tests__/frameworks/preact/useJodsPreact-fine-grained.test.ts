@@ -6,18 +6,19 @@ import { h, render } from "preact";
 import { Suspense } from "preact/compat";
 import { act, cleanup } from "@testing-library/preact";
 import { useEffect, useState } from "preact/hooks";
-import { computed, onUpdate, store } from "../../..";
+import { computed, onUpdate, store, flush } from "../../..";
 import { useJods } from "../../../frameworks/preact/useJodsPreact";
-import type { TrackBox } from "../../../frameworks/track";
+import type { View } from "../../../frameworks/track";
 
-const tracked: { box?: TrackBox } = {};
+const tracked: { box?: View } = {};
 
 vi.mock("../../../frameworks/track", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../frameworks/track")>();
   return {
     ...actual,
-    track(o: object, b: TrackBox) {
+    track(o: object, b: View) {
       tracked.box = b;
+      flush();
       return actual.track(o, b);
     },
   };
@@ -30,6 +31,7 @@ afterEach(() => {
 function mount(vnode: preact.ComponentChild) {
   const el = document.createElement("div");
   document.body.appendChild(el);
+  flush();
   act(() => {
     render(vnode, el);
   });
@@ -54,6 +56,7 @@ describe("useJods Preact fine-grained tracking", () => {
       return h("span", null, st.a);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     const before = renders;
     await act(async () => {
@@ -75,6 +78,7 @@ describe("useJods Preact fine-grained tracking", () => {
       return h("span", null, st.flag ? st.b : st.a);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       s.a = 2;
@@ -102,6 +106,7 @@ describe("useJods Preact fine-grained tracking", () => {
     act(() => {
       render(h(View, { mode: "a" }), el);
     });
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       s.a = 2;
@@ -110,6 +115,7 @@ describe("useJods Preact fine-grained tracking", () => {
     act(() => {
       render(h(View, { mode: "b" }), el);
     });
+    flush();
     expect(el.textContent).toBe("10");
     await act(async () => {
       s.b = 20;
@@ -131,8 +137,10 @@ describe("useJods Preact fine-grained tracking", () => {
       return h("span", null, text);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     boom = true;
+    flush();
     expect(() => {
       act(() => {
         render(h(View, null), el);
@@ -185,6 +193,7 @@ describe("useJods Preact fine-grained tracking", () => {
       ]);
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.querySelector("span")!.textContent).toBe("1");
     await act(async () => {
       el.querySelector("button")!.click();
@@ -236,6 +245,7 @@ function coreWoke(
   const computedBefore = computedRuns;
   const updateBefore = updateRuns;
   write(s);
+  flush();
   c();
   stop();
   const computedWoke = computedRuns > computedBefore;
@@ -253,12 +263,14 @@ async function hookWoke(
   function View() {
     renders++;
     read(useJods(s));
+    flush();
     return null;
   }
   const { unmount } = mount(h(View, null));
   const before = renders;
   await act(async () => {
     write(s);
+    flush();
   });
   const woke = renders > before;
   unmount();
@@ -276,6 +288,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user.age = 2;
+        flush();
       },
     },
     {
@@ -283,6 +296,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user.name = "Bea";
+        flush();
       },
     },
     {
@@ -290,6 +304,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user = { name: "Ada", age: 1 };
+        flush();
       },
     },
     {
@@ -297,6 +312,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.user = { name: "Cara", age: 1 };
+        flush();
       },
     },
     {
@@ -304,6 +320,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user,
       write: (s) => {
         s.user.name = "Bea";
+        flush();
       },
     },
     {
@@ -311,6 +328,7 @@ describe("useJods Preact nested reads match core", () => {
       read: (s) => s.user.name,
       write: (s) => {
         s.other = 1;
+        flush();
       },
     },
   ];
@@ -357,6 +375,7 @@ function coreDictWoke(
   const computedBefore = computedRuns;
   const updateBefore = updateRuns;
   write(s);
+  flush();
   c();
   stop();
   const computedWoke = computedRuns > computedBefore;
@@ -375,12 +394,14 @@ async function hookDictWoke(
   function View() {
     renders++;
     read(useJods(s));
+    flush();
     return null;
   }
   const { unmount } = mount(h(View, null));
   const before = renders;
   await act(async () => {
     write(s);
+    flush();
   });
   const woke = renders > before;
   unmount();
@@ -399,6 +420,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => Object.keys(s.dict).join(","),
       write: (s) => {
         s.dict.y = 2;
+        flush();
       },
     },
     {
@@ -407,6 +429,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => Object.keys(s.dict).join(","),
       write: (s) => {
         delete s.dict.y;
+        flush();
       },
     },
     {
@@ -414,6 +437,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => "y" in s.dict,
       write: (s) => {
         s.dict.y = 2;
+        flush();
       },
     },
     {
@@ -421,6 +445,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => Object.keys({ ...s.dict }).join(","),
       write: (s) => {
         s.dict.y = 2;
+        flush();
       },
     },
     {
@@ -428,6 +453,7 @@ describe("useJods Preact key-set reads match core", () => {
       read: (s) => [s.other, Object.keys(s).join(",")],
       write: (s) => {
         (s as DictStore & { added?: number }).added = 2;
+        flush();
       },
     },
   ];
@@ -448,6 +474,7 @@ describe("useJods Preact key-set reads match core", () => {
       return h("span", null, Object.keys(st.dict).join(","));
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("x");
     await act(async () => {
       s.dict.y = 2;
@@ -487,7 +514,7 @@ describe("useJods Preact key-set reads match core", () => {
     await act(async () => {
       (s as any)[Symbol("other")] = 1;
     });
-    expect(renders).toBe(beforeSymbol + 1);
+    expect(renders).toBe(beforeSymbol); // a Symbol key is not followed
     unmount();
   });
 
@@ -501,6 +528,7 @@ describe("useJods Preact key-set reads match core", () => {
       return h("span", null, Object.keys(st).join(","));
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("a");
     const mounted = renders;
     await act(async () => {
@@ -579,6 +607,7 @@ describe("useJods Preact stops tracking after commit", () => {
       );
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("1");
     await act(async () => {
       el.querySelector("button")!.click();
@@ -616,6 +645,7 @@ describe("useJods Preact stops tracking after commit", () => {
       return h("span", null, String(st.a));
     }
     const { unmount } = mount(h(View, null));
+    flush();
     expect(tracked.box?.l.length).toBe(3);
     unmount();
   });
@@ -633,6 +663,7 @@ describe("useJods Preact array key-set reads", () => {
       );
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("a,b,c");
     await act(async () => {
       delete s.items[1];
@@ -662,6 +693,7 @@ describe("useJods Preact array key-set reads", () => {
       );
     }
     const { el, unmount } = mount(h(View, null));
+    flush();
     expect(el.textContent).toBe("plain|nosym|1");
     await act(async () => {
       (s.items as string[] & { extra?: number }).extra = 1;
@@ -694,6 +726,7 @@ describe("useJods Preact array key-set reads", () => {
     }
     const { unmount } = mount(h(View, null));
     spy.mockRestore();
+    flush();
     expect(calls).toBeLessThan(n);
     unmount();
   });

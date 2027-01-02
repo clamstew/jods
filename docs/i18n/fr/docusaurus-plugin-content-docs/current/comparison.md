@@ -17,7 +17,7 @@ jods est une abstraction de Web Components avec un vrai store : vous modifiez un
 | Les valeurs isolées les plus rapides | Preact Signals |
 | Un seul chemin strict pour chaque changement, et un grand écosystème | Redux Toolkit |
 | Des étapes et des règles, comme une commande avec beaucoup d'états | XState |
-| Plusieurs personnes qui écrivent dans le même texte ou la même liste | [Yjs](https://yjs.dev) ou [Automerge](https://automerge.org) |
+| Plusieurs personnes qui écrivent dans le même texte | [Yjs](https://yjs.dev) ou [Automerge](https://automerge.org) |
 | Des pages générées sur un serveur | Votre framework, par exemple React Router. jods peut garder l'état dans le navigateur |
 
 jods est jeune, et ce n'est pas le plus petit. Comparez [les tailles](./benchmarks#size) et [la vitesse](./benchmarks).
@@ -58,9 +58,9 @@ Les tailles ci-dessous sont minifiées et gzip, mesurées avec size-limit 11 et 
 
 | Bibliothèque | Modèle de programmation | Réactivité | VDOM | Étape de build | État partagé | Taille |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | classe + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 7,65 ko (bench/sizes.json, jods 6.2.6) |
-| jods (`store` + `jods/element` + `jods/h`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 4,68 ko |
-| jods (`store` + `jods/element`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 4,42 ko |
+| jods (`store` + `jods/element` + `jods/html`) | classe + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 7,35 ko (bench/sizes.json, jods 6.3.1) |
+| jods (`store` + `jods/element` + `jods/h`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 4,00 ko |
+| jods (`store` + `jods/element`) | classe + `build()` + `render()` | lectures d'un `store()` partagé | non | non | store de premier plan | 3,73 ko |
 | [Lit](https://lit.dev) 3.3.3 | classe + `render()` | `@state` / `static properties` | non | non pour JS | apportez le vôtre, ou `@lit/context` | 5,75 ko, `LitElement` + `html` |
 | [FAST Element](https://www.fast.design) 3.1.4 | classe + template | `@observable` | non | non pour JS | observables ; état réactif optionnel | 14,98 ko |
 | [Hybrids](https://hybrids.js.org) 9.2.3 | objet ordinaire + `define` | descripteurs de propriété | non | non | `store` intégré | 10,10 ko |

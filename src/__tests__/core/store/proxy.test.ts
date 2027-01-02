@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { follow } from "../../helpers/follow";
+import { flush, onUpdate } from "../../../index";
 
 // What the traps of a store do, seen from outside. (Until 4.7 this file called the traps with parts made by hand.)
 describe("a store as an object", () => {
@@ -13,15 +14,12 @@ describe("a store as an object", () => {
       expect((s as any).nothing).toBeUndefined();
     });
 
-    it("has getState, subscribe and toJSON, which are not keys", () => {
+    it("has toJSON, which is not a key", () => {
       const s: any = store({ a: 1 });
-      for (const name of ["getState", "subscribe", "toJSON"]) expect(typeof s[name]).toBe("function");
-      expect(s.setState).toBeUndefined(); // until 5.0
+      for (const name of ["getState", "subscribe", "setState"]) expect(s[name]).toBeUndefined(); // until 6.x
       expect(Object.keys(s)).toEqual(["a"]);
       expect(s.toJSON()).toEqual({ a: 1 });
-      expect(s.getState()).not.toBe(s.getState());
-      const { getState } = s; // it needs no `this`
-      expect(getState()).toEqual({ a: 1 });
+      expect(JSON.stringify(s)).toBe('{"a":1}');
     });
 
     it("a key of the app comes before a method with the same name", () => {
@@ -32,11 +30,13 @@ describe("a store as an object", () => {
     it("a subscriber runs again for a key and a computed key it read, and for no other", () => {
       const s = store({ count: 5, other: 0, doubled: computed(function (this: any): number { return this.count * 2; }) });
       const count = vi.fn(() => void s.count), doubled = vi.fn(() => void s.doubled);
-      s.subscribe(count);
-      s.subscribe(doubled);
+      onUpdate(s, count);
+      onUpdate(s, doubled);
       s.other = 1;
+      flush();
       expect([count.mock.calls.length, doubled.mock.calls.length]).toEqual([1, 1]);
       s.count = 6;
+      flush();
       expect([count.mock.calls.length, doubled.mock.calls.length]).toEqual([2, 2]);
     });
   });
@@ -46,10 +46,15 @@ describe("a store as an object", () => {
       const s: any = store({ count: 0, nan: NaN });
       const seen: string[] = [];
       follow(s, (state: any) => void seen.push(JSON.stringify(state)), { skipInitialCall: true });
+      flush();
       s.count = 1;
+      flush();
       s.count = 1;
+      flush();
       s.nan = NaN;
+      flush();
       s.fresh = "hello";
+      flush();
       expect(seen).toEqual(['{"count":1,"nan":null}', '{"count":1,"nan":null,"fresh":"hello"}']);
     });
 
@@ -59,8 +64,9 @@ describe("a store as an object", () => {
       value.set = vi.fn((v: number) => void (base.n = v));
       const s: any = store({ value });
       const seen: number[] = [];
-      s.subscribe(() => void seen.push(s.value));
+      onUpdate(s, () => void seen.push(s.value));
       s.value = 35;
+      flush();
       expect(value.set).toHaveBeenCalledTimes(1);
       expect(value.set).toHaveBeenCalledWith(35);
       expect(seen).toEqual([30, 35]);
@@ -77,19 +83,21 @@ describe("a store as an object", () => {
     it("takes the key away and tells its readers", () => {
       const s: any = store({ gone: "value", kept: 1 });
       const gone = vi.fn(() => void s.gone), kept = vi.fn(() => void s.kept);
-      s.subscribe(gone);
-      s.subscribe(kept);
+      onUpdate(s, gone);
+      onUpdate(s, kept);
       expect(delete s.gone).toBe(true);
       expect("gone" in s).toBe(false);
+      flush();
       expect([gone.mock.calls.length, kept.mock.calls.length]).toEqual([2, 1]);
       s.gone = "again"; // who read it still hears of it
+      flush();
       expect(gone).toHaveBeenCalledTimes(3);
     });
 
     it("a key that is not there is no change", () => {
       const s: any = store({ a: 1 });
       const fn = vi.fn(() => void Object.keys(s));
-      s.subscribe(fn);
+      onUpdate(s, fn);
       expect(delete s.nothing).toBe(true);
       expect(fn).toHaveBeenCalledTimes(1);
     });

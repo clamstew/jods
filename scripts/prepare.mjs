@@ -16,8 +16,12 @@ const entries = [
   join(root, "dist", "element.js"),
   join(root, "dist", "element.dev.js"),
   join(root, "dist", "index.dev.js"),
-  join(root, "dist", "persist.dev.js"),
-  join(root, "dist", "persist-local.dev.js"),
+  join(root, "dist", "live.dev.js"),
+  join(root, "dist", "web.dev.js"),
+  join(root, "dist", "html.dev.js"),
+  join(root, "dist", "batch.dev.js"),
+  join(root, "dist", "stream.dev.js"),
+  join(root, "dist", "html-hydrate.dev.js"),
   join(root, "dist", "engine.js"),
 ];
 

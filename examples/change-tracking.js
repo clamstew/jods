@@ -1,4 +1,4 @@
-import { store, json, onUpdate } from "../dist/index.js";
+import { store, json, onUpdate, flush } from "../dist/index.js";
 import { diff } from "../dist/diff.js";
 
 // Create a user store
@@ -25,12 +25,15 @@ const unsubscribe = onUpdate(user, () => {
 // Make some changes
 console.log("Changing firstName...");
 user.firstName = "Pip Hazel";
+flush(); // run the subscribers now, not after this script
 
 console.log("\nChanging mood...");
 user.mood = "sneaky";
+flush();
 
 console.log("\nChanging age...");
 user.age = 33;
+flush();
 
 // Cleanup
 unsubscribe();

@@ -1,6 +1,7 @@
 /** Lists of texts, of nodes of the app, and of rows with an inner key. */
 import { afterEach, describe, expect, it } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 const box = () => document.body.appendChild(document.createElement("div"));
 afterEach(() => document.body.replaceChildren());
@@ -11,16 +12,21 @@ describe("what a hole shows", () => {
     const view = (list: unknown) => render(root, html`<p>${list}</p>`);
     const p = () => root.querySelector("p")!;
     view(["a", 1, null, true, "", ["b"]]);
+    flush();
     expect(p().textContent).toBe("a1b");
     const before = Array.from(p().childNodes);
     view(["x", 2, "y", ["z"]]);
+    flush();
     expect(p().textContent).toBe("x2yz");
     expect(Array.from(p().childNodes).filter((n) => before.includes(n))).toHaveLength(before.length);
     view(["x", html`<b>${1}</b>`, "z"]);
+    flush();
     expect(p().innerHTML).toBe("x<b>1</b>z");
     view("only");
+    flush();
     expect(p().innerHTML).toBe("only");
     view([]);
+    flush();
     expect(p().innerHTML).toBe("");
   });
 
@@ -29,8 +35,10 @@ describe("what a hole shows", () => {
     const list = Array(4);
     list[2] = html`<b>2</b>`;
     render(root, html`<p>${list}</p>`);
+    flush();
     expect(root.innerHTML).toBe("<p><b>2</b></p>");
     render(root, html`<p>${Array(3)}</p>`);
+    flush();
     expect(root.innerHTML).toBe("<p></p>");
   });
 
@@ -42,6 +50,7 @@ describe("what a hole shows", () => {
     const p: any = root.querySelector("p"), moved: Node[] = [];
     p.moveBefore = (node: Node, next: Node | null) => (moved.push(node), p.insertBefore(node, next));
     view([c, a, b]);
+    flush();
     expect(Array.from(root.querySelectorAll("input"), (x) => x.name)).toEqual(["c", "a", "b"]);
     expect(moved).toContain(c);
   });
@@ -55,9 +64,11 @@ describe("what a hole shows", () => {
     observer.observe(root, { childList: true, subtree: true });
     const touched = (list: Node[]) => {
       view(list);
+      flush();
       expect(Array.from(root.querySelectorAll("input"))).toEqual(list);
       return observer.takeRecords().flatMap((r) => [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)]);
     };
+    flush();
     expect(touched([b, c])).toEqual([a]);
     expect(touched([d, b, c])).toEqual([d]);
     expect(new Set(touched([b, c, d]))).toEqual(new Set([d]));
@@ -76,11 +87,14 @@ describe("what a hole shows", () => {
       render(root, html`<ul>${list.map((n) => html`<li key=${n}>${n}<throw-row .v=${[n]}></throw-row></li>`)}</ul>`);
     view([1, 2, 3]);
     bad = true;
+    flush();
     expect(() => view([2, 4])).toThrow("no");
     bad = false;
     view([1, 2, 3]);
+    flush();
     expect(root.textContent).toBe("123");
     view([3, 5, 1]);
+    flush();
     expect(root.textContent).toBe("351");
   });
 
@@ -89,8 +103,10 @@ describe("what a hole shows", () => {
     const view = (key: number) =>
       render(root, html`<select .value=${"b"}><option>a</option><option key=${key} value="b">b${key}</option><option>c</option></select>`);
     view(1);
+    flush();
     expect(root.querySelector("select")!.value).toBe("b");
     view(2);
+    flush();
     expect(root.querySelector("select")!.value).toBe("b");
     expect(root.querySelector("option:nth-child(2)")!.textContent).toBe("b2");
   });
@@ -102,8 +118,10 @@ describe("a key further inside", () => {
     const view = (n: number) => render(root, html`<p>${[html`<b key="a-${n}">${n}</b>`]}<i key="b-${n}">${n}</i><u key=${n}>${n}</u></p>`);
     view(1);
     const [b, i, u] = ["b", "i", "u"].map((x) => root.querySelector(x));
+    flush();
     expect(root.innerHTML).toBe(`<p><b>1</b><i key="b-1">1</i><u>1</u></p>`);
     view(2);
+    flush();
     expect(root.innerHTML).toBe(`<p><b>2</b><i key="b-2">2</i><u>2</u></p>`);
     expect([root.querySelector("b") === b, root.querySelector("i") === i, root.querySelector("u") === u]).toEqual([false, true, false]);
   });
@@ -118,9 +136,11 @@ describe("a key further inside", () => {
     view([1, 2, 3], 1);
     const [li, p] = [root.querySelectorAll("li"), root.querySelectorAll("p")];
     view([3, 1, 2], 1);
+    flush();
     expect(Array.from(root.querySelectorAll("li"))).toEqual([li[2], li[0], li[1]]);
     expect(Array.from(root.querySelectorAll("p"))).toEqual([p[2], p[0], p[1]]);
     view([3, 1, 2], 2);
+    flush();
     expect(Array.from(root.querySelectorAll("li"))).toEqual([li[2], li[0], li[1]]);
     expect(Array.from(root.querySelectorAll("p")).some((x) => Array.from(p).includes(x))).toBe(false);
     expect(root.querySelector("li")!.outerHTML).toBe(`<li title="2">3<p class="x3" title="2">2<b>3</b></p></li>`);
@@ -132,8 +152,10 @@ describe("a key further inside", () => {
     view(1);
     root.querySelector("b")!.remove();
     view(1);
+    flush();
     expect(root.textContent).toBe("ac");
     view(2);
+    flush();
     expect(root.innerHTML).toBe("<p><i>a</i><b>2</b><i>c</i></p>");
   });
 });

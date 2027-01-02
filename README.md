@@ -79,7 +79,7 @@ npm install jods
 
 Keep each component class in its own file, and call `MyElement.define("my-element")` after the class.
 
-Server-rendered HTML: import `html` from `jods/html/hydrate` and set `static hydrate = true` to adopt matching markup on connect, so `@click` works immediately and later updates keep focus ([details](https://jods.run/guides/web-components-reference#static-hydrate)).
+HTML from a server: import `html` from `jods/html/hydrate`. The first drawing keeps the elements that are there, with their focus and what someone has typed ([details](https://jods.run/guides/web-components-reference#static-hydrate)).
 
 <details>
 <summary><b>Two smaller ways to write a component</b></summary>
@@ -91,7 +91,7 @@ Server-rendered HTML: import `html` from `jods/html/hydrate` and set `static hyd
 - **`build(root)` runs once.** Make the elements here.
 - **`render()` runs on every change.** Update their text and properties here.
 
-**With `jods/h`** (4.68 kB in total with your store, against 7.65 kB for `jods/html`):
+**With `jods/h`** (4.00 kB in total with your store, against 7.35 kB for `jods/html`):
 
 ```js
 import { JodsElement } from "jods/element";
@@ -110,7 +110,7 @@ class AcornStash extends JodsElement {
 AcornStash.define("acorn-stash");
 ```
 
-**With only `jods/element`** (4.42 kB), make the elements with `document.createElement` instead of `h`.
+**With only `jods/element`** (3.73 kB), make the elements with `document.createElement` instead of `h`.
 
 For lists in these two, `reconcileList(parent, items, keyOf, render)` from `jods/list` keeps the row elements when the order changes.
 
@@ -158,16 +158,16 @@ function AcornStash() {
 | --- | --- |
 | 🧱 **Web Components** | `jods/html` + `jods/element`, or `jods/h` / `jods/list` for the smallest bundle |
 | ☁️ **Zero dependencies** | Tiny core; ESM + CJS |
-| 🔄 **Reactive `store()`** | Direct mutation + `onUpdate` / `subscribe` |
+| 🔄 **Reactive `store()`** | Direct mutation + `onUpdate` |
 | 🧮 **`computed()`** | Built-in derived values |
 | 📸 **`json()` snapshots** | Cached, structural sharing |
 | 🔍 **`diff()`** | Change detection baked in |
-| 🔋 **Batched updates** | `batch(store, fn)` from `jods/batch` |
-| 🌍 **Localization** | Opt-in `jods/i18n` over a plain locale + messages store |
+| 🔋 **Many writes, one update** | Nothing to do for it. `flush()` when the next line needs the page |
+| 🌍 **Localization** | Opt-in `jods/i18n`: the language in a store, the texts in JSON files that load when asked for |
 | ⚛️ **React / Preact** | `useJods` via `useSyncExternalStore` |
-| 💾 **Persist** | `jods/persist`, lean `jods/persist/local` / `session` / `indexeddb`, adapters |
+| 💾 **Save and share** | On the device and in every tab, and with everybody else through your server, also offline (`jods/live`) |
 | 🕰️ **History** | Undo and redo, with reactive `canUndo` / `canRedo` (`jods/history`) |
-| 🌐 **Sync / Stream** | Bidirectional sync + one-way event streaming |
+| 🌐 **Stream** | Events from a server into a store (`jods/stream`) |
 | 🧩 **Zod-friendly** | `j` / `jod` aliases (`jods/zod`) |
 | 🛡️ **TypeScript** | Full type definitions |
 
@@ -179,36 +179,43 @@ More: [Bundle size](https://jods.run/bundle-size) · [API reference](https://jod
 
 | Subpath | Key exports | Adds (gzip) | Docs |
 | --- | --- | ---: | --- |
-| `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.99 kB** with only `store` | [API](https://jods.run/api-reference) |
-| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +230 B | [Batch](https://jods.run/batch) |
-| `jods/diff` | `diff` | +1.21 kB | [API](https://jods.run/api-reference#diff) |
-| `jods/i18n` | `i18n` | +475 B | [Localization](https://jods.run/i18n) |
-| `jods/element` | `JodsElement`, `define`, `ancestor` | +1.43 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html` | `html` | +3.28 kB | [Web Components](https://jods.run/guides/web-components) |
-| `jods/html/hydrate` | `html`, `render` | +4.10 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
-| `jods/h` | `h` | +275 B | [Web Components](https://jods.run/guides/web-components) |
-| `jods/list` | `reconcileList` | +445 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
-| `jods/history` | `history` | +1.52 kB | [Time-travel](https://jods.run/time-travel-debugging) |
-| `jods/persist` | `persist` | +3.58 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/local` | `persist` (lean `localStorage`) | +1.54 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/session` | `persist` (lean `sessionStorage`) | +643 B | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/indexeddb` | `persist` (lean IndexedDB, `Promise<() => void>`) | +1.28 kB | [Persistence](https://jods.run/state-persistence) |
-| `jods/persist/adapters` | `createIndexedDBStorage` and others | +289 B | [Storage adapters](https://jods.run/storage-adapters) |
-| `jods/sync` | `sync` | +4.30 kB | [Sync](https://jods.run/sync/api-reference) |
-| `jods/stream` | `stream` | +1.69 kB | [Streaming](https://jods.run/streaming) |
-| `jods/zod` | `j`, `jod` (peer: `zod`) | +26 B | [Zod](https://jods.run/zod-integration) |
-| `jods/react` | `useJods` | +1.28 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
-| `jods/preact` | `useJods` | +504 B | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods` | `{ store }`, `computed`, `json`, `onUpdate` | **2.53 kB** with only `store` | [API](https://jods.run/api-reference) |
+| `jods/batch` | `batch`, `beginBatch`, `commitBatch` | +64 B | [Batch](https://jods.run/batch) |
+| `jods/diff` | `diff` | +1.18 kB | [API](https://jods.run/api-reference#diff) |
+| `jods/i18n` | `i18n` | +814 B | [Localization](https://jods.run/i18n) |
+| `jods/element` | `JodsElement`, `define`, `ancestor` | +1.21 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html` | `html` | +3.67 kB | [Web Components](https://jods.run/guides/web-components) |
+| `jods/html/hydrate` | `html`, `render` | +4.70 kB | [Web Components](https://jods.run/guides/web-components-reference#static-hydrate) |
+| `jods/h` | `h` | +286 B | [Web Components](https://jods.run/guides/web-components) |
+| `jods/list` | `reconcileList` | +711 B | [Web Components](https://jods.run/guides/web-components#lists-and-inputs) |
+| `jods/history` | `history` | +2.11 kB | [Time-travel](https://jods.run/time-travel-debugging) |
+| `jods/live` | `persist`, `sync` | +8.08 kB | [Share](https://jods.run/guides/save-and-share#with-everybody-else) |
+| `jods/stream` | `stream` | +1.55 kB | [Streaming](https://jods.run/streaming) |
+| `jods/zod` | `j`, `jod` (peer: `zod`) | +28 B | [Zod](https://jods.run/zod-integration) |
+| `jods/react` | `useJods` | +1.36 kB | [Frameworks](https://jods.run/guides/framework-integrations) |
+| `jods/preact` | `useJods` | +587 B | [Frameworks](https://jods.run/guides/framework-integrations) |
 
 ## 💾 Save and check data
 
 ```js
 import { store } from "jods";
-import { persist } from "jods/persist/local"; // or "jods/persist/session"; "jods/persist/indexeddb" is async
+import { persist } from "jods/live";
 
 const settings = store({ theme: "dark" });
-persist(settings, "app-settings"); // still there after a reload
+persist(settings, "settings"); // still there after a reload, and in every tab
 ```
+
+For a store that others change too, add `sync()` from the same entry:
+
+```js
+import { persist, sync } from "jods/live";
+
+const board = store({ cards: [] });
+persist(board, "board"); // on this device, also offline
+sync(board, "/live"); // everybody else
+```
+
+The server is a store too: [Save and share](https://jods.run/guides/save-and-share).
 
 `j` from `jods/zod` is [Zod](https://jods.run/zod-integration), for checking data from outside (install `zod` separately).
 
@@ -242,7 +249,7 @@ Primary docs live at [jods.run](https://jods.run):
   - [Web Components](https://jods.run/guides/web-components)
   - [Framework integrations](https://jods.run/guides/framework-integrations)
   - [Undo and time travel](https://jods.run/time-travel-debugging)
-  - [State persistence](https://jods.run/state-persistence)
+  - [Save and share](https://jods.run/guides/save-and-share)
   - [Streaming](https://jods.run/streaming)
   - [Zod integration](https://jods.run/zod-integration)
 

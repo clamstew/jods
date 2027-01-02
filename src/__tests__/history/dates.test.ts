@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computed, store } from "../../index";
+import { computed, store, flush } from "../../index";
 import { history } from "../../history";
 import { assign } from "../../core/store/engine";
 const day = (n: number) => new Date(Date.UTC(2027, 0, n));
@@ -12,11 +12,14 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     h.flush();
     todos.items[0].text = "Oat milk";
     h.undo();
+    flush();
     expect(todos.items[0].due.getTime()).toBe(day(2).getTime());
     expect(todos.open).toEqual(day(9));
     h.undo();
+    flush();
     expect(todos.items[0].due).toEqual(day(1));
     h.redo();
+    flush();
     expect(todos.items[0].due).toEqual(day(2));
   });
 
@@ -28,6 +31,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     s.items.reverse();
     h.undo();
     h.undo();
+    flush();
     expect(s.items.map((item: any) => item.due.getUTCDate())).toEqual([1, 2, 3]);
   });
 
@@ -39,11 +43,14 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     s.n = 1;
     h.flush();
     due.setUTCDate(20);
+    flush();
     expect(h.currentIndex).toBe(1);
     s.due = day(21);
     h.undo();
+    flush();
     expect(s.due).toBe(due);
     h.undo();
+    flush();
     expect([s.n, s.due]).toEqual([0, day(20)]);
   });
 
@@ -56,8 +63,10 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     h.flush();
     delete s.due;
     h.undo();
+    flush();
     expect(s.due).toBe("soon");
     h.undo();
+    flush();
     expect(s.due).toBeInstanceOf(Date);
     expect(s.due.getTime()).toBeNaN();
   });
@@ -69,6 +78,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     s.n = 1;
     names.set(2, "Grace");
     h.undo();
+    flush();
     expect(s.names.get(2)).toBe("Grace");
     expect(s.tags.has("a")).toBe(true);
     expect(s.list[0]).toBeInstanceOf(Map);
@@ -83,6 +93,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     h.flush();
     s.n = 2;
     h.undo();
+    flush();
     expect(s.names.get(1)).toBe("Grace");
   });
 
@@ -97,6 +108,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     const h = history(s);
     s.n = 1;
     h.undo();
+    flush();
     expect(s.names).toBeInstanceOf(Names);
     expect([...s.names]).toEqual([[1, "Ada"]]);
   });
@@ -117,6 +129,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     h.flush();
     s.n = 2;
     h.undo();
+    flush();
     expect(s.text).toBe("a");
   });
 
@@ -128,9 +141,11 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     h.flush();
     s.n = 2;
     h.undo();
+    flush();
     expect(s.a.at).toEqual(day(1));
     expect(s.b.at).toBeInstanceOf(Date);
     h.undo();
+    flush();
     expect(s.a.at).toBe(at);
     expect(s.b.at).toBe(null);
   });
@@ -139,10 +154,12 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     const s: any = store({ items: [{ due: day(1).toISOString() }], n: 0 } as any);
     const h = history(s);
     s.items[0].due = new Date(s.items[0].due);
+    flush();
     expect(h.canUndo).toBe(false);
     h.flush();
     s.n = 1;
     h.undo();
+    flush();
     expect(s.items[0].due).toEqual(day(1));
   });
 
@@ -157,6 +174,7 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     const s: any = store({ due: zoned("UTC") });
     const h = history(s);
     s.due = zoned("Europe/Paris");
+    flush();
     expect(h.canUndo).toBe(true);
     expect(s.due.zone).toBe("Europe/Paris");
   });
@@ -165,8 +183,10 @@ describe("undo keeps a Date, Map and Set (#442)", () => {
     const s: any = store({ due: day(1), year: computed(() => s.due.getUTCFullYear()) });
     const h = history(s);
     s.due = new Date(Date.UTC(2030, 0, 1));
+    flush();
     expect(s.year).toBe(2030);
     h.undo();
+    flush();
     expect(s.year).toBe(2027);
   });
 });

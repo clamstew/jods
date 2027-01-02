@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JodsElement } from "../../element";
+import { flush } from "../../index";
 
 // jsdom creates a CSSStyleSheet, but has no replaceSync and no adoptedStyleSheets.
 const replaceSync = vi.fn();
@@ -31,6 +32,7 @@ describe("static styles", () => {
     const a = mount(Box);
     const b = document.createElement(a.localName) as JodsElement;
     document.body.append(b);
+    flush();
     expect(replaceSync.mock.calls).toEqual([["p { color: red }"]]);
     expect(sheetsOf(a)).toHaveLength(1);
     expect(sheetsOf(b)[0]).toBe(sheetsOf(a)[0]);
@@ -47,6 +49,7 @@ describe("static styles", () => {
     }
     const one = sheetsOf(mount(One));
     const two = sheetsOf(mount(Two));
+    flush();
     expect(one[1]).toBe(own);
     expect(two).toHaveLength(3);
     expect(two[0]).toBe(one[0]);
@@ -62,6 +65,7 @@ describe("static styles", () => {
         root.adoptedStyleSheets = [...root.adoptedStyleSheets, extra];
       }
     }
+    flush();
     expect(sheetsOf(mount(Box))[1]).toBe(extra);
   });
 
@@ -71,6 +75,7 @@ describe("static styles", () => {
       static styles = "p { color: red }";
     }
     mount(Box);
+    flush();
     expect(warn.mock.calls.flat().join()).toContain(
       "static styles needs static shadow",
     );
@@ -85,6 +90,7 @@ describe("static styles", () => {
     class Two extends One {
       static styles = [One.styles, "s { color: red }"] as any;
     }
+    flush();
     expect(sheetsOf(mount(Two))).toHaveLength(2);
   });
 
@@ -109,6 +115,7 @@ describe("static styles", () => {
     } finally {
       delete (ShadowRoot.prototype as any).adoptedStyleSheets;
     }
+    flush();
     expect(error).toHaveBeenCalledOnce();
   });
 
@@ -127,6 +134,7 @@ describe("static styles", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+    flush();
     expect(error).toHaveBeenCalledOnce();
   });
 });

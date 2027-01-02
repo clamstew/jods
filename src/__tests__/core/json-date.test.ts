@@ -1,7 +1,6 @@
 import { afterEach, expect, it } from "vitest";
-import { json, store } from "../../index";
-import { persist } from "../../persist";
-import { sync } from "../../sync";
+import { json, store, flush } from "../../index";
+import { persist, sync, type Link } from "../../live";
 
 afterEach(() => localStorage.clear());
 
@@ -15,14 +14,6 @@ it("json() gives a date as an ISO string, as JSON.stringify() does", () => {
   expect(s.at).toBeInstanceOf(Date); // the store keeps the date itself
 });
 
-it("jods/persist saves a date instead of {}", () => {
-  const s = store({ notes: [] as any[] });
-  const stop = persist(localStorage, s, { key: "k" }) as () => void;
-  s.notes.push({ text: "a", at: new Date(0) });
-  stop();
-  expect(JSON.parse(localStorage.getItem("k")!).notes[0].at).toBe("1970-01-01T00:00:00.000Z");
-});
-
 it("json() sees that {} became a date", () => {
   const s = store({ due: {} as any, list: [{ due: {} as any }] });
   json(s);
@@ -32,22 +23,21 @@ it("json() sees that {} became a date", () => {
   expect(json(s)).toEqual({ due: iso, list: [{ due: iso }] });
 });
 
-it("jods/persist repairs a date an older release saved as {}", () => {
-  localStorage.setItem("k", `{"due":{}}`);
-  const s = store({ due: null as any });
-  const stop = persist(localStorage, s, { key: "k" }) as () => void;
+it("a date is saved as a string, and sent as one", () => {
+  const start = () => ({ due: new Date(0) as any, notes: [] as any[] }), iso = (n: number) => new Date(n).toISOString();
+  const s = store(start()), stop = persist(s, "k");
+  const mine = new EventTarget() as EventTarget & Link, theirs = new EventTarget() as EventTarget & Link, sent: string[] = [];
+  mine.postMessage = (data) => (sent.push(data), theirs.dispatchEvent(new MessageEvent("message", { data })));
+  theirs.postMessage = (data) => mine.dispatchEvent(new MessageEvent("message", { data }));
+  const t = store(start()), stops = [sync(s, mine), sync(t, theirs)];
   s.due = new Date(9);
-  stop();
-  expect(JSON.parse(localStorage.getItem("k")!).due).toBe(new Date(9).toISOString());
-});
-
-it("jods/sync sends a changed date, as a string", () => {
-  const sent: any[] = [];
-  const socket: any = { readyState: 1, onmessage: null, send: (m: string) => sent.push(JSON.parse(m)) };
-  const s = store({ due: new Date(0) });
-  const stop = sync(socket, s, { throttleMs: 0 });
-  s.due = new Date(9);
-  stop();
-  expect(sent).toHaveLength(1);
-  expect(JSON.stringify(sent[0].changes)).toContain(new Date(9).toISOString());
+  s.notes.push({ id: 1, at: new Date(8) });
+  flush();
+  expect(sent.join()).toContain(iso(9));
+  expect(json(t)).toEqual({ due: iso(9), notes: [{ id: 1, at: iso(8) }] });
+  expect(s.due).toEqual(new Date(9)); // here it is still the date
+  [stop, ...stops].forEach((end) => end());
+  const again = store(start());
+  persist(again, "k")();
+  expect(json(again)).toEqual({ due: iso(9), notes: [{ id: 1, at: iso(8) }] });
 });

@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { store, computed, type Unsubscribe } from "../../../index";
+import { store, computed, type Unsubscribe, flush, json } from "../../../index";
 import { batch } from "../../../batch/index";
 import { assign, bare } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
@@ -16,7 +16,7 @@ type AnyStore = Record<string, any> & {
 function createStoreWithTarget<T extends Record<string, any>>(
   initial: T
 ): { s: T & AnyStore; target: Record<string, unknown> } {
-  const s = store(initial) as T & AnyStore;
+  const s = store(initial) as any as T & AnyStore;
   return { s, target: bare(s) };
 }
 
@@ -30,7 +30,7 @@ describe("assign proxy target sync (#246)", () => {
     expect(target.name).toBe("b");
     expect(s.count).toBe(2);
     expect(s.name).toBe("b");
-    expect(s.getState()).toEqual({ count: 2, name: "b" });
+    expect(json(s)).toEqual({ count: 2, name: "b" });
   });
 
   it("adds new keys to the raw target, ownKeys, and Object.keys", () => {
@@ -110,7 +110,7 @@ describe("assign proxy target sync (#246)", () => {
     delete s.temp;
     expect(Object.hasOwn(target, "temp")).toBe(false);
     expect("temp" in s).toBe(false);
-    expect(s.getState()).toEqual({ keep: 1 });
+    expect(json(s)).toEqual({ keep: 1 });
   });
 
   it("notifies subscribers and recomputes computed() after assign", () => {
@@ -128,6 +128,7 @@ describe("assign proxy target sync (#246)", () => {
 
     assign(s, { qty: 3 });
 
+    flush();
     expect(target.qty).toBe(3);
     expect(s.qty).toBe(3);
     expect(s.total).toBe(6);
@@ -141,15 +142,16 @@ describe("assign proxy target sync (#246)", () => {
     follow(s, sub);
     sub.mockClear();
 
-    batch(s as any, () => {
+    batch(() => {
       assign(s, { a: 10 });
       assign(s, { b: 20, c: 30 });
     });
 
+    flush();
     expect(target.a).toBe(10);
     expect(target.b).toBe(20);
     expect(target.c).toBe(30);
-    expect(s.getState()).toEqual({ a: 10, b: 20, c: 30 });
+    expect(json(s)).toEqual({ a: 10, b: 20, c: 30 });
     expect(Object.keys(s).sort()).toEqual(["a", "b", "c"]);
     expect(sub).toHaveBeenCalled();
   });

@@ -4,13 +4,13 @@
     "path": "dist/index.js",
     "import": "{ store }",
     "gzip": true,
-    "limit": "2.99 kB"
+    "limit": "2.53 kB"
   },
   {
     "name": "full main entry",
     "path": "dist/index.js",
     "gzip": true,
-    "limit": "4.33 kB"
+    "limit": "3.97 kB"
   },
   {
     "name": "a page: store, element and html",
@@ -21,14 +21,14 @@
       "dist/html.js": "{ html }"
     },
     "gzip": true,
-    "limit": "7.95 kB"
+    "limit": "7.35 kB"
   },
   {
     "name": "history entry",
     "path": "dist/history.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.75 kB"
+    "limit": "3.19 kB"
   },
   {
     "name": "{ store } + history",
@@ -38,77 +38,56 @@
       "dist/history.js": "*"
     },
     "gzip": true,
-    "limit": "4.57 kB"
+    "limit": "4.70 kB"
   },
   {
-    "name": "persist entry",
-    "path": "dist/persist.js",
+    "name": "live entry",
+    "path": "dist/live.js",
     "import": "*",
     "gzip": true,
-    "limit": "4796 B"
+    "limit": "10.65 kB"
   },
   {
-    "name": "persist/adapters entry",
-    "path": "dist/persist-adapters.js",
+    "name": "live/server entry",
+    "path": "dist/live-server.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.60 kB"
+    "ignore": [
+      "node:fs"
+    ],
+    "limit": "9.34 kB"
   },
   {
-    "name": "persist/local entry",
-    "path": "dist/persist-local.js",
-    "import": "*",
+    "name": "{ store } + history + live",
+    "path": "dist/*.js",
+    "import": {
+      "dist/index.js": "{ store }",
+      "dist/history.js": "*",
+      "dist/live.js": "{ persist, sync }"
+    },
     "gzip": true,
-    "limit": "2832 B"
-  },
-  {
-    "name": "persist/session entry",
-    "path": "dist/persist-session.js",
-    "import": "*",
-    "gzip": true,
-    "limit": "963 B"
-  },
-  {
-    "name": "persist/indexeddb entry",
-    "path": "dist/persist-indexeddb.js",
-    "import": "*",
-    "gzip": true,
-    "limit": "1580 B"
-  },
-  {
-    "name": "persist/filter entry",
-    "path": "dist/persist-filter.js",
-    "import": "*",
-    "gzip": true,
-    "limit": "750 B"
-  },
-  {
-    "name": "sync entry",
-    "path": "dist/sync.js",
-    "import": "*",
-    "gzip": true,
-    "limit": "5.02 kB"
-  },
-  {
-    "name": "sync/protect entry",
-    "path": "dist/sync-protect.js",
-    "import": "*",
-    "gzip": true,
-    "limit": "1.12 kB"
+    "limit": "12.71 kB"
   },
   {
     "name": "stream entry",
     "path": "dist/stream.js",
     "import": "*",
     "gzip": true,
-    "limit": "3.20 kB"
+    "limit": "2590 B"
+  },
+  {
+    "name": "the same page with one import, jods/web",
+    "path": "dist/web.js",
+    "import": "{ store, JodsElement, html }",
+    "gzip": true,
+    "limit": "7.35 kB"
   },
   {
     "name": "element entry",
     "path": "dist/element.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.70 kB"
+    "limit": "2.33 kB"
   },
   {
     "name": "react entry",
@@ -120,7 +99,7 @@
       "react-dom",
       "react/jsx-runtime"
     ],
-    "limit": "8987 B"
+    "limit": "5.19 kB"
   },
   {
     "name": "preact entry",
@@ -132,42 +111,42 @@
       "preact/hooks",
       "preact/jsx-runtime"
     ],
-    "limit": "8223 B"
+    "limit": "4.57 kB"
   },
   {
     "name": "h entry",
     "path": "dist/h.js",
     "import": "*",
     "gzip": true,
-    "limit": "475 B"
+    "limit": "442 B"
   },
   {
     "name": "html entry",
     "path": "dist/html.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "3.70 kB"
+    "limit": "3.83 kB"
   },
   {
     "name": "html/hydrate entry",
     "path": "dist/html-hydrate.js",
     "import": "{ html, render }",
     "gzip": true,
-    "limit": "4.5 kB"
+    "limit": "4.88 kB"
   },
   {
     "name": "list entry",
     "path": "dist/list.js",
     "import": "*",
     "gzip": true,
-    "limit": "600 B"
+    "limit": "840 B"
   },
   {
     "name": "batch entry",
     "path": "dist/batch.js",
     "import": "*",
     "gzip": true,
-    "limit": "1.60 kB"
+    "limit": "900 B"
   },
   {
     "name": "diff entry",
@@ -181,6 +160,6 @@
     "path": "dist/i18n.js",
     "import": "*",
     "gzip": true,
-    "limit": "700 B"
+    "limit": "985 B"
   }
 ]

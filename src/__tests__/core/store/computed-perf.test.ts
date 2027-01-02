@@ -3,6 +3,8 @@ import { store } from "../../../core/store";
 import { computed } from "../../../computed";
 import { assign } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
+import { flush, json, onUpdate } from "../../../index";
+import { printed } from "../../../test/engineTestUtils";
 
 /**
  * Regression coverage for #91 computed getTrap fast paths:
@@ -34,10 +36,11 @@ describe("computed read performance semantics (#91)", () => {
     const sub = vi.fn(() => {
       void s.double;
     });
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.count = 3;
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
     expect(s.double).toBe(6);
   });
@@ -54,13 +57,15 @@ describe("computed read performance semantics (#91)", () => {
     const sub = vi.fn(() => {
       void s.double;
     });
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     s.name = "b";
+    flush();
     expect(sub).not.toHaveBeenCalled();
 
     s.count = 2;
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
   });
 
@@ -99,14 +104,19 @@ describe("computed read performance semantics (#91)", () => {
     const s = store({ n: 0 });
     const perWrite: number[] = [];
     let total = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       total++;
-      void s.getState();
+      flush();
+      void json(s);
+      flush();
     });
+    flush();
     for (let i = 1; i <= 3; i++) {
       const before = total;
       s.n = i;
+      flush();
       perWrite.push(total - before);
+      flush();
     }
     // Broken global-only fast path gave [2,2,2]. With __gen seeded at
     // subscribe and STORE_GEN bumped before signal.write, every write is 1.
@@ -125,6 +135,7 @@ describe("computed read performance semantics (#91)", () => {
       snapKeys = Object.keys(st as object);
     });
     s.count = 2;
+    flush();
     expect(snapKeys).toContain("count");
     expect(snapKeys).toContain("double");
   });
@@ -148,6 +159,7 @@ describe("computed read performance semantics (#91)", () => {
     });
     s.count = 2;
     s.count = 3;
+    flush();
     expect(first.count).toBe(999);
     expect(second.count).toBe(3);
   });
@@ -182,6 +194,7 @@ describe("computed read performance semantics (#91)", () => {
     s.count = 2;
     // Nested write during busy may defer nested notify (#94), but state must
     // land correctly for stores that also have computeds.
+    flush();
     expect(s.count).toBe(5);
     expect(s.double).toBe(10);
   });
@@ -197,15 +210,15 @@ describe("computed read performance semantics (#91)", () => {
       void s.double;
     });
     let shouldThrow = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       if (shouldThrow) throw new Error("boom");
     });
-    s.subscribe(good);
+    onUpdate(s, good);
     good.mockClear();
     shouldThrow = true;
-    expect(() => {
+    expect(printed(() => {
       s.count = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
     shouldThrow = false;
     s.count = 3;
     expect(good).toHaveBeenCalled();

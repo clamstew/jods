@@ -19,6 +19,7 @@ const PEERS = [
   "preact/hooks",
   "preact/jsx-runtime",
   "zod",
+  "node:fs", // jods/live/server runs in Node
 ];
 
 /** Entries that have no limit in .size-limit.json. */
@@ -37,14 +38,10 @@ const FEATURES = {
   "jods/html/hydrate": "{ html }",
   "jods/h": "{ h }",
   "jods/list": "{ reconcileList }",
-  "jods/persist/local": "{ persist }",
-  "jods/persist/session": "{ persist }",
-  "jods/persist/indexeddb": "{ persist }",
-  "jods/persist": "{ persist }",
-  "jods/persist/adapters": "{ createIndexedDBStorage }",
   "jods/history": "{ history }",
+  "jods/live": "{ persist, sync }",
+  // Without jods/live/server: no page loads it.
   "jods/batch": "{ batch }",
-  "jods/sync": "{ sync }",
   "jods/stream": "{ stream }",
   "jods/i18n": "{ i18n }",
   "jods/zod": "{ j }",
@@ -55,8 +52,9 @@ const SETS = [
   ["jods/element"],
   ["jods/element", "jods/h"],
   ["jods/element", "jods/html"],
+  ["jods/element", "jods/html", "jods/live", "jods/history"],
   ["jods/react"],
-  ["jods/react", "jods/persist", "jods/history"],
+  ["jods/react", "jods/live", "jods/history"],
 ];
 
 /**
@@ -79,7 +77,7 @@ const OTHERS = {
 
 const nameOf = (entries) => ["store", ...entries].join(" + ");
 
-/** `jods/persist/local` -> the built file that the package gives for it. */
+/** `jods/html/hydrate` -> the built file that the package gives for it. */
 function builtFile(entry) {
   const found = readJson("package.json").exports[entry.replace("jods", ".")];
   const file = found.import ?? found; // a path, or one for each condition

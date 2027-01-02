@@ -17,7 +17,7 @@ jods es una abstracción de Web Components con un store real: cambias un objeto 
 | Los valores sueltos más rápidos | Preact Signals |
 | Un único camino estricto para cada cambio, y un ecosistema grande | Redux Toolkit |
 | Pasos y reglas, como una compra con muchos estados | XState |
-| Muchas personas escribiendo en el mismo texto o lista | [Yjs](https://yjs.dev) o [Automerge](https://automerge.org) |
+| Muchas personas escribiendo en el mismo texto | [Yjs](https://yjs.dev) o [Automerge](https://automerge.org) |
 | Páginas que se generan en un servidor | Tu framework, por ejemplo React Router. jods puede guardar el estado en el navegador |
 
 jods es joven, y no es el más pequeño. Compara [los tamaños](./benchmarks#size) y [la velocidad](./benchmarks).
@@ -58,9 +58,9 @@ Los tamaños de abajo son minificados y gzip, medidos con size-limit 11 y `@size
 
 | Librería | Modelo de programación | Reactividad | VDOM | Paso de build | Estado compartido | Tamaño |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | clase + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 7,65 kB (bench/sizes.json, jods 6.2.6) |
-| jods (`store` + `jods/element` + `jods/h`) | clase + `build()` + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 4,68 kB |
-| jods (`store` + `jods/element`) | clase + `build()` + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 4,42 kB |
+| jods (`store` + `jods/element` + `jods/html`) | clase + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 7,35 kB (bench/sizes.json, jods 6.3.1) |
+| jods (`store` + `jods/element` + `jods/h`) | clase + `build()` + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 4,00 kB |
+| jods (`store` + `jods/element`) | clase + `build()` + `render()` | lecturas de un `store()` compartido | no | no | store de primera clase | 3,73 kB |
 | [Lit](https://lit.dev) 3.3.3 | clase + `render()` | `@state` / `static properties` | no | no para JS | trae el tuyo, o `@lit/context` | 5,75 kB, `LitElement` + `html` |
 | [FAST Element](https://www.fast.design) 3.1.4 | clase + plantilla | `@observable` | no | no para JS | observables; estado reactivo opcional | 14,98 kB |
 | [Hybrids](https://hybrids.js.org) 9.2.3 | objeto normal + `define` | descriptores de propiedad | no | no | `store` incluido | 10,10 kB |

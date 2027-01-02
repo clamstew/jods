@@ -38,3 +38,13 @@ scripts/fuzz/repros/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+experiments/seven/random/jods.mjs
+experiments/seven/random/tabs-jods.mjs
+
+# the trial app: ws is installed there by hand, and its data
+experiments/seven/app/node_modules/
+experiments/seven/app/board.jsonl
+
+# built by experiments/seven/page/make.mjs
+experiments/seven/page/out/
+experiments/seven/compare/node_modules/

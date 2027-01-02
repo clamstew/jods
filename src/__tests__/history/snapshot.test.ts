@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { snapshot } from "../../history/snapshot";
 import { history } from "../../history";
 import { store } from "../../core/store";
+import { flush } from "../../index";
 
 const viaJson = (v: any) => JSON.parse(JSON.stringify(v));
 
@@ -64,8 +65,10 @@ describe("history steps", () => {
     const h = history(s);
     s.rows[1].n = 1;
     s.rows[0].n = 2;
+    flush();
     expect(s.rows).toEqual([{ n: 2 }, { n: 1 }]);
     h.undo();
+    flush();
     expect(s.rows).toEqual([{ n: 0 }, { n: 0 }]);
   });
 
@@ -76,6 +79,7 @@ describe("history steps", () => {
     h.travelTo(0);
     const count = h.currentIndex;
     delete s.b;
+    flush();
     expect(s.b).toBeUndefined();
     expect(h.currentIndex).toBe(count);
   });

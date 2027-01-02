@@ -11,17 +11,15 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `store` | **2,99 kB** | Tu estado | `store` |
-| `computed` | +438 B | Valores que siguen a otros valores | `computed` |
-| `json` | +826 B | Una copia simple del store | `json` |
-| `jods/react` | +1,28 kB | React | `useJods` |
-| `jods/preact` | +504 B | Preact | `useJods` |
-| `jods/element` | +1,43 kB | Web Components | `JodsElement` |
-| `jods/html` | +3,28 kB | Plantillas HTML para ellos | `html` |
-| `jods/persist/local` | +1,54 kB | Guardar en `localStorage` | `persist` |
-| `jods/persist` | +3,58 kB | Guardar en cualquier almacenamiento, con versiones y más opciones | `persist` |
-| `jods/history` | +1,52 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/sync` | +4,30 kB | Sincronizar pestañas o dispositivos en ambos sentidos | `sync` |
+| `store` | **2,53 kB** | Tu estado | `store` |
+| `computed` | +449 B | Valores que siguen a otros valores | `computed` |
+| `json` | +839 B | Una copia simple del store | `json` |
+| `jods/react` | +1,36 kB | React | `useJods` |
+| `jods/preact` | +587 B | Preact | `useJods` |
+| `jods/element` | +1,21 kB | Web Components | `JodsElement` |
+| `jods/html` | +3,67 kB | Plantillas HTML para ellos | `html` |
+| `jods/history` | +2,11 kB | Deshacer y viajar en el tiempo | `history` |
+| `jods/live` | +8,08 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -29,19 +27,15 @@ Todo lo demás:
 
 | Función | Añade (gzip) | Para | Importas |
 | --- | ---: | --- | --- |
-| `onUpdate` | +44 B | Ejecutar código después de un cambio | `onUpdate` |
-| `diff` | +1,16 kB | Qué cambió entre dos copias | `diff` |
-| `jods/diff` | +1,21 kB | El mismo `diff`, en su propia entrada | `diff` |
-| `jods/html/hydrate` | +4,10 kB | Adoptar el HTML del servidor que coincide | `html` |
-| `jods/h` | +275 B | Una forma más pequeña de crear elementos | `h` |
-| `jods/list` | +445 B | Listas que conservan sus filas | `reconcileList` |
-| `jods/persist/session` | +643 B | Guardar en `sessionStorage` | `persist` |
-| `jods/persist/indexeddb` | +1,28 kB | Guardar en IndexedDB | `persist` |
-| `jods/persist/adapters` | +289 B | IndexedDB para `jods/persist`; hay más como este | `createIndexedDBStorage` |
-| `jods/batch` | +230 B | Varias escrituras, una actualización | `batch` |
-| `jods/stream` | +1,69 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +475 B | Traducciones | `i18n` |
-| `jods/zod` | +26 B | Un nombre corto para Zod | `j` |
+| `onUpdate` | +244 B | Ejecutar código después de un cambio | `onUpdate` |
+| `jods/diff` | +1,18 kB | Qué cambió entre dos estados | `diff` |
+| `jods/html/hydrate` | +4,70 kB | Adoptar el HTML del servidor que coincide | `html` |
+| `jods/h` | +286 B | Una forma más pequeña de crear elementos | `h` |
+| `jods/list` | +711 B | Listas que conservan sus filas | `reconcileList` |
+| `jods/batch` | +64 B | Cuando termina, la página ya está al día | `batch` |
+| `jods/stream` | +1,55 kB | Eventos de un servidor a un store | `stream` |
+| `jods/i18n` | +814 B | Traducciones | `i18n` |
+| `jods/zod` | +28 B | Un nombre corto para Zod | `j` |
 
 `computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
 
@@ -51,11 +45,12 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 
 | Tu aplicación usa | Total (gzip) |
 | --- | ---: |
-| `store` + `jods/element` | 4,42 kB |
-| `store` + `jods/element` + `jods/h` | 4,68 kB |
-| `store` + `jods/element` + `jods/html` | 7,65 kB |
-| `store` + `jods/react` | 4,27 kB |
-| `store` + `jods/react` + `jods/persist` + `jods/history` | 9,25 kB |
+| `store` + `jods/element` | 3,73 kB |
+| `store` + `jods/element` + `jods/h` | 4,00 kB |
+| `store` + `jods/element` + `jods/html` | 7,35 kB |
+| `store` + `jods/react` | 3,88 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 17,36 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 13,95 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -63,7 +58,7 @@ Depende de con qué lo compares. Zustand, Valtio y Preact Signals son más peque
 
 Si el tamaño es lo más importante:
 
-- Usa `jods/persist/local` en vez de `jods/persist` cuando `localStorage` sea suficiente.
+- Para guardar uno o dos valores, `localStorage.setItem()` en un `onUpdate()` ocupa menos que `persist()` de `jods/live`.
 - Usa `jods/h` en vez de `jods/html` para Web Components. Entonces mantienes tú los elementos. Consulta [Cuándo usar cuál](./guides/web-components#when-to-use-which).
 - Para un único widget pequeño, quizá no necesites jods. Consulta [a mano](./guides/web-components#by-hand).
 
@@ -75,33 +70,30 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 | Entrada | Todo su contenido (gzip) | Límite |
 | --- | ---: | ---: |
-| `store` | 2,99 kB | 2,99 kB |
-| `jods` | 4,32 kB | 4,33 kB |
-| `jods/react` | 8,67 kB | 8,68 kB |
-| `jods/preact` | 7,90 kB | 7,91 kB |
-| `jods/element` | 2,57 kB | 2,70 kB |
-| `jods/html` | 3,45 kB | 3,70 kB |
-| `jods/html/hydrate` | 4,28 kB | 4,5 kB |
-| `jods/h` | 424 B | 475 B |
-| `jods/list` | 584 B | 600 B |
-| `jods/persist/local` | 2,81 kB | 2,81 kB |
-| `jods/persist/session` | 823 B | 823 B |
-| `jods/persist/indexeddb` | 1,45 kB | 1,45 kB |
-| `jods/persist` | 4,48 kB | 4,50 kB |
-| `jods/persist/adapters` | 1,52 kB | 1,60 kB |
-| `jods/history` | 3,75 kB | 3,75 kB |
-| `jods/batch` | 1,51 kB | 1,60 kB |
-| `jods/sync` | 5,01 kB | 5,02 kB |
-| `jods/stream` | 3,13 kB | 3,20 kB |
-| `jods/i18n` | 624 B | 700 B |
-| `jods/diff` | 1,65 kB | 1,65 kB |
+| `store` | 2,53 kB | 2,53 kB |
+| `jods` | 3,96 kB | 3,97 kB |
+| `jods/react` | 5,19 kB | 5,19 kB |
+| `jods/preact` | 4,56 kB | 4,57 kB |
+| `jods/element` | 2,31 kB | 2,33 kB |
+| `jods/html` | 3,82 kB | 3,83 kB |
+| `jods/html/hydrate` | 4,88 kB | 4,88 kB |
+| `jods/web` | 7,34 kB | 7,35 kB |
+| `jods/h` | 424 B | 442 B |
+| `jods/list` | 831 B | 840 B |
+| `jods/history` | 3,18 kB | 3,19 kB |
+| `jods/batch` | 893 B | 900 B |
+| `jods/live` | 10,64 kB | 10,65 kB |
+| `jods/live/server` | 9,33 kB | 9,34 kB |
+| `jods/stream` | 2,59 kB | 2590 B |
+| `jods/i18n` | 975 B | 985 B |
+| `jods/diff` | 1,61 kB | 1,65 kB |
 | `jods/zod` | 100 B | ninguno |
 
 `store` es la importación `{ store }` de `jods`. `jods` es toda la entrada principal.
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 6.2.6, 2027-01-01). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 6.3.1, 2027-01-02). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 

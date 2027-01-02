@@ -1,3 +1,4 @@
+// On claude/seven, this TLC runner retains the jods@6.3.0 pin de73658a3 (the TLA+ models do not import the JS build).
 // Master runner: pins commit SHA + spec SHA-256 hashes, runs TLC on all 8 models (TLC mode main = main @ de73658a3 jods@6.3.0 behaviour; historical modes main_7c170c46, main_9ebb8751, main_97921d84, main_f4c60f9, main_40597ec, main_e857da1, and fixed modes; HistoryCore modes v610, v600, pr650a)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";

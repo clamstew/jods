@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { store } from "../../../core/store";
 import { debug } from "../../../utils/debug";
 import { follow } from "../../helpers/follow";
+import { flush, onUpdate } from "../../../index";
+import { storeOf, subscribe } from "../../../core/store/engine";
 
 // Mark the whole file as a slow test
 describe.concurrent("Resilience: Subscription Memory Leaks", () => {
@@ -19,12 +21,9 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
 
     // Create and immediately unsubscribe 1000 subscribers
     for (let i = 0; i < 1000; i++) {
-      const unsubscribe = testStore.subscribe(
-        () => {
+      const unsubscribe = subscribe(storeOf(testStore), () => {
           callCount++;
-        },
-        { skipInitialCall: true }
-      );
+        }, true);
       unsubscribe();
     }
 
@@ -32,6 +31,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     testStore.count = 1;
 
     // No callbacks should be triggered
+    flush();
     expect(callCount).toBe(0);
   });
 
@@ -44,7 +44,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
       const cb = vi.fn();
       subscriptions[i] = {
         callback: cb,
-        unsubscribe: testStore.subscribe(cb, { skipInitialCall: true }),
+        unsubscribe: subscribe(storeOf(testStore), cb, true),
       };
     }
 
@@ -85,9 +85,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
 
     // Rapidly subscribe and unsubscribe many times
     for (let i = 0; i < 1000; i++) {
-      const unsubscribe = testStore.subscribe(() => {}, {
-        skipInitialCall: true,
-      });
+      const unsubscribe = subscribe(storeOf(testStore), () => {}, true);
       unsubscribe();
     }
 
@@ -105,6 +103,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     // The callback might not be called immediately
     // We're testing that rapid subscribe/unsubscribe cycles don't cause errors or memory leaks
     // so we'll just ensure the system remains operational
+    flush();
     expect(typeof unsubscribe).toBe("function");
 
     unsubscribe();
@@ -121,7 +120,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     for (let i = 0; i < UPDATES; i++) {
       // Every 10 iterations, add a new subscription
       if (i % 10 === 0) {
-        const unsubscribe = testStore.subscribe(() => {});
+        const unsubscribe = onUpdate(testStore, () => {});
         active.add(unsubscribe);
       }
 
@@ -144,6 +143,7 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
     }
 
     // Check that our subscription count remained bounded
+    flush();
     expect(maxActiveSubscriptions).toBeLessThan(UPDATES / 8);
 
     // Clean up any remaining subscriptions
@@ -193,12 +193,14 @@ describe.concurrent("Resilience: Subscription Memory Leaks", () => {
 
     // After these updates, the number of subscribers depends on implementation
     // We just want to verify that we're adding subscribers and not leaking memory
+    flush();
     expect(dynamicSubscribers.length).toBeGreaterThan(0);
 
     // Update once more to check nested subscribers
     testStore.value = 4;
 
     // Verify the parent subscription was called multiple times
+    flush();
     expect(results.filter((r) => r === 1).length).toBeGreaterThan(1);
 
     // Clean up

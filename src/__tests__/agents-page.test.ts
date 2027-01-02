@@ -2,18 +2,19 @@
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, store } from "..";
-import { batch } from "../batch";
-import { JodsElement } from "../element";
+import { computed, store, flush, onUpdate } from "..";
+import { define, JodsElement } from "../element";
+import { h } from "../h";
 import { history } from "../history";
 import { html } from "../html";
-import { persist } from "../persist/local";
+import { persist, sync, type Link } from "../live";
+import { persist as keep } from "../live/server";
 
 const page = readFileSync("AGENTS.d.ts", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const code = [...page.matchAll(/```ts\n(.*?)```/gs)].flatMap(([, block]) =>
-  block.split("\n").map(line => line.slice(3))
-);
+const code = [...page.matchAll(/```ts\n(.*?)```/gs)].flatMap(([, block]) => {
+  return block.split("\n").map(line => line.slice(3));
+});
 const imports = code.filter(line => line.startsWith("import "));
 const rest = code.filter(line => !line.startsWith("import "));
 const wait = (ms = 0) => new Promise(done => setTimeout(done, ms));
@@ -24,18 +25,17 @@ describe("AGENTS.d.ts", () => {
   it("is in the package, short, and named where agents look first", () => {
     expect(pkg.files).toContain("AGENTS.d.ts");
     expect(pkg["//"]).toContain("AGENTS.d.ts");
-    expect(page.length).toBeLessThan(4650);
-    for (const entry of ["index", "element/index", "html/index", "history/index", "batch/index", "persist/local"])
+    expect(page.length).toBeLessThan(5400);
+    for (const entry of ["index", "element/index", "html/index", "history/index", "live/index"])
       expect(readFileSync(`src/${entry}.ts`, "utf8").slice(0, 300), entry).toContain("AGENTS.d.ts");
   });
 
   it("has examples that type-check", () => {
     const file = "src/__agents-page__.ts";
     const text = `${imports.join("\n").replace(/"jods(\/?)/g, (_, slash) => (slash ? '"./' : '"./index'))}
-type Note = { id: number; text: string; pinned: boolean };
-declare const first: Note;
+type Note = { id: string; text: string; pinned: boolean };
 ${rest.join("\n")}`;
-    expect(imports).toHaveLength(6);
+    expect(imports).toHaveLength(5);
     const options: ts.CompilerOptions = {
       strict: true,
       noEmit: true,
@@ -57,40 +57,58 @@ ${rest.join("\n")}`;
   }, 60_000);
 
   it("has examples that run", async () => {
-    let stopSaving = () => {};
-    const save = (...args: Parameters<typeof persist>) => (stopSaving = persist(...args));
-    const names = { batch, computed, history, html, JodsElement, persist: save, store };
+    const sent: string[] = [], ends: (() => void)[] = [];
+    const socket = (): Link => ({ readyState: 1, send: (text) => void sent.push(text), addEventListener() {}, close() {} });
+    const share: typeof sync = (s, to) => {
+      const stop = sync(s, to === "/live" ? socket : to);
+      ends.push(stop);
+      return stop;
+    };
+    const save: typeof persist = (s, key) => {
+      const stop = persist(s, key);
+      ends.push(stop);
+      return stop;
+    };
+    const names = { computed, define, crypto: { randomUUID: () => "n1" }, h, history, html, JodsElement, onUpdate, persist: save, store, sync: share };
     const { outputText } = ts.transpileModule(rest.join("\n"), {
       compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
     });
-    const first = { id: 2, text: "First", pinned: true };
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const { notes, notesHistory, stop } = new Function(
-      ...Object.keys(names),
-      "first",
-      `${outputText}; return { notes, notesHistory, stop };`
-    )(...Object.values(names), first);
-    const lengths = log.mock.calls.flat().filter(value => typeof value === "number");
+    const { notes, notesHistory, server, stop } = new Function(...Object.keys(names), `${outputText}; return { notes, notesHistory, server, stop };`)(
+      ...Object.values(names)
+    );
+    flush();
+    notes.list.push({ id: "n2", text: "Second", pinned: true });
+    notes.list[0].pinned = true;
+    flush();
+    const lengths = log.mock.calls.flat().filter((value) => typeof value === "number");
     log.mockRestore();
     stop();
-    expect(lengths).toEqual([1, 1]); // at once, and after the batch
-    expect([notes.list.length, notes.list[0].text, notes.pinned]).toEqual([1, "First", 1]);
+    expect(lengths).toEqual([1, 2]); // at once, and once after both writes
+    expect([notes.pinned, server.open, server.waiting]).toEqual([2, false, 2]); // "Hi" was there before sync()
+    expect(sent[0]).toContain('"hi"');
 
     const card = document.createElement("note-card") as any;
     card.note = notes.list[0];
     document.body.append(card);
     const input = card.querySelector("input")!;
-    expect(input.value).toBe("First");
+    expect(input.value).toBe("Hi");
     input.value = "Typed";
     input.dispatchEvent(new Event("input"));
     expect(notes.list[0].text).toBe("Typed");
     card.remove();
-    stopSaving();
-    expect(localStorage.getItem("notes")).toContain('"Typed"');
+    document.body.innerHTML = '<note-count></note-count><note-tag text="new"></note-tag>';
+    expect(Array.from(document.body.children, (el) => el.innerHTML.replace(/<!--.*?-->/g, ""))).toEqual(["<b>2</b>", "<i>new</i>"]);
+    document.body.innerHTML = "";
+    flush();
+    const again = store({ list: [] as { text: string }[] });
+    ends.push(persist(again, "notes"));
+    expect(again.list.map((note) => note.text)).toEqual(["Typed", "Second"]);
 
     notesHistory.undo();
     notesHistory.undo();
-    expect([notes.list[0].text, notes.pinned, notesHistory.canUndo]).toEqual(["Hi", 0, false]);
+    expect([notes.list.map((note: any) => note.text), notes.pinned]).toEqual([["Hi"], 0]);
+    ends.forEach((end) => end());
     notesHistory.destroy();
   });
 
@@ -124,13 +142,14 @@ ${rest.join("\n")}`;
     el.remove();
   });
 
-  it("store: a change is there on the next line, and subscribe() runs at once", () => {
+  it("store: a change is there on the next line, and onUpdate() runs at once", () => {
     const notes = store({ list: [{ id: 1 }, { id: 2 }] });
     let calls = 0;
-    notes.subscribe(() => calls++);
+    onUpdate(notes, () => calls++);
     expect(calls).toBe(1);
     notes.list.push(notes.list[0]);
     notes.list = notes.list.filter((_, i) => i > 0);
+    flush();
     expect(JSON.stringify(notes.list)).toBe('[{"id":2},{"id":1}]');
   });
 
@@ -158,50 +177,42 @@ ${rest.join("\n")}`;
     el.remove();
   });
 
-  it("persist: damaged and refused data, a full storage", async () => {
-    for (const [stored, validate] of [
-      ["{cut", undefined],
-      ['{"list":1}', (data: any) => Array.isArray(data.list)],
-    ] as const) {
-      localStorage.clear();
-      localStorage.setItem("notes", stored);
-      const notes = store({ list: [0] });
-      const stop = persist(notes, "notes", { validate, debounceMs: 0 });
-      expect(notes.list).toEqual([0]);
-      notes.list.push(1);
-      expect(localStorage.getItem("notes")).toBe('{"list":[0,1]}');
-      expect(localStorage.getItem("notes.backup")).toBe(stored);
-      stop();
-    }
-    const { setItem } = Storage.prototype;
+  it("persist: a full storage is said once, and the page goes on", () => {
+    const { setItem } = Storage.prototype, said = vi.spyOn(console, "error").mockImplementation(() => {});
     Storage.prototype.setItem = () => {
       throw new DOMException("full", "QuotaExceededError");
     };
     try {
-      const notes = store({ list: [0] });
-      const stop = persist(notes, "full", { debounceMs: 0 });
-      notes.list.push(1);
-      expect(notes.list).toEqual([0, 1]);
+      const notes = store({ list: [0] }), stop = persist(notes, "full");
+      for (const n of [1, 2]) {
+        notes.list.push(n);
+        flush();
+      }
+      expect([notes.list, said.mock.calls.length]).toEqual([[0, 1, 2], 1]);
       stop();
     } finally {
       Storage.prototype.setItem = setItem;
+      said.mockRestore();
     }
   });
 
-  it("history: one step for each turn or batch(), 50 steps", () => {
+  it("names what jods/live/server has", () => expect([typeof keep, page.includes("serve(notes, socket, { canWrite")]).toEqual(["function", true]));
+
+  it("history: one step for each turn, 50 steps", () => {
     const notes = store({ a: 0, b: 0 });
     const steps = history(notes);
-    batch(notes, () => {
-      notes.a = 1;
-      notes.b = 1;
-    });
+    notes.a = 1;
+    notes.b = 1;
+    flush();
     expect(steps.currentIndex).toBe(1);
     steps.undo();
+    flush();
     expect([notes.a, notes.b]).toEqual([0, 0]);
     for (let i = 1; i < 100; i++) {
       notes.a = i;
       steps.flush();
     }
+    flush();
     expect(steps.currentIndex).toBe(50);
     steps.destroy();
   });

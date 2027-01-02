@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { html, render, type HtmlResult } from "../../html";
+import { flush } from "../../index";
 
 /** Seeded PRNG (mulberry32) so a failure replays. */
 function rng(seed: number) {
@@ -244,10 +245,12 @@ describe("jods/html against a reference model", () => {
         s = same ? retouch(s) : spec(4);
         render(root, rootView(s));
         steps++;
+        flush();
         expect(canon(root)).toEqual([el("main", [], model(s))]);
         if (same) {
           // Same shape, new values: every element is the node it was.
           const after = elements(root);
+          flush();
           expect(after).toHaveLength(before.length);
           for (let i = 0; i < after.length; i++) expect(after[i]).toBe(before[i]);
         } else if (step > 0) {
@@ -256,6 +259,7 @@ describe("jods/html against a reference model", () => {
         }
       }
     }
+    flush();
     expect(steps).toBe(720);
   });
 
@@ -279,12 +283,14 @@ describe("jods/html against a reference model", () => {
       [["x", "y", "z"], "n4"],
     ] as const) {
       render(root, view([...rows], note));
+      flush();
       expect(root.querySelectorAll("input")[1]).toBe(input);
       expect(document.activeElement).toBe(input);
       expect(input.value).toBe("typed");
       expect([input.selectionStart, input.selectionEnd]).toEqual([1, 3]);
       expect(input.getAttribute("data-r")).toBe(rows[1]);
     }
+    flush();
     expect(blurred).toBe(0);
   });
 
@@ -302,14 +308,17 @@ describe("jods/html against a reference model", () => {
     const leaves = Array.from(root.querySelectorAll("i"));
 
     render(root, top([["A", "B", "B2"], ["C"]]));
+    flush();
     expect(Array.from(root.querySelectorAll("section"))).toEqual(sections);
     expect(Array.from(root.querySelectorAll("span"))).toEqual(spans);
     const after = Array.from(root.querySelectorAll("i"));
+    flush();
     expect(after.map((n) => n.textContent)).toEqual(["A", "B", "B2", "C"]);
     expect([after[0], after[1], after[3]]).toEqual(leaves);
 
     // A different template at the leaf level replaces only the leaves.
     render(root, top([["A", "B", "B2"], ["C"]], true));
+    flush();
     expect(Array.from(root.querySelectorAll("section"))).toEqual(sections);
     expect(Array.from(root.querySelectorAll("span"))).toEqual(spans);
     expect(root.querySelectorAll("i")).toHaveLength(0);

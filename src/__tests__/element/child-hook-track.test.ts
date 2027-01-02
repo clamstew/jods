@@ -14,6 +14,7 @@ import { store } from "../../core";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
 import { h } from "../../h";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 const RENDER = Symbol.for("jods.render");
@@ -64,6 +65,7 @@ it("does not redraw the parent when only the child build() read the value", asyn
   }
   Parent.define(parentTag);
   document.body.append(document.createElement(parentTag));
+  flush();
   expect(parentDraws).toBe(1);
 
   state.x = 2;
@@ -95,6 +97,7 @@ it("does not redraw the parent when only the child onconnect() read the value", 
   }
   Parent.define(parentTag);
   document.body.append(document.createElement(parentTag));
+  flush();
   expect(parentDraws).toBe(1);
 
   state.x = 2;
@@ -126,6 +129,7 @@ it("does not redraw the parent when only the child ondisconnect() read the value
   }
   Parent.define(parentTag);
   document.body.append(document.createElement(parentTag));
+  flush();
   expect(parentDraws).toBe(1);
 
   state.show = false;
@@ -160,6 +164,7 @@ it("still redraws the parent for h() reads after a child is constructed", async 
   Parent.define(parentTag);
   const parent = document.createElement(parentTag);
   document.body.append(parent);
+  flush();
   expect(parentDraws).toBe(1);
   expect(parent.querySelector("div")!.textContent).toContain("1");
 
@@ -197,6 +202,7 @@ it("still redraws the parent for a store read after document.createElement(child
   Parent.define(parentTag);
   const parent = document.createElement(parentTag);
   document.body.append(parent);
+  flush();
   expect(parentDraws).toBe(1);
   expect(parent.querySelector("b")!.textContent).toBe("1");
 
@@ -228,6 +234,7 @@ it("still redraws the parent for html reads after a child hole is constructed", 
   Parent.define(parentTag);
   const parent = document.createElement(parentTag);
   document.body.append(parent);
+  flush();
   expect(parentDraws).toBe(1);
   expect(parent.textContent).toContain("1");
 
@@ -276,6 +283,7 @@ it("does not corrupt later tracking when render() throws after constructing a ch
   }
 
   document.body.append(document.createElement(laterTag));
+  flush();
   expect(laterDraws).toBe(1);
   expect(document.querySelector(laterTag)!.textContent).toBe("1");
 
@@ -319,6 +327,7 @@ it("still redraws the parent for its own template reads, including during mount,
   Parent.define(parentTag);
   const parent = document.createElement(parentTag);
   document.body.append(parent);
+  flush();
   expect(parentDraws).toBe(1);
   expect(childDraws).toBe(1);
   expect(parent.querySelector("b")!.textContent).toBe("1:1");

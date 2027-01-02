@@ -1,4 +1,4 @@
-import { store, json, onUpdate, computed } from "../dist/index.js";
+import { store, json, onUpdate, computed, flush } from "../dist/index.js";
 
 // Create a user store
 const user = store({
@@ -7,10 +7,10 @@ const user = store({
   mood: "curious",
 });
 
-// Track update count to demonstrate granular updates
+// How often the callback below ran
 let updateCount = 0;
 
-// Subscribe to changes - onUpdate fires ONCE for EACH property change
+// Runs once now, and then once after all that a piece of code has changed
 onUpdate(user, () => {
   updateCount++;
   console.log(`Update #${updateCount} triggered`);
@@ -19,12 +19,12 @@ onUpdate(user, () => {
 });
 
 console.log("Initial state:", json(user));
-console.log("\n--- Making 3 changes, expect 3 separate updates ---\n");
+console.log("\n--- Making 3 changes, expect 1 update ---\n");
 
-// Each of these changes should trigger a separate update
 user.firstName = "Pip Hazel";
 user.mood = "sneaky";
 user.fullName = computed(() => `${user.firstName} ${user.lastName}`);
+flush(); // run the subscribers now, not after this script
 
 console.log(`\nTotal updates triggered: ${updateCount}`);
 console.log("Final state:", json(user));

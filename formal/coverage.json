@@ -1,4 +1,5 @@
 {
+  "sevenNote": "On claude/seven @ c870fd0d6, the four core JS checkers are ported to the 7.0 API. Source line numbers below retain the jods@6.3.0 pin de73658a3; see formal/README.md.",
   "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
   "inventorySource": "Independent coverage inventory of clamstew/jods @ f4c60f9 (124 items; 80 in src/core)",
   "specHashes": {
@@ -1393,7 +1394,7 @@
         "property-tests (PBT-3, PBT-6)",
         "repro-bugs (CE-1, CE-6, CE-7)"
       ],
-      "notes": "jods/batch batch(store, fn) nesting, throwing-batch unwind (FV-500-1 fixed in PR #559), notify on throw (CE-7 documented).",
+      "notes": "jods/batch batch(fn) nesting, throwing-batch unwind (FV-500-1 fixed in PR #559), notify on throw (CE-7 documented).",
       "lineRef": "de73658a3"
     },
     {

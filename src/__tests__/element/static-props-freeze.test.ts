@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { store } from "../../core";
 import { JodsElement } from "../../element";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
 
@@ -39,6 +40,7 @@ describe("JodsElement static props default freeze", () => {
     const el = new El();
     document.body.appendChild(el);
 
+    flush();
     expect(warn).toHaveBeenCalledTimes(2);
     expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(
       /items/
@@ -72,6 +74,7 @@ describe("JodsElement static props default freeze", () => {
     const el = new El();
     document.body.appendChild(el);
 
+    flush();
     expect(Object.isFrozen(el.config)).toBe(true);
     expect(Object.isFrozen(el.config.nested)).toBe(true);
     expect(Object.isFrozen(el.config.inner)).toBe(true);
@@ -93,6 +96,7 @@ describe("JodsElement static props default freeze", () => {
     const el = new El();
     document.body.appendChild(el);
 
+    flush();
     expect(Object.getPrototypeOf(el.bag)).toBeNull();
     expect(Object.isFrozen(el.bag)).toBe(true);
     expect(Object.isFrozen(el.bag.nested)).toBe(true);
@@ -114,9 +118,11 @@ describe("JodsElement static props default freeze", () => {
       declare obj: { n: number; self?: unknown };
       declare arr: unknown[];
     }
+    flush();
     expect(() => El.define(uniqueName("freeze-cycle"))).not.toThrow();
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(Object.isFrozen(el.obj)).toBe(true);
     expect(Object.isFrozen(el.arr)).toBe(true);
     expect(el.obj.self).toBe(el.obj);
@@ -142,6 +148,7 @@ describe("JodsElement static props default freeze", () => {
     El.define(uniqueName("freeze-store"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.data).toBe(s);
     expect(Object.isFrozen(s)).toBe(false);
     expect(() => {
@@ -174,6 +181,7 @@ describe("JodsElement static props default freeze", () => {
     const el = new El();
     document.body.appendChild(el);
 
+    flush();
     expect(el.onSelect).toBe(onSelect);
     expect(el.onSelect()).toBe("ok");
     expect(Object.isFrozen(onSelect)).toBe(false);
@@ -181,16 +189,19 @@ describe("JodsElement static props default freeze", () => {
     expect(el.map).toBe(map);
     expect(Object.isFrozen(map)).toBe(false);
     el.map.set("b", 2);
+    flush();
     expect(el.map.get("b")).toBe(2);
 
     expect(el.date).toBe(date);
     expect(Object.isFrozen(date)).toBe(false);
     el.date.setUTCFullYear(2021);
+    flush();
     expect(el.date.getUTCFullYear()).toBe(2021);
 
     expect(el.box).toBe(box);
     expect(Object.isFrozen(box)).toBe(false);
     el.box.n = 4;
+    flush();
     expect(el.box.n).toBe(4);
   });
 
@@ -207,6 +218,7 @@ describe("JodsElement static props default freeze", () => {
     El.define(uniqueName("freeze-replace"));
     const el = new El();
     document.body.appendChild(el);
+    flush();
     expect(el.textContent).toBe("");
     const afterConnect = el.renderCount;
 
@@ -217,6 +229,7 @@ describe("JodsElement static props default freeze", () => {
     expect(el.renderCount).toBe(afterConnect + 1);
     expect(Object.isFrozen(el.items)).toBe(false);
     el.items.push("y");
+    flush();
     expect(el.items).toEqual(["x", "y"]);
 
     const passed = ["p"];
@@ -226,6 +239,7 @@ describe("JodsElement static props default freeze", () => {
     expect(Object.isFrozen(passed)).toBe(false);
     expect(el.textContent).toBe("p");
     passed.push("q");
+    flush();
     expect(el.items).toEqual(["p", "q"]);
     expect(el.textContent).toBe("p");
   });
@@ -244,8 +258,10 @@ describe("JodsElement static props default freeze", () => {
     El.define(uniqueName("freeze-prod"));
     const el = new El() as HTMLElement & { items: string[] };
     document.body.appendChild(el);
+    flush();
     expect(Object.isFrozen(el.items)).toBe(false);
     el.items.push("x");
+    flush();
     expect(el.items).toEqual(["x"]);
   });
 
@@ -280,6 +296,7 @@ describe("JodsElement static props default freeze", () => {
     };
     document.body.appendChild(el);
 
+    flush();
     expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(
       /items/
     );
@@ -321,6 +338,7 @@ describe("JodsElement static props default freeze", () => {
     )
       return;
 
+    flush();
     expect(readFileSync(distDev, "utf8")).toContain("./engine.js");
     expect(readFileSync(resolve(__dirname, "../../../dist/element.js"), "utf8")).toContain(
       "./engine.js"
@@ -358,6 +376,7 @@ describe("JodsElement static props default freeze", () => {
       items: string[];
       renderCount: number;
     };
+    flush();
     expect(() => document.body.appendChild(el)).not.toThrow();
     expect(errors).toEqual([]);
     expect(el.textContent).toBe("1:0");
@@ -376,6 +395,7 @@ describe("JodsElement static props default freeze", () => {
     const itemWarns = warn.mock.calls.filter((c) =>
       String(c[0]).includes('static props "items"')
     );
+    flush();
     expect(itemWarns).toHaveLength(1);
     expect(() => el.items.push("x")).toThrow(TypeError);
 
@@ -388,6 +408,7 @@ describe("JodsElement static props default freeze", () => {
     };
     const bagFromIndex = req(bagCjs);
     const bagFromDev = req(bagCjs);
+    flush();
     expect(bagFromIndex).toBe(bagFromDev);
 
     const cs = cjsStore({ a: 1, b: 10 });
@@ -401,6 +422,7 @@ describe("JodsElement static props default freeze", () => {
     }
     CjsEl.define(uniqueName("freeze-dev-shared-bag-cjs"));
     const cjsEl = new CjsEl() as unknown as HTMLElement & { renderCount: number };
+    flush();
     expect(() => document.body.appendChild(cjsEl)).not.toThrow();
     expect(cjsEl.textContent).toBe("1");
     const cjsAfter = cjsEl.renderCount;

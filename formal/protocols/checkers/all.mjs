@@ -1,22 +1,40 @@
 // Everything formal/protocols checks, in the order CI runs it.  Exits 1 if
 // any part fails.  `--self-test` also proves that each replay catches a
 // model that is wrong in one rule.
+//
+// jods 7 builds dist/live.js. It does not build dist/sync.js,
+// dist/sync-protect.js, dist/persist.js or dist/persist-local.js.
+// The 6.x jods/persist and jods/persist/local checkers (replay-persist.mjs,
+// replay-persist-sync.mjs, replay-versions.mjs, random-tabs.mjs, and the
+// persist-* reproductions in repro.mjs) are retired on 7.0 and still run on
+// main for 6.x. The remaining 6.x jods/sync scripts still import dist/sync.js
+// and dist/sync-protect.js, so this runner skips them with a note.
+// The live model is formal/live/run.mjs, which CI runs in .github/workflows/formal-live.yml.
+// TLC of the 6.x models still runs: it does not import the build. LazyCore
+// and the stream random test still run.
+import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { HERE } from "./tlc.mjs";
 
+const DIST = process.env.JODS_DIST || path.resolve(HERE, "../../../dist");
+const gone = ["sync.js", "sync-protect.js"].filter((file) => !existsSync(path.join(DIST, file)));
+const skipSix = gone.length > 0;
+if (skipSix) {
+  console.log("skip  6.x sync checks: this build has no " + gone.join(", ") + ".");
+  console.log("      Those scripts still import the 6.x entries. jods/live is a different protocol (#693).");
+  console.log("      6.x persist checkers are retired on 7.0 (still run on main).");
+  console.log("      TLC of the 6.x models still runs. The live model is formal/live/run.mjs.");
+}
+
 const self = process.argv.includes("--self-test") ? ["--self-test"] : [];
 const parts = [
   ["TLC: every property against its expected result", "run.mjs", []],
-  ["JS reproductions of every counterexample", "repro.mjs", []],
-  ["replay SyncPeers against the build", "replay-sync.mjs", self],
-  ["replay SyncList against the build", "replay-list.mjs", self],
-  ["replay PersistTabs against the build", "replay-persist.mjs", self],
-  ["replay PersistSync against the build", "replay-persist-sync.mjs", self],
-  ["replay PersistVersions against the build", "replay-versions.mjs", self],
+  ["JS reproductions of every counterexample", "repro.mjs", [], true],
+  ["replay SyncPeers against the build", "replay-sync.mjs", self, true],
+  ["replay SyncList against the build", "replay-list.mjs", self, true],
   ["replay LazyCore against @preact/signals-core", "replay-core.mjs", self],
-  ["every order of a delete and edits, on the real sync()", "every-order.mjs", []],
-  ["random programs for tabs with jods/persist/local", "random-tabs.mjs", self],
+  ["every order of a delete and edits, on the real sync()", "every-order.mjs", [], true],
   ["random test of jods/stream (not a model)", "random-stream.mjs", []],
 ];
 
@@ -26,7 +44,11 @@ if (parserTest.status !== 0) process.exit(1);
 
 let failed = 0;
 const lines = [];
-for (const [title, file, args] of parts) {
+for (const [title, file, args, six] of parts) {
+  if (skipSix && six) {
+    lines.push(`skipped         ${title}`);
+    continue;
+  }
   const t = Date.now();
   const r = spawnSync(process.execPath, [path.join(HERE, file), ...args], { stdio: "inherit" });
   const s = ((Date.now() - t) / 1000).toFixed(1);

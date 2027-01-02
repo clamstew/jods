@@ -2,7 +2,7 @@ import { store } from "jods";
 import { JodsElement } from "jods/element";
 import { html } from "jods/html";
 import {
-  add, left, listHistory, move, page, remove, removePacked, visible,
+  add, left, listHistory, move, page, remove, removePacked, saved, visible,
   type Item,
 } from "./state";
 
@@ -81,7 +81,7 @@ class PackingList extends JodsElement {
         />
         Only what is left
       </label>
-      ${page.saveFailed && html`<p data-testid="save-warning">The list could not be saved.</p>`}
+      ${!saved.open && html`<p data-testid="save-warning">The list could not be saved.</p>`}
       <ul>
         ${visible().map(
           (item) => html`<li key=${item.id} data-testid="item">

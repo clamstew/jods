@@ -8,7 +8,7 @@ description: Changements incompatibles des chemins d'import et nouvelles fonctio
 
 :::note
 
-Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 6](./upgrading.md).
+Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 7](./upgrading.md). Enregistrer et partager sont dans `jods/live` : [Enregistrer et partager](./guides/save-and-share).
 
 :::
 

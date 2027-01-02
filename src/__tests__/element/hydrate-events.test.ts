@@ -7,8 +7,16 @@ import { store } from "../../core";
 import { JodsElement, define } from "../../element";
 import { html as plainHtml } from "../../html";
 import { html } from "../../html/hydrate";
+import { flush } from "../../index";
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
+
+/** `jods/html/hydrate` as it is in development. */
+const loadDev = async () => {
+  vi.resetModules();
+  const dev: any = await import("../../html-hydrate.dev");
+  (html as any).miss = dev.html.miss;
+};
 
 let uid = 0;
 function uniqueName(prefix: string) {
@@ -21,6 +29,7 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  flush();
   vi.restoreAllMocks();
 });
 
@@ -40,6 +49,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     button.click();
     await tick();
@@ -64,6 +74,7 @@ describe("static hydrate event adoption", () => {
     document.body.appendChild(el);
 
     button.focus();
+    flush();
     expect(document.activeElement).toBe(button);
 
     button.click();
@@ -94,6 +105,7 @@ describe("static hydrate event adoption", () => {
     document.body.appendChild(el);
 
     input.focus();
+    flush();
     expect(document.activeElement).toBe(input);
     s.label = "Full name";
     await tick();
@@ -217,6 +229,7 @@ describe("static hydrate event adoption", () => {
 
   it("falls back safely when the SSR structure does not match the template", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await loadDev();
     const count = store({ n: 0 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -241,7 +254,7 @@ describe("static hydrate event adoption", () => {
     );
   });
 
-  it("warns in development when hydrate cannot adopt, and stays quiet in production", async () => {
+  it("the published entry is quiet when it cannot take over the HTML. The one for development warns", async () => {
     const count = store({ n: 0 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -252,20 +265,19 @@ describe("static hydrate event adoption", () => {
     const tag = uniqueName("hy-prod");
     define(tag, Counter);
 
-    const prev = process.env.NODE_ENV;
-    process.env.NODE_ENV = "production";
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
+    const show = () => {
       const el = document.createElement(tag);
       el.innerHTML = `<i>0</i>`;
       document.body.appendChild(el);
+      flush();
       expect(el.querySelector("button")).toBeTruthy();
-      expect(warn.mock.calls.map((c) => String(c[0])).join("\n")).not.toMatch(
-        /did not match the template/
-      );
-    } finally {
-      process.env.NODE_ENV = prev;
-    }
+      return warn.mock.calls.map((c) => String(c[0]));
+    };
+    delete (html as any).miss;
+    expect(show().filter((t) => !t.includes("does nothing"))).toEqual([]);
+    await loadDev();
+    expect(show().filter((t) => !t.includes("does nothing"))).toEqual([expect.stringMatching(/did not match the template/)]);
   });
 
   it("writes aria-* true and false as text on adopted SSR nodes", async () => {
@@ -283,6 +295,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     expect(button.getAttribute("aria-expanded")).toBe("false");
 
@@ -312,6 +325,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     expect(button.getAttribute("class")).toBe("primary");
     expect(span.getAttribute("class")).toBeNull();
@@ -338,6 +352,7 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
+    flush();
     expect(el.querySelector("button")).toBe(button);
     button.click();
     await tick();
@@ -365,10 +380,10 @@ describe("static hydrate event adoption", () => {
     button.click();
     await tick();
     expect(clicks).toBe(1);
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn.mock.calls.map((c) => String(c[0])).filter((t) => !t.includes("does nothing"))).toEqual([]);
   });
 
-  it("leaves default jods/html unchanged: static hydrate still skips the first paint", async () => {
+  it("jods/html draws anew, only jods/html/hydrate takes over what is there", async () => {
     const count = store({ n: 0 });
     class Counter extends JodsElement {
       static hydrate = true;
@@ -383,15 +398,10 @@ describe("static hydrate event adoption", () => {
     const button = el.querySelector("button") as HTMLButtonElement;
     document.body.appendChild(el);
 
-    expect(el.querySelector("button")).toBe(button);
-    button.click();
-    await tick();
-    expect(count.n).toBe(0);
-
-    count.n = 1;
+    expect(el.querySelector("button")).not.toBe(button);
+    el.querySelector("button")!.click();
     await tick();
     expect(count.n).toBe(1);
-    expect(el.querySelector("button")).not.toBe(button);
-    expect(el.querySelector("button")!.textContent).toBe("1");
+    expect(el.innerHTML).toBe("<button>1</button>");
   });
 });

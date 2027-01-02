@@ -32,9 +32,18 @@ describe("plan_jods_setup", () => {
     expect(result.examples).toEqual(["jods/list", "history", "persist"]);
     for (const topic of result.examples) expect(getJodsExample({ topic }).code).toBeTruthy();
     expect(result.gzip).toContain("jods/list adds ");
-    // The lean entry, and before history(): else Undo removes what was loaded.
-    expect(result.code).toContain('import { persist } from "jods/persist/local"');
-    expect(result.code.indexOf("persist(counter")).toBeLessThan(result.code.indexOf("history(counter)"));
+    expect(result.code).toContain('import { persist } from "jods/live"');
+    expect(result.code).toContain('persist(counter, "counter");');
+  });
+
+  it("takes both from jods/live for a store that is saved and shared", () => {
+    const both = planJodsSetup({ answers: { persist: true, sync: true } });
+    expect(both.code).toContain('import { persist, sync } from "jods/live"');
+    expect(both.code).toContain('sync(counter, "/live")');
+    expect(planJodsSetup({ answers: { sync: true } }).code).toContain('import { sync } from "jods/live"');
+    if (both.mode !== "plan") throw new Error("expected plan");
+    expect(both.examples).toEqual(["persist", "live"]);
+    expect(String(both.gzip).split("jods/live adds ")).toHaveLength(2);
   });
 
   it.each([{ templateStyle: "html-first" as const }, { list: false }])("uses jods/html for %j", (answers) => {

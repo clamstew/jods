@@ -4,6 +4,7 @@ import { onUpdate } from "../../../life-cycle/on-update";
 import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { follow } from "../../helpers/follow";
+import { flush } from "../../../index";
 
 describe("onUpdate computed snapshots (#197)", () => {
   it("delivers evaluated same-store computed values on snap", () => {
@@ -17,10 +18,10 @@ describe("onUpdate computed snapshots (#197)", () => {
 
     expect(seen).toEqual(["Burt Macklin"]);
     expect(typeof seen[0]).toBe("string");
-    expect(s.getState().fullName).not.toBe("Burt Macklin");
-    expect(typeof s.getState().fullName).toBe("function");
+    expect(json(s).fullName).toBe("Burt Macklin");
 
     s.firstName = "Michael";
+    flush();
     expect(seen).toEqual(["Burt Macklin", "Michael Macklin"]);
     expect(json(s).fullName).toBe("Michael Macklin");
   });
@@ -57,10 +58,12 @@ describe("onUpdate computed snapshots (#197)", () => {
     expect(typeof pairs[0].prev).not.toBe("function");
 
     s.n = 5;
+    flush();
     expect(pairs[1]).toEqual({ snap: 10, prev: 4 });
     expect(typeof pairs[1].prev).toBe("number");
 
     s.n = 6;
+    flush();
     expect(pairs[2]).toEqual({ snap: 12, prev: 10 });
   });
 
@@ -78,11 +81,12 @@ describe("onUpdate computed snapshots (#197)", () => {
     expect(typeof snapFn).toBe("function");
 
     s.n = 2;
+    flush();
     expect(fn).not.toHaveBeenCalled();
     expect(snapFn).toBe(fn);
   });
 
-  it("does not walk nested computed keys on onUpdate snapshots", () => {
+  it("has the value of a nested computed key in the copy", () => {
     const s = store({
       user: { firstName: "Burt", lastName: "Macklin" } as {
         firstName: string;
@@ -95,19 +99,18 @@ describe("onUpdate computed snapshots (#197)", () => {
     );
 
     let snapName: unknown;
-    follow(s, (snap) => {
-      snapName = snap.user.fullName;
+    onUpdate(s, () => {
+      snapName = json(s).user.fullName;
     });
 
     expect(s.user.fullName).toBe("Burt Macklin");
     expect(json(s).user.fullName).toBe("Burt Macklin");
-    expect(typeof snapName).toBe("function");
-    expect(typeof s.getState().user.fullName).toBe("function");
+    expect(snapName).toBe("Burt Macklin");
 
     s.user.firstName = "Michael";
-    expect(typeof snapName).toBe("function");
+    flush();
+    expect(snapName).toBe("Michael Macklin");
     expect(json(s).user.fullName).toBe("Michael Macklin");
-    expect(typeof s.getState().user.fullName).toBe("function");
   });
 
   it("does not loop when computed properties read the store inside onUpdate", () => {
@@ -119,12 +122,14 @@ describe("onUpdate computed snapshots (#197)", () => {
     follow(s, (snap) => {
       calls++;
       if (calls > 10) throw new Error("onUpdate snapshot evaluation looped");
+      flush();
       expect(snap.doubled).toBe(s.n * 2);
       expect(snap.label).toBe(`n=${s.n}, d=${s.n * 2}`);
       void s.n;
     });
 
     s.n = 3;
+    flush();
     expect(calls).toBe(2);
     expect(s.doubled).toBe(6);
   });
@@ -135,6 +140,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     s.z = computed(() => s.y as number);
 
     let calls = 0;
+    flush();
     expect(() => {
       follow(s, (snap) => {
         calls++;
@@ -146,6 +152,7 @@ describe("onUpdate computed snapshots (#197)", () => {
     expect(calls).toBe(1);
 
     s.x = 2;
+    flush();
     expect(calls).toBe(2);
   });
 
@@ -168,29 +175,29 @@ describe("onUpdate computed snapshots (#197)", () => {
     proxyReader.mockClear();
 
     orders.subtotal = 300;
+    flush();
     expect(bare).not.toHaveBeenCalled();
     expect(proxyReader).toHaveBeenCalledTimes(1);
 
     analytics.note = "b";
+    flush();
     expect(bare).toHaveBeenCalled();
   });
 
   it("keeps nested object identity when no nested computed is present", () => {
     const s = store({ items: [1, 2], count: 0 });
-    follow(s, (snap) => {
-      expect(snap.items).toBe(s.getState().items);
-    });
+    const { items } = json(s);
     s.count = 1;
+    expect(json(s).items).toBe(items);
   });
 
   it("keeps nested array identity when a top-level computed is present", () => {
     const s = store({ items: [1, 2], n: 1, doubled: 0 as any });
     s.doubled = computed(() => s.n * 2);
-    follow(s, (snap) => {
-      expect(snap.doubled).toBe(s.n * 2);
-      expect(snap.items).toBe(s.getState().items);
-    });
+    const { items } = json(s);
     s.n = 2;
+    expect(json(s).doubled).toBe(4);
+    expect(json(s).items).toBe(items);
   });
 
   it("keeps prev in sync after skipInitialCall waves before a computed is attached", () => {
@@ -199,13 +206,18 @@ describe("onUpdate computed snapshots (#197)", () => {
 
     follow(s, (snap, prev) => {
         pairs.push({ snapN: snap.n, prevN: prev?.n, prevD: prev?.doubled });
+        flush();
       },
       { skipInitialCall: true }
     );
+    flush();
 
     s.n = 2;
+    flush();
     s.n = 3;
+    flush();
     s.doubled = computed(() => s.n * 2);
+    flush();
 
     expect(pairs[0]).toEqual({ snapN: 2, prevN: 1, prevD: 0 });
     expect(pairs[1]).toEqual({ snapN: 3, prevN: 2, prevD: 0 });
@@ -221,22 +233,29 @@ describe("onUpdate computed snapshots (#197)", () => {
       if (s.n > 1) throw new Error("computed boom");
       return s.n;
     });
+    flush();
 
     const first = vi.fn(() => {
       try {
         void s.boom;
+        flush();
       } catch {
         // its own business
       }
     });
     const second = vi.fn();
-    s.subscribe(first);
-    s.subscribe(second);
+    onUpdate(s, first);
+    flush();
+    onUpdate(s, second);
+    flush();
     first.mockClear();
+    flush();
     second.mockClear();
+    flush();
 
     expect(() => {
       s.n = 2;
+      flush();
     }).not.toThrow();
     expect(s.n).toBe(2);
     expect(first).toHaveBeenCalled();

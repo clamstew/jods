@@ -1,67 +1,88 @@
-import { NODE, storeOf } from "../core/store/engine";
+import { changed, G, link, NODE, stop, storeOf, tidy, top, type Watcher } from "../core/store/engine";
 
-// short: plain object or array, the values core wraps and tracks by key
+/** Plain object or array, also one of a store. */
 export const kind = (v: any) =>
   !v || typeof v != "object" ? 0 : Array.isArray(v) || (v = Object.getPrototypeOf(v)) == Object.prototype || !v;
 
-// short: marks a key-set read, the same wake core records for ownKeys, has, and descriptors
-export const K: any = /*#__PURE__*/ Symbol();
-// short: marks a whole-store read, the same wake core records for toJSON and getState
-const W: any = /*#__PURE__*/ Symbol();
+/** What one drawing reads. on: it still runs. g: when it began. m: one view for each object, so that `===` and indexOf() work. */
+export type View = { l: any[]; on: number; g: number; m: WeakMap<object, any> };
+export const view = (): View => ({ l: [], on: 1, g: G.gen, m: new WeakMap() });
+/**
+ * The view for the next drawing. As long as nothing was written that it read, it is the one of the last drawing: the same objects, so an
+ * effect or a memo with `[state.rows]` runs only after a change. What was read before stays in the list, as a child in `memo` does not read it again.
+ */
+export const again = (me: { v?: View }): View => {
+  const { v } = me;
+  if (!v || changed(v)) return (me.v = view());
+  v.on = 1;
+  if (v.l.length > 3e3) tidy(v.l);
+  return v;
+};
 
-export type TrackBox = { l: any[]; on: number };
-
-// keyGen: core key generation, which moves when a string key is added or deleted
-const keyGen = (o: any) => o[NODE]?.k ?? 0;
-// short: follow the whole store, then its write count
-const gen = (o: any) => (o.getState?.(), storeOf(o)?.n ?? 0);
-
-function note(o: any, b: TrackBox) {
-  // keyGen is O(1). map() asks has for every index, and ownKeys walks the array.
-  if (b.on) b.l.push(o, K, keyGen(o));
+/** `o`, and what is read through it while the component draws is written down in `b`. */
+export function track(o: any, b: View): any {
+  if (!kind(o)) return o;
+  let x = b.m.get(o);
+  if (x) return x;
+  const read = <T>(fn: () => T): T => {
+    if (!b.on) return fn();
+    const before = G.cur;
+    G.cur = b;
+    try {
+      return fn();
+    } finally {
+      G.cur = before;
+    }
+  };
+  b.m.set(
+    o,
+    (x = new Proxy(o, {
+      get(_, k) {
+        const v = read(() => o[k]);
+        if (k === NODE) return v && b.on && b.l.push(v.s, 0, G.gen), v; // json(state) and the like take the store out of it: they follow all of it
+        return k === "toJSON" && v ? () => read(() => o.toJSON()) : track(v, b);
+      },
+      has: (_, k) => read(() => k in o),
+      getOwnPropertyDescriptor: (_, k) => read(() => Reflect.getOwnPropertyDescriptor(o, k)),
+      ownKeys: () => read(() => Reflect.ownKeys(o)),
+    }))
+  );
+  return x;
 }
 
-/** Proxy that records property reads and key-set reads while `b.on` is set. */
-export function track(o: any, b: TrackBox): any {
-  return new Proxy(o, {
-    get(_, k) {
-      // sy: a user Symbol key is not tracked. Well-known symbols read as "Symbol.*".
-      if (typeof k == "symbol") return b.on && k.description?.[6] != "." && ((b.l as any).sy = 1), Reflect.get(o, k);
-      const v = o[k as any];
-      if (typeof v == "function") {
-        // Core does not record the method itself. toJSON and getState follow the whole store.
-        if (b.on && (k == "toJSON" || k == "getState") && storeOf(o)) b.l.push(o, W, gen(o));
-        return v;
-      }
-      if (b.on) b.l.push(o, k, v);
-      return kind(v) ? track(v, b) : v;
+/** One component. `draw` runs when something was written that it read last. It can be asked again before the next drawing: a component that waits for something never gets there. */
+export function follower(store: any) {
+  const w: Watcher = { l: [], f: () => {} }, s = storeOf(store)!;
+  const me = {
+    v: undefined as View | undefined, // v: what the last drawing read, and its objects
+    /** It is in the page with what this drawing read. */
+    take(b: View) {
+      b.on = 0;
+      w.l = b.l.length ? b.l : [s, 0, b.g]; // it read nothing of the state. Maybe it reads the store itself, so it hears of everything
+      if (w.on) link(w);
     },
-    has(_, k) {
-      return note(o, b), k in o;
+    /** `draw` can give what is read now, when that is known before the next drawing. */
+    start(draw: () => any[] | void) {
+      const hear = (w.f = () => {
+        if (!changed(w)) return;
+        me.v = undefined;
+        const now = draw();
+        if (now) {
+          w.l = now;
+          link(w);
+        }
+        for (let i = 2; i < w.l.length; i += 3) w.l[i] = G.gen;
+      });
+      w.on = 1;
+      link(w);
+      // Inside of the write too: React puts the old text back into a field when `onChange` is done, and then the caret jumps
+      (top(s).e ||= new Set()).add(hear); // the write asks only the outermost store. See contains()
+      hear(); // it was written after the drawing
+      return () => {
+        for (let x: typeof s | undefined = s; x; x = x.up) x.e?.delete(hear);
+        stop(w);
+      };
     },
-    getOwnPropertyDescriptor(_, k) {
-      return note(o, b), Reflect.getOwnPropertyDescriptor(o, k);
-    },
-    ownKeys() {
-      return note(o, b), Reflect.ownKeys(o);
-    },
-  });
-}
-
-/** True when a recorded read is different now. Reads every entry so the caller stays subscribed. */
-export function changed(l: any[]) {
-  let c = 0;
-  // seen: the last object whose key set this check read through the store proxy
-  let seen: any;
-  for (let i = 0; i < l.length; i += 3) {
-    const o = l[i], k = l[i + 1];
-    if (k === K) {
-      if (o !== seen) {
-        seen = o;
-        Reflect.ownKeys(o);
-      }
-      if (keyGen(o) !== l[i + 2]) c = 1;
-    } else if (k === W ? gen(o) !== l[i + 2] : !Object.is(o[k], l[i + 2])) c = 1;
-  }
-  return c;
+  };
+  return me;
 }

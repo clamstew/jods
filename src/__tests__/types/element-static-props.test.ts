@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { JodsElement } from "../../element";
+import { flush } from "../../index";
 
 describe("JodsElement static props types", () => {
   it("accepts a plain-object static props declaration", () => {
@@ -24,6 +25,7 @@ describe("JodsElement static props types", () => {
         }`;
       }
     }
+    flush();
     expect(Badge.props.maxItems).toBe(10);
     expect(Badge).toBeTypeOf("function");
   });

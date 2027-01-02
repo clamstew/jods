@@ -1,0 +1,64 @@
+name: Formal live
+
+# The jods/live model is checked by formal/live/run.mjs. It is not a replay of the build.
+on:
+  push:
+    branches: [main, claude/seven]
+    paths:
+      - "src/live/**"
+      - "formal/live/**"
+      - ".github/workflows/formal-live.yml"
+  pull_request:
+    branches: [main, next]
+    paths:
+      - "src/live/**"
+      - "formal/live/**"
+      - ".github/workflows/formal-live.yml"
+
+# One group per workflow and ref. Cancel an older run only when a newer
+# push lands on claude/seven, so a burst of commits builds the newest one.
+# main, next, and pull requests keep running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude/seven' }}
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache TLC
+        uses: actions/cache@v4
+        with:
+          path: formal/tools/tla2tools.jar
+          key: tla2tools-v1.7.4-936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+
+      - name: Fetch TLC
+        run: |
+          mkdir -p formal/tools
+          # v1.7.4 never changes. The file under v1.8.0 is rebuilt after every commit.
+          if [ ! -f formal/tools/tla2tools.jar ]; then
+            curl -sSL -o formal/tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          fi
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  formal/tools/tla2tools.jar" | sha256sum -c -
+
+      - name: Check the jods/live model
+        env:
+          TLC_WORKERS: "2"
+        run: node formal/live/run.mjs

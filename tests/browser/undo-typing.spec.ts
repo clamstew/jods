@@ -99,9 +99,10 @@ const cases: [string, (page: Page) => Promise<void>, string[]][] = [
   ],
 ];
 
-test.describe("undo of typed text (Chromium + dist/)", () => {
+test.describe("undo of typed text", () => {
   for (const [name, act, shown] of cases) {
-    test(name, async ({ page }) => {
+    test(name, async ({ page, browserName }) => {
+      test.skip(name.includes("IME") && browserName !== "chromium", "Only Chromium lets a test write with an IME");
       await openForm(page);
       await act(page);
       expect(await clickAll(page, "#undo")).toEqual(shown);

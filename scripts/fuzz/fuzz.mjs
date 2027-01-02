@@ -317,6 +317,7 @@ function makeHarness(env) {
           parts.push("?");
         }
       }
+      if (/ answer each other again and again/.test(parts[0])) state.dead ||= "endless"; // since 7.0: it is stopped, and what is last is not said to all
       // The hints themselves are the one allowed difference of a development build
       if (/^"?\[jods(\/element)?\] /.test(parts[0])) return;
       emit("console." + m + " " + parts.join(" "));
@@ -387,13 +388,13 @@ function makeHarness(env) {
     watch(S, nm, keys) {
       const w = { S, nm, seen: null, keyW: [] };
       orc.watches.push(w);
-      S.subscribe(() => {
-        w.seen = ser0(S.getState());
+      orc.lib.subscribe(S, () => {
+        w.seen = ser0(orc.lib.getState(S));
       });
       for (const k of keys) {
         const kw = { k, seen: null };
         w.keyW.push(kw);
-        S.subscribe(() => {
+        orc.lib.subscribe(S, () => {
           try {
             kw.seen = ser0(S[k]);
           } catch (e) {
@@ -406,6 +407,8 @@ function makeHarness(env) {
       if (!orc.on || state.dead) return;
       try {
         if (orc.lib.isBatchActive()) return;
+        orc.lib.flush(); // since 7.0 they hear of it a moment later
+        if (state.dead) return;
       } catch {
         return;
       }
@@ -415,7 +418,7 @@ function makeHarness(env) {
         let st;
         let now;
         try {
-          st = w.S.getState();
+          st = orc.lib.getState(w.S);
           now = ser0(st);
         } catch {
           continue;
@@ -479,7 +482,7 @@ function makeHarness(env) {
 }
 
 const API_NAMES =
-  "store, json, computed, onUpdate, isBatchActive, isComputed, diff, " +
+  "store, json, computed, onUpdate, flush, getState, subscribe, isBatchActive, isComputed, diff, " +
   "batch, beginBatch, commitBatch, history, JodsElement, step, show, log, T, C, tick, name, oracle";
 
 // ---------------------------------------------------------------------------
@@ -884,7 +887,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
           [pendingSubs.length ? 1 : 0.3, () => (pendingSubs.length ? subStmt(pendingSubs.shift()) : `${R.pick(subPlan).u}?.()`)],
           [0.5, () => `log(() => isBatchActive())`],
           [depth < 2 ? 0.9 : 0, () => ({ k: "try", body: [{ k: "batch", store: R.chance(0.7) ? s : otherStore(s), body: batchBody(t, depth + 1) }] })],
-          [0.25, () => `beginBatch(${t})`],
+          [0.25, () => `beginBatch()`],
           [0.3, () => `commitBatch()`],
           [histNames.length ? 0.6 : 0, () => `${R.pick(histNames)}?.${R.pick(UNDO)}()`],
         ])()
@@ -905,7 +908,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [0.8, () => { const sp = R.pick(subPlan); return subStmt({ ...sp, store: R.chance(0.7) ? sp.store : anyStore() }); }],
       [useBatch ? (is("batch") ? 12 : 4) : 0, () => ({ k: "batch", store: s, body: batchBody(s, 0), ret: R.chance(0.15) })],
       [useBatch ? 0.8 : 0, () => ({ k: "try", body: [{ k: "batch", store: s, body: batchBody(s, 0) }, writeStmt(s, false)] })],
-      [useBatch ? 1 : 0, () => `beginBatch(${s})`],
+      [useBatch ? 1 : 0, () => `beginBatch()`],
       [useBatch ? 1.2 : 0, () => `commitBatch()`],
       [histNames.length ? (is("history") ? 9 : 4) : 0, () => { const h = R.pick(histNames); return R.w([[5, `${h}?.${R.pick(UNDO)}()`], [3, `${h}?.${R.pick(REDO)}()`], [2, `${h}?.travelTo(${R.int(4)})`], [2, `log(() => [${h}?.currentIndex, ${h}?.${R.pick(CAN_UNDO)}, ${h}?.${R.pick(CAN_REDO)}])`], [0.5, `${h}?.clear()`], [0.4, `${h}?.destroy()`]]); }],
       [liveElems.length ? (is("element") ? 8 : 3) : 0, () => { const e = R.pick(liveElems); return R.w([[6, `tick()`], [1, `${e}.update()`], [1, `${e}.disconnectedCallback()`], [1, `${e}.connectedCallback()`]]); }],
@@ -972,8 +975,8 @@ function emitStmts(list, ind) {
     } else if (s.k === "try") {
       out += `${ind}try {\n${emitStmts(s.body, ind + "  ")}${ind}} catch (e) {\n${ind}  log(() => "caught " + e.message);\n${ind}}\n`;
     } else if (s.k === "batch") {
-      if (s.ret) out += `${ind}log(() => batch(${s.store}, () => {\n${emitStmts(s.body, ind + "  ")}${ind}  return "ret";\n${ind}}));\n`;
-      else out += `${ind}batch(${s.store}, () => {\n${emitStmts(s.body, ind + "  ")}${ind}});\n`;
+      if (s.ret) out += `${ind}log(() => batch(() => {\n${emitStmts(s.body, ind + "  ")}${ind}  return "ret";\n${ind}}));\n`;
+      else out += `${ind}batch(() => {\n${emitStmts(s.body, ind + "  ")}${ind}});\n`;
     }
   }
   return out;
@@ -1023,7 +1026,7 @@ export function emitProgram(P) {
   }
   let oraclePre = "";
   if (P.oracle) {
-    oraclePre += `${ind}oracle.lib({ json, isBatchActive });\n`;
+    oraclePre += `${ind}oracle.lib({ json, isBatchActive, subscribe, getState, flush });\n`;
     for (const w of P.watch) oraclePre += `${ind}oracle.watch(${w.store}, "${w.store}", ${JSON.stringify(w.keys)});\n`;
   }
   const mainText = oraclePre + emitTop(P.main, ind) + (P.epi.length ? `${ind}// --- epilogue: dump + probe ---\n` + emitTop(P.epi, ind) : "");
@@ -1048,6 +1051,8 @@ export function emitProgram(P) {
   lets.sort();
   if (lets.length) body += `${ind}let ${lets.join(", ")};\n`;
   body += mainText;
+  // Since 7.0 a store has no methods. subscribe() and getState() of the harness do what they did, in all versions
+  body = body.replace(/([\w$.]+)\.getState\(\)/g, "getState($1)").replace(/([\w$.]+)\.subscribe\(/g, "subscribe($1, ");
   const load = ["index.js"];
   if (P.loadAll || /\b(batch|beginBatch|commitBatch)\(/.test(body)) load.push("batch.js");
   if (P.loadAll || /\bhistory\(/.test(body)) load.push("history.js");
@@ -1199,6 +1204,13 @@ function libFrom(M, api) {
   const d = M["diff.js"] || {};
   return {
     store: idx.store, json: idx.json, computed: idx.computed, onUpdate: idx.onUpdate,
+    flush: idx.flush ?? (() => {}),
+    getState: (s) => (s.getState ? s.getState() : s.toJSON()),
+    subscribe: (s, fn, options) => {
+      if (s.subscribe) return s.subscribe(fn, options);
+      let quiet = options?.skipInitialCall;
+      return idx.onUpdate(s, () => (quiet ? void (quiet = false) : fn(s.toJSON())));
+    },
     isBatchActive: b.isBatchActive, isComputed: idx.isComputed, diff: d.diff ?? idx.diff,
     batch: b.batch, beginBatch: b.beginBatch, commitBatch: b.commitBatch,
     history: bothNames(h.history), JodsElement: el.JodsElement,
@@ -1439,7 +1451,7 @@ export async function runRepro(dist, load, program) {
 // ---------------------------------------------------------------------------
 async function isolationCheck(oldB, newB) {
   const probe = async (build) => {
-    const ctx = vm.createContext(Object.create(null));
+    const ctx = vm.createContext(Object.assign(Object.create(null), { queueMicrotask() {} }));
     let M = build.instantiate(ctx, ENTRIES.filter((e) => build.has[e]).filter((e) => e !== "element.js"));
     if (M.then) M = await M;
     return { ctx, M, g: vm.runInContext("globalThis", ctx) };
@@ -1458,14 +1470,16 @@ async function isolationCheck(oldB, newB) {
   // functional check: leave a batch open in realm a; realms b and c must not see it
   if (a.M["batch.js"] && b.M["batch.js"]) {
     const sa = a.M["index.js"].store(vm.runInContext("({x:1})", a.ctx));
-    a.M["batch.js"].beginBatch(sa);
+    a.M["batch.js"].beginBatch();
     if (!a.M["batch.js"].isBatchActive()) problems.push("beginBatch did not open a batch (probe broken)");
     for (const r of [b, c]) {
       if (r.M["batch.js"].isBatchActive()) problems.push("open batch leaked across realms");
       const s2 = r.M["index.js"].store(vm.runInContext("({x:1})", r.ctx));
       let n = 0;
-      s2.subscribe(vm.runInContext("(f)=>()=>f()", r.ctx)(() => n++), { skipInitialCall: true });
+      const lib = libFrom(r.M);
+      lib.subscribe(s2, vm.runInContext("(f)=>()=>f()", r.ctx)(() => n++), { skipInitialCall: true });
       s2.x = 2;
+      lib.flush();
       if (n !== 1) problems.push("notification deferred by another realm's batch");
     }
   }

@@ -5,7 +5,7 @@
 // and otherwise the shortest program of each kind.
 import { pathToFileURL } from "node:url";
 const [, , dir, seconds = 20, first = 1] = process.argv, d = pathToFileURL(dir + "/dist/");
-const { store, onUpdate, computed } = await import(d + "index.js"), { history } = await import(d + "history.js"), { batch } = await import(d + "batch.js");
+const { store, onUpdate, computed, flush } = await import(d + "index.js"), { history } = await import(d + "history.js"), { batch } = await import(d + "batch.js");
 let seed, clock = 1e6;
 const r = (n) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), (seed >> 8) % n), turn = async () => { for (let i = 0; i < 4; i++) await null; };
 Date.now = () => clock;
@@ -45,10 +45,11 @@ for (let id = +first, end = performance.now() + seconds * 1000; performance.now(
     kinds[what] = (kinds[what] || 0) + 1;
     if (!shortest[what] || log.length < shortest[what][0]) shortest[what] = [log.length, `${what} (program ${id}): ${log.join(" ")}\n  ${more}`];
   };
-  /** The writes so far end: a step, if there is something to see. */
+  /** The writes so far end: a step, if there is something to see. For the second history too: undo() and flush() end the turn for everybody */
   const settle = () => {
     const text = show(s);
     open = 0;
+    if (turnsOfSecond && text !== turnsOfSecond.at(-1)) turnsOfSecond.push(text);
     if (text !== model[at]) {
       if (time && clock - time < throttleMs) {
         model[at] = text;
@@ -92,22 +93,26 @@ for (let id = +first, end = performance.now() + seconds * 1000; performance.now(
     const k = r(14);
     if (stop) return;
     if (k < 8) {
-      write();
-      if (!inBatch) readers("after a write");
+      write(); // subscribers hear of it when the turn ends
       return;
     }
     if (k > 12 && (second || other)) {
       const which = other && (!second || r(2)) ? other : second, back = r(2);
       log.push(`${which === other ? "inner" : "second"}.${back ? "undo" : "redo"}()`);
-      back ? which.undo() : which.redo();
+      settle();
+      if (stop) return;
       if (which === second) turnsOfSecond = undefined;
-      open = 1;
+      back ? which.undo() : which.redo();
+      settle();
+      check("undo() of another history");
+      readers("after undo() of another history");
       return;
     }
     settle();
     if (stop) return;
     const to = r(model.length), name = ["undo", "undo", "redo", "travelTo", r(3) ? "flush" : "clear"][k % 5];
     log.push(`${name}(${name === "travelTo" ? to : ""})`);
+    flush(); // everybody hears what was written before
     half = [];
     h[name](to);
     const last = show(s) + show(inner), between = half.find((text) => text !== last);
@@ -118,8 +123,10 @@ for (let id = +first, end = performance.now() + seconds * 1000; performance.now(
     else if (name === "redo") at = Math.min(model.length - 1, at + 1);
     else if (name === "travelTo") at = to;
     else if (name === "clear") (model = [model[at]]), (at = 0);
+    if (turnsOfSecond && last.slice(0, show(s).length) !== turnsOfSecond.at(-1)) turnsOfSecond.push(show(s));
     check(name + "()");
-    if (!inBatch) readers(`after ${name}()`);
+    if (name === "clear") flush();
+    readers(`after ${name}()`);
   };
   try {
     for (let i = 0; i < 8 && !stop; i++, turns++) {
@@ -128,15 +135,13 @@ for (let id = +first, end = performance.now() + seconds * 1000; performance.now(
       if (r(3)) go();
       else {
         log.push("batch(");
-        batch(s, () => go(true));
+        batch(() => go(true));
         log.push(")");
         readers("after a batch()");
       }
       await turn();
       log.push("|");
       if (stop) break;
-      const text = show(s);
-      if (turnsOfSecond && text !== turnsOfSecond.at(-1)) turnsOfSecond.push(text);
       if (open) settle();
       check("a turn");
       readers("after a turn");

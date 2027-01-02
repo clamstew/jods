@@ -27,8 +27,9 @@ onUpdate(user, () => {
   before = now;
 });
 
-user.first = "Ash"; // affiche { first: { __old: "Pip", __new: "Ash" }, full: … }
+user.first = "Ash";
 user.tags.push("forager");
+// les deux à la fois, un instant plus tard : { first: { __old: "Pip", __new: "Ash" }, tags: …, full: … }
 
 json(user); // { first: "Ash", last: "Hazel", tags: ["forager"], full: "Ash Hazel" }
 ```
@@ -146,31 +147,28 @@ onUpdate(todos, () => {
 todos.items[0].done = true; // le titre dit « 0 à faire »
 ```
 
-Pour enregistrer la liste, utilisez [`persist`](/state-persistence), pas `onUpdate`.
+Pour enregistrer la liste, utilisez [`persist`](/guides/save-and-share), pas `onUpdate`.
 
 ## 🌍 Localisation (`jods/i18n`) {#localization-jodsi18n}
 
-Les chaînes en ligne suffisent pour une démo rapide. Pour de vrais catalogues JSON, importez la langue de secours de façon statique et faites `import()` du reste à la demande pour que le premier bundle n'embarque pas toutes les langues. Voir [Localisation](/i18n).
+Ici, les textes sont dans le code. Pour une vraie application, mettez chaque langue dans un fichier JSON, chargé quand quelqu'un la demande : `es: () => import("./locales/es.json")`. Voir [Localisation](/i18n).
 
 ```ts
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 
-const i18nStore = store({
-  locale: "en",
-  messages: {
-    en: { hello: "Hello, {name}!" },
-    es: { hello: "¡Hola, {name}!" },
-  },
+const settings = store({ locale: "en" });
+const t = i18n(settings, {
+  en: { hello: "Hello, {name}!" },
+  es: { hello: "¡Hola, {name}!" },
 });
-const t = i18n(i18nStore);
 
 t("hello", { name: "Ada" }); // "Hello, Ada!"
-i18nStore.locale = "es";
+settings.locale = "es";
 t("hello", { name: "Ada" }); // "¡Hola, Ada!"
 ```
 
-Voir [Localisation](/i18n) pour les pluriels, les dates, l'argent et le chargement paresseux des JSON de langue.
+Voir [Localisation](/i18n) pour les pluriels, les dates, l'argent et les langues chargées plus tard.
 
 ## 🧭 React Router et Remix
 

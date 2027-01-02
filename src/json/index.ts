@@ -1,5 +1,5 @@
 import type { Store, StoreState } from "../core/store";
-import { G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
+import { stateOf, G, bare as raw, copiesOf, followed, isPlain, raw as part, storeOf, type Watcher } from "../core/store/engine";
 
 const CV = Symbol.for("jods.cv"); // cv: computed
 
@@ -12,17 +12,15 @@ type Entry = {
   up?: 1; // up: another copy has it inside, so a write to it makes that one old too
   r?: number; // r, ok: what clean() said last, and in which round
   ok?: boolean;
-  by?: Mark; // by: old when someone has put the copy into a store and written to it. Then it is no copy any more
-  of?: Mark; // of: the same, if `o` is a copy itself. Both are missing in what 6.2.3 and before have written
+  out?: 1; // out: `o` is a copy that was given out. Who puts it into a store gets a copy of it there
 };
-/** What is known of a copy. It has no link to the object: a copy of a copy of a copy would keep them all in memory. */
-type Mark = { old?: number; up?: 1; of?: Mark };
-let last: WeakMap<object, any>; // the Entry of an object, or the Mark of a copy
+const OUT: any = { out: 1 };
+let last: WeakMap<object, Entry>;
 let quick: boolean; // quick: a part of a store, and nobody notes single values
 let asks: Watcher | 0; // asks: who reads the whole store. It hears of all of it, and notes only what computed values and getters read
 /** Is the last copy still right? Then nothing in it has to be looked at. */
 const clean = (e: Entry): boolean => {
-  if (e.old || !e.in || e.by?.old) return false;
+  if (e.old || !e.in) return false;
   if (e.r !== G.round) {
     e.r = G.round;
     e.ok = false; // an object inside of itself: look at all of it
@@ -39,12 +37,11 @@ export function json<T extends StoreState>(storeOrState: T | (T & Store<T>)): T 
   // Nothing was written since: the same copy. Someone who listens has to read it all.
   const o = raw(v), s = storeOf(v), w: Watcher | 0 = s && G.cur, kept = !G.cur && o && o !== v, was = kept && all.get(o);
   if (was && was[0] === G.gen) return was[1];
-  if (o === v && typeof v?.getState === "function") v = v.getState(); // something else that works like a store
   last = copiesOf();
   const at = G.gen, before = quick, asked = asks;
   let out: any;
   if (w) {
-    v.getState(); // so `w` hears of all of the store, or of its own one
+    stateOf(s!); // so `w` hears of all of the store, or of its own one
     G.cur = null;
   }
   asks = w && followed(w, s!) === s ? w : 0;
@@ -67,7 +64,7 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
   if (v instanceof Date) return v.toJSON();
   const o = raw(v);
   if (seen.has(o)) return seen.get(o);
-  const e: Entry | undefined = last.get(o);
+  const e = last.get(o);
   if (quick && !own && e && clean(e)) return seen.set(o, e.c), e.c;
   const old = e?.c, list = Array.isArray(v), keys = list ? v : Object.keys(G.cur ? v : o), out: any = list ? [] : {}, n = keys.length;
   seen.set(o, out);
@@ -94,7 +91,10 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
           by = 1;
           x = x.call("set" in x ? v : root); // set: it was a `get`. Its `this` is the object that has it, also in a getState()
         }
-        x = copy(G.cur ? x : part(x), seen, root, by); // nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`
+        // Nobody notes it: no need to go through the proxies. A store inside stays one: its getters need it as `this`.
+        // A row that a computed value took from a store is not its own: given on as it is, the copy would change with the store
+        const bare = G.cur ? x : part(x);
+        x = copy(bare, seen, root, bare === x && by);
         if (notes) G.cur = null;
         if (inside) {
           if (by || typeof is === "function" || live) inside = false;
@@ -113,22 +113,23 @@ function copy(v: any, seen: Map<any, any>, root: any, own?: boolean | 0 | 1): an
     if (alone && !Object.is(x, is)) alone = false;
     if (same && !(Object.is(old[k], x) && (list ? i in old : was[i] === k))) same = false;
   }
-  if (alone) return seen.set(o, v), v;
+  if (alone) {
+    if (!e) last.set(o, OUT); // the computed value keeps this one and gives it out again
+    return seen.set(o, v), v;
+  }
   if (same) {
     seen.set(o, old);
     if (inside) {
       e!.in = inside;
-      e!.old = (e!.by || e!).old = 0;
+      e!.old = 0;
     }
     return old;
   }
-  if (e) {
+  if (e && e !== OUT) {
     e.old = 1;
     if (e.up) G.round++;
   }
-  const by: Mark = { up: 1 };
-  by.of = by;
-  last.set(o, { o, c: out, in: inside, up: e?.up, by, of: e?.of });
-  last.set(out, by);
+  last.set(o, { o, c: out, in: inside, out: e?.out });
+  last.set(out, OUT);
   return out;
 }

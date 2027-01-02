@@ -4,6 +4,7 @@ import { store } from "../../../core/store";
 import { json } from "../../../json";
 import { computed } from "../../../computed";
 import { resetBatchState } from "../../../test/engineTestUtils";
+import { flush, onUpdate } from "../../../index";
 
 describe("stack review repros", () => {
   beforeEach(() => {
@@ -13,16 +14,18 @@ describe("stack review repros", () => {
   it("batch should not notify unrelated deps", () => {
     const s = store({ a: 1, b: 1 });
     let n = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.a;
       n++;
     });
     n = 0;
     s.b = 2;
+    flush();
     expect(n).toBe(0);
-    batch(s, () => {
+    batch(() => {
       s.b = 3;
     });
+    flush();
     expect(n).toBe(0);
   });
 
@@ -38,16 +41,17 @@ describe("stack review repros", () => {
     });
     let n = 0;
     let last: number | undefined;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       last = s.sum as number;
       n++;
     });
     expect(n).toBe(1);
     expect(last).toBe(5);
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 4;
     });
+    flush();
     expect(n).toBe(1);
     expect(last).toBe(8);
     expect(s.sum).toBe(8);
@@ -69,24 +73,25 @@ describe("stack review repros", () => {
     let otherN = 0;
     let keyN = 0;
     let lastSum: number | undefined;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       lastSum = s.sum as number;
       sumN++;
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.other;
       otherN++;
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.c;
       keyN++;
     });
     sumN = 0;
     otherN = 0;
     keyN = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 4;
     });
+    flush();
     expect(sumN).toBe(1);
     expect(lastSum).toBe(6);
     expect(otherN).toBe(0);
@@ -103,16 +108,17 @@ describe("stack review repros", () => {
     });
     let n = 0;
     let last: number | undefined;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       last = s.sum as number;
       n++;
     });
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 2;
       s.b = 6;
       s.a = 4;
     });
+    flush();
     expect(n).toBe(1);
     expect(last).toBe(10);
   });
@@ -121,14 +127,19 @@ describe("stack review repros", () => {
     const s = store({ show: false, n: 0 });
     let c = 0;
     const counts: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.show;
+      flush();
       c++;
+      flush();
     });
+    flush();
     for (let i = 0; i < 5; i++) {
       const before = c;
       s.show = !s.show;
+      flush();
       counts.push(c - before);
+      flush();
     }
     expect(counts).toEqual([1, 1, 1, 1, 1]);
   });
@@ -146,19 +157,21 @@ describe("stack review repros", () => {
   it("batch nested notifies root-key tracker once, not unrelated", () => {
     const s = store({ user: { age: 1 }, other: 0 });
     let n = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.user.age;
       n++;
     });
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.user.age = 2;
     });
+    flush();
     expect(n).toBe(1);
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.other = 1;
     });
+    flush();
     expect(n).toBe(0);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { store } from "../..";
-import { changed, track, type TrackBox } from "../../frameworks/track";
+import { store, flush } from "../..";
+import { track, view } from "../../frameworks/track";
+import { changed } from "../../core/store/engine";
 
 function countOwnKeys(target: object, run: () => void) {
   const own = Reflect.ownKeys;
@@ -11,6 +12,7 @@ function countOwnKeys(target: object, run: () => void) {
   });
   try {
     run();
+    flush();
   } finally {
     spy.mockRestore();
   }
@@ -23,15 +25,15 @@ describe("track array key-set reads", () => {
     const s = store({
       items: Array.from({ length: n }, (_, i) => ({ text: String(i) })),
     });
-    const box: TrackBox = { l: [], on: 1 };
+    const box = view();
     const items = track(s, box).items;
     const mapCalls = countOwnKeys(s.items, () => {
       items.map((item: { text: string }) => item.text);
     });
     const changedCalls = countOwnKeys(s.items, () => {
-      changed(box.l);
-    });
-    expect(mapCalls).toBeLessThan(n);
+      changed(box);
+      });
+      expect(mapCalls).toBeLessThan(n);
     expect(changedCalls).toBeLessThan(n);
   });
 
@@ -43,7 +45,7 @@ describe("track array key-set reads", () => {
       "c",
     ];
     const s = store({ items });
-    const box: TrackBox = { l: [], on: 1 };
+    const box = view();
     const st = track(s, box);
     expect(
       st.items.map((x: string | undefined, i: number) => (i in st.items ? x : "-")).join(",")
@@ -53,29 +55,29 @@ describe("track array key-set reads", () => {
 
     delete s.items[1];
     expect(s.items.length).toBe(3);
-    expect(changed(box.l)).toBe(1);
+    expect(changed(box)).toBeTruthy();
 
     box.l = [];
     box.on = 1;
     const again = track(s, box);
     void (1 in again.items);
     s.items[1] = "b";
-    expect(changed(box.l)).toBe(1);
+    expect(changed(box)).toBeTruthy();
 
     box.l = [];
     const keyed = track(s, box);
     void ("extra" in keyed.items);
     (s.items as typeof items).extra = 1;
     expect(s.items.length).toBe(3);
-    expect(changed(box.l)).toBe(1);
+    expect(changed(box)).toBeTruthy();
 
     box.l = [];
     const sym = track(s, box);
     void (tag in sym.items);
     (s.items as typeof items)[tag] = 1;
     expect(s.items.length).toBe(3);
-    expect(changed(box.l)).toBe(0);
+    expect(changed(box)).toBeFalsy();
     (s.items as typeof items & { more?: number }).more = 1;
-    expect(changed(box.l)).toBe(1);
+    expect(changed(box)).toBeTruthy();
   });
 });

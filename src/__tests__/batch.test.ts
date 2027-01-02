@@ -5,6 +5,7 @@ import { computed } from "../computed";
 import { isBatchActive } from "../batch";
 import { resetBatchState } from "../test/engineTestUtils";
 import { follow } from "./helpers/follow";
+import { flush, json, onUpdate } from "../index";
 
 describe("batch operations", () => {
   beforeEach(() => {
@@ -17,18 +18,19 @@ describe("batch operations", () => {
     const mockSubscriber = vi.fn();
 
     // Subscribe and intercept the callback
-    const unsubscribe = testStore.subscribe(mockSubscriber);
+    const unsubscribe = onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
     // Just perform the batch operation
-    batch(testStore, () => {
+    batch(() => {
       testStore.count = 1;
       testStore.name = "Updated";
       testStore.items = ["item1", "item2"];
     });
 
     // Verify the state is updated correctly
-    expect(testStore.getState()).toEqual({
+    flush();
+    expect(json(testStore)).toEqual({
       count: 1,
       name: "Updated",
       items: ["item1", "item2"],
@@ -44,15 +46,16 @@ describe("batch operations", () => {
   it("should notify once for 1000 batched writes to the same key", () => {
     const testStore = store({ count: 0 });
     const mockSubscriber = vi.fn();
-    testStore.subscribe(mockSubscriber);
+    onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       for (let i = 0; i < 1000; i++) {
         testStore.count = i;
       }
     });
 
+    flush();
     expect(testStore.count).toBe(999);
     expect(mockSubscriber).toHaveBeenCalledTimes(1);
   });
@@ -65,15 +68,16 @@ describe("batch operations", () => {
       // Ensure the subscriber tracks nested reads
       void testStore.user.profile.age;
     });
-    testStore.subscribe(mockSubscriber);
+    onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.user.profile.age = 2;
       testStore.user.profile.age = 3;
       testStore.user.profile.age = 4;
     });
 
+    flush();
     expect(testStore.user.profile.age).toBe(4);
     expect(mockSubscriber).toHaveBeenCalledTimes(1);
   });
@@ -81,32 +85,34 @@ describe("batch operations", () => {
   it("should notify once across nested batches", () => {
     const testStore = store({ a: 0, b: 0, c: 0 });
     const mockSubscriber = vi.fn();
-    testStore.subscribe(mockSubscriber);
+    onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 1;
-      batch(testStore, () => {
+      batch(() => {
         testStore.b = 2;
         testStore.c = 3;
       });
     });
 
-    expect(testStore.getState()).toEqual({ a: 1, b: 2, c: 3 });
+    flush();
+    expect(json(testStore)).toEqual({ a: 1, b: 2, c: 3 });
     expect(mockSubscriber).toHaveBeenCalledTimes(1);
   });
 
   it("should notify once for beginBatch/commitBatch", () => {
     const testStore = store({ x: 0, y: 0 });
     const mockSubscriber = vi.fn();
-    testStore.subscribe(mockSubscriber);
+    onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    beginBatch(testStore);
+    beginBatch();
     testStore.x = 1;
     testStore.y = 2;
     commitBatch();
 
+    flush();
     expect(mockSubscriber).toHaveBeenCalledTimes(1);
   });
 
@@ -116,22 +122,22 @@ describe("batch operations", () => {
     // Track state changes at different points
     const states: any[] = [];
 
-    states.push({ ...testStore.getState() });
+    states.push({ ...json(testStore) });
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 10;
-      states.push({ ...testStore.getState() });
+      states.push({ ...json(testStore) });
 
-      batch(testStore, () => {
+      batch(() => {
         testStore.b = 20;
         testStore.c = 30;
-        states.push({ ...testStore.getState() });
+        states.push({ ...json(testStore) });
       });
 
-      states.push({ ...testStore.getState() });
+      states.push({ ...json(testStore) });
     });
 
-    states.push({ ...testStore.getState() });
+    states.push({ ...json(testStore) });
 
     // Verify state at each point
     expect(states[0]).toEqual({ a: 1, b: 2, c: 3 }); // Initial state
@@ -147,17 +153,17 @@ describe("batch operations", () => {
     // Track states at different points
     const states: any[] = [];
 
-    states.push({ ...testStore.getState() });
+    states.push({ ...json(testStore) });
 
-    beginBatch(testStore);
+    beginBatch();
     testStore.x = 100;
-    states.push({ ...testStore.getState() });
+    states.push({ ...json(testStore) });
 
     testStore.y = 200;
-    states.push({ ...testStore.getState() });
+    states.push({ ...json(testStore) });
 
     commitBatch();
-    states.push({ ...testStore.getState() });
+    states.push({ ...json(testStore) });
 
     // Verify states at different points
     expect(states[0]).toEqual({ x: 1, y: 2 }); // Initial state
@@ -169,14 +175,14 @@ describe("batch operations", () => {
   it("should handle property deletion in batch", () => {
     const testStore = store({ a: 1, b: 2, c: 3, d: 4 });
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 10;
       delete (testStore as any).b;
       testStore.c = 30;
       delete (testStore as any).d;
     });
 
-    const state = testStore.getState();
+    const state = json(testStore);
     expect(state).toEqual({ a: 10, c: 30 });
     expect("b" in state).toBe(false);
     expect("d" in state).toBe(false);
@@ -185,12 +191,10 @@ describe("batch operations", () => {
   it("should properly track isBatchActive status", () => {
     expect(isBatchActive()).toBe(false);
 
-    const testStore = store({ value: 0 });
-
-    batch(testStore, () => {
+    batch(() => {
       expect(isBatchActive()).toBe(true);
 
-      batch(testStore, () => {
+      batch(() => {
         expect(isBatchActive()).toBe(true);
       });
 
@@ -204,11 +208,12 @@ describe("batch operations", () => {
     const testStore = store({ value: 0 });
     const mockSubscriber = vi.fn();
 
-    testStore.subscribe(mockSubscriber);
+    onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
+    flush();
     expect(() => {
-      batch(testStore, () => {
+      batch(() => {
         testStore.value = 100;
         throw new Error("Test error");
       });
@@ -259,7 +264,7 @@ describe("batch operations", () => {
     expect(testStore.sum).toBe(3);
 
     // Run batch operation
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 10;
       testStore.b = 20;
 
@@ -273,35 +278,35 @@ describe("batch operations", () => {
 
   it("batches state that contains a BigInt", () => {
     const batched = store({ b: 1n, n: 1 });
-    batch(batched, () => {
+    batch(() => {
       batched.n = 2;
     });
     expect(batched.n).toBe(2);
     expect(batched.b).toBe(1n);
 
     const manual = store({ b: 1n, n: 1 });
-    beginBatch(manual);
+    beginBatch();
     manual.n = 2;
     commitBatch();
     expect(manual.n).toBe(2);
     expect(manual.b).toBe(1n);
 
     const afterRead = store({ b: 1n, n: 1 });
-    afterRead.getState();
-    beginBatch(afterRead);
+    json(afterRead);
+    beginBatch();
     afterRead.n = 2;
     commitBatch();
     expect(afterRead.n).toBe(2);
-    expect(afterRead.getState().b).toBe(1n);
+    expect(json(afterRead).b).toBe(1n);
 
     const cyclic: { n: number; self?: unknown } = { n: 1 };
     cyclic.self = cyclic;
     const cycleStore = store({ cyclic, n: 1 });
-    batch(cycleStore, () => {
+    batch(() => {
       cycleStore.n = 2;
     });
     expect(cycleStore.n).toBe(2);
-    expect(cycleStore.getState().cyclic.self).toBe(cycleStore.getState().cyclic);
+    expect(json(cycleStore).cyclic.self).toBe(json(cycleStore).cyclic);
   });
 
   it("does not call getters while copying a batch previous snapshot", () => {
@@ -309,16 +314,20 @@ describe("batch operations", () => {
     const throwing = {
       get boom() {
         calls++;
+        flush();
         throw new Error("boom");
       },
     };
     const batched = store({ obj: throwing, x: 0 });
     let ran = false;
     expect(() => {
-      batch(batched, () => {
+      batch(() => {
         ran = true;
+        flush();
         batched.x = 1;
+        flush();
       });
+      flush();
     }).not.toThrow();
     expect(ran).toBe(true);
     expect(isBatchActive()).toBe(false);
@@ -330,36 +339,34 @@ describe("batch operations", () => {
     follow(other, (state) => {
       seen.push(state.count);
     });
+    flush();
     other.count = 1;
+    flush();
     other.count = 2;
+    flush();
     expect(seen).toEqual([0, 1, 2]);
 
     const same: number[] = [];
     follow(batched, (state) => {
       same.push(state.x);
+      flush();
     });
+    flush();
     batched.x = 5;
+    flush();
     expect(same).toEqual([1, 5]);
 
-    let beginCalls = 0;
-    const beginStore = store({
-      obj: {
-        get boom() {
-          beginCalls++;
-          throw new Error("boom");
-        },
-      },
-      x: 0,
-    });
-    expect(() => beginBatch(beginStore)).not.toThrow();
-    expect(beginCalls).toBe(0);
+    expect(() => beginBatch()).not.toThrow();
     const afterBegin = store({ count: 0 });
     const beginSeen: number[] = [];
     follow(afterBegin, (state) => {
       beginSeen.push(state.count);
     });
+    flush();
     afterBegin.count = 1;
+    flush();
     commitBatch();
+    flush();
     expect(beginSeen).toEqual([0, 1]);
     expect(isBatchActive()).toBe(false);
 
@@ -374,9 +381,11 @@ describe("batch operations", () => {
       },
       x: 0,
     });
-    batch(quiet, () => {
+    batch(() => {
       quiet.x = 1;
+      flush();
     });
+    flush();
     expect(quietCalls).toBe(0);
   });
 
@@ -400,14 +409,15 @@ describe("batch operations", () => {
     seen.length = 0;
     reads = 0;
 
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
       s.b = 1;
     });
-    beginBatch(s);
+    beginBatch();
     s.a = 2;
     commitBatch();
 
+    flush();
     expect(reads).toBe(0);
     expect(seen).toEqual([
       [0, 1],
@@ -415,17 +425,18 @@ describe("batch operations", () => {
     ]);
   });
 
-  it("does not carry a pending copy into the next unbatched write", () => {
+  it("a copy from before stays as it was", () => {
     const s = store({ a: 0, rows: [{ n: 1 }] });
     expect(() =>
-      batch(s, () => {
+      batch(() => {
         s.a = 1;
         throw new Error("boom");
       })
     ).toThrow("boom");
-    const before = s.getState().rows;
+    const before = json(s).rows;
     s.rows[0].n = 2;
-    expect(s.getState().rows).toBe(before);
+    expect(json(s).rows).toEqual([{ n: 2 }]);
+    expect(before).toEqual([{ n: 1 }]);
     expect(isBatchActive()).toBe(false);
   });
 
@@ -459,8 +470,9 @@ describe("batch operations", () => {
     const batched = store({ obj: batchFail.obj, x: 0 });
     batchFail.arm();
     let finished = false;
+    flush();
     expect(() => {
-      batch(batched, () => {
+      batch(() => {
         batched.obj.a = 2;
         finished = true;
       });
@@ -473,24 +485,32 @@ describe("batch operations", () => {
       seen.push(state.count);
     });
     other.count = 1;
+    flush();
     expect(seen).toEqual([0, 1]);
 
+    // beginBatch() does not read a store. The first write does, and a failed copy must not leave the batch open.
     const beginFail = failing();
     const manual = store({ obj: beginFail.obj, x: 0 });
     beginFail.arm();
-    beginBatch(manual);
+    beginBatch();
     expect(() => {
       manual.obj.a = 2;
     }).toThrow("copy");
     commitBatch();
+    flush();
     expect(isBatchActive()).toBe(false);
     const afterBegin = store({ count: 0 });
     const beginSeen: number[] = [];
     follow(afterBegin, (state) => {
       beginSeen.push(state.count);
     });
-    afterBegin.count = 1;
-    expect(beginSeen).toEqual([0, 1]);
+    batch(() => {
+      afterBegin.count = 1;
+    });
+    afterBegin.count = 2;
+    flush();
+    expect(isBatchActive()).toBe(false);
+    expect(beginSeen).toEqual([0, 1, 2]);
   });
 
   it("keeps notifying after a caught inner batch throw", () => {
@@ -498,9 +518,9 @@ describe("batch operations", () => {
     const seen: Array<{ x: number; y: number }> = [];
     follow(s, (c) => seen.push({ x: c.x, y: c.y }));
     try {
-      batch(s, () => {
+      batch(() => {
         try {
-          batch(s, () => {
+          batch(() => {
             s.x = 1;
             throw new Error("inner");
           });
@@ -509,6 +529,7 @@ describe("batch operations", () => {
       });
     } catch {}
     s.y = 99;
+    flush();
     expect(seen).toEqual([
       { x: 0, y: 0 },
       { x: 1, y: 2 },
@@ -520,19 +541,29 @@ describe("batch operations", () => {
     const s = store({ n: 0, m: 0 });
     const seen: number[][] = [];
     follow(s, (c) => seen.push([c.n, c.m]));
+    flush();
     try {
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
+        flush();
         commitBatch();
+        flush();
       });
+      flush();
     } catch {}
     s.n = 10;
+    flush();
     s.m = 20;
+    flush();
     s.n = 30;
-    batch(s, () => {
+    flush();
+    batch(() => {
       s.m = 40;
+      flush();
     });
+    flush();
     s.m = 50;
+    flush();
     expect(seen).toEqual([
       [0, 0],
       [1, 0],
@@ -547,10 +578,10 @@ describe("batch operations", () => {
   it("keeps notifying after a caught batch throw on another store", () => {
     const sa = store({ a: 0 });
     const sb = store({ b: 0 });
-    batch(sa, () => {
+    batch(() => {
       sa.a = 1;
       try {
-        batch(sb, () => {
+        batch(() => {
           sb.b = 1;
           throw new Error("b-err");
         });
@@ -560,10 +591,11 @@ describe("batch operations", () => {
     const seenA: number[] = [];
     follow(sa, (c) => seenA.push(c.a));
     sa.a = 3;
+    flush();
     expect(seenA).toEqual([2, 3]);
   });
 
-  it("does not let store A's batch suppress store B flushes or nested array writes", () => {
+  it("tells the subscribers of all stores at its end", () => {
     const a = store({ n: 0 });
     const b = store({
       n: 0,
@@ -583,20 +615,20 @@ describe("batch operations", () => {
     follow(a, (state) => seenA.push(state.n));
     seenA.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.n = 1;
       expect(seenA).toEqual([]);
       b.n = 4;
-      expect(seenB).toEqual([4]);
       b.items.push(2);
       expect(b.items).toEqual([1, 2]);
-      expect(seenItems.at(-1)).toEqual([1, 2]);
+      expect(seenB).toEqual([]);
       a.n = 2;
       expect(seenA).toEqual([]);
     });
 
     expect(seenA).toEqual([2]);
-    expect(b.n).toBe(4);
+    expect(seenB).toEqual([4]);
+    expect(seenItems).toEqual([[1, 2]]);
     expect(isBatchActive()).toBe(false);
   });
 
@@ -614,13 +646,15 @@ describe("batch operations", () => {
     });
     seen.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.n = 1;
       b.n = 5;
+      flush();
       expect(b.doubled).toBe(10);
       expect(seen).toEqual([5]);
     });
 
+    flush();
     expect(seen).toEqual([5]);
   });
 
@@ -630,9 +664,9 @@ describe("batch operations", () => {
     follow(s, (c) => seen.push({ x: c.x, y: c.y }));
     seen.length = 0;
 
-    batch(s, () => {
+    batch(() => {
       try {
-        batch(s, () => {
+        batch(() => {
           s.x = 1;
           throw new Error("inner");
         });
@@ -644,11 +678,12 @@ describe("batch operations", () => {
       expect(seen).toEqual([]);
     });
 
-    expect(s.getState()).toEqual({ x: 1, y: 2 });
+    expect(json(s)).toEqual({ x: 1, y: 2 });
     expect(seen).toEqual([{ x: 1, y: 2 }]);
     expect(isBatchActive()).toBe(false);
 
     s.y = 3;
+    flush();
     expect(seen).toEqual([
       { x: 1, y: 2 },
       { x: 1, y: 3 },
@@ -665,10 +700,10 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    batch(sa, () => {
+    batch(() => {
       sa.a = 1;
       try {
-        batch(sb, () => {
+        batch(() => {
           sb.b = 1;
           throw new Error("b-err");
         });
@@ -686,6 +721,7 @@ describe("batch operations", () => {
 
     sa.a = 3;
     sb.b = 3;
+    flush();
     expect(seenA).toEqual([2, 3]);
     expect(seenB).toEqual([1, 3]);
   });
@@ -696,15 +732,21 @@ describe("batch operations", () => {
     const seen: number[] = [];
     const otherSeen: number[] = [];
     follow(s, (c) => seen.push(c.n));
+    flush();
     follow(other, (c) => otherSeen.push(c.n));
+    flush();
     seen.length = 0;
+    flush();
     otherSeen.length = 0;
+    flush();
 
     expect(() => {
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
+        flush();
         throw new Error("outer");
       });
+      flush();
     }).toThrow("outer");
 
     expect(s.n).toBe(1);
@@ -712,14 +754,17 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
 
     s.n = 2;
+    flush();
     s.items.push(3);
+    flush();
     other.n = 7;
+    flush();
     expect(seen).toEqual([1, 2, 2]);
     expect(otherSeen).toEqual([7]);
     expect(isBatchActive()).toBe(false);
   });
 
-  it("keeps interleaved store batches from flushing each other's writes", () => {
+  it("the batch that ends last tells everybody", () => {
     const a = store({ n: 0 });
     const b = store({ n: 0 });
     const seenA: number[] = [];
@@ -729,24 +774,23 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    beginBatch(a);
+    beginBatch();
     a.n = 1;
-    beginBatch(b);
+    beginBatch();
     b.n = 1;
     a.n = 2;
     expect(seenA).toEqual([]);
     expect(seenB).toEqual([]);
 
     commitBatch();
-    expect(seenB).toEqual([1]);
-    expect(seenA).toEqual([]);
+    expect([seenA, seenB]).toEqual([[], []]);
 
     commitBatch();
     expect(seenA).toEqual([2]);
     expect(seenB).toEqual([1]);
   });
 
-  it("keeps a manual sibling batch open after the outer store batch ends", () => {
+  it("a batch that was begun in another one goes on after it", () => {
     const a = store({ n: 0 });
     const b = store({ n: 0 });
     const seenA: number[] = [];
@@ -756,16 +800,15 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.n = 1;
-      beginBatch(b);
+      beginBatch();
       b.n = 1;
       expect(seenA).toEqual([]);
       expect(seenB).toEqual([]);
     });
 
-    expect(seenA).toEqual([1]);
-    expect(seenB).toEqual([]);
+    expect([seenA, seenB]).toEqual([[], []]);
     expect(isBatchActive()).toBe(true);
 
     b.n = 2;
@@ -775,7 +818,7 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
   });
 
-  it("notifies a nested cross-store batch independently of the outer store", () => {
+  it("a batch in another one waits for the end of the outer one", () => {
     const a = store({ a: 0 });
     const b = store({ b: 0 });
     const seenA: number[] = [];
@@ -785,20 +828,20 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.a = 1;
-      batch(b, () => {
+      batch(() => {
         b.b = 1;
         b.b = 2;
       });
-      expect(seenB).toEqual([2]);
-      expect(seenA).toEqual([]);
-      a.a = 2;
-    });
+      expect([seenA, seenB]).toEqual([[], []]);
+        a.a = 2;
+      });
 
-    expect(seenA).toEqual([2]);
-    b.b = 3;
-    expect(seenB).toEqual([2, 3]);
+      expect([seenA, seenB]).toEqual([[2], [2]]);
+      b.b = 3;
+      flush();
+      expect(seenB).toEqual([2, 3]);
   });
 
   it("ends a cross-store beginBatch() when batch() throws (FV-500-1)", () => {
@@ -809,9 +852,9 @@ describe("batch operations", () => {
     seenB.length = 0;
 
     expect(() => {
-      batch(a, () => {
+      batch(() => {
         a.x = 1;
-        beginBatch(b);
+        beginBatch();
         b.y = 1;
         throw new Error("boom");
       });
@@ -822,6 +865,7 @@ describe("batch operations", () => {
     expect(seenB).toEqual([1]);
 
     b.y = 2;
+    flush();
     expect(seenB).toEqual([1, 2]);
   });
 
@@ -832,10 +876,10 @@ describe("batch operations", () => {
     follow(b, (state) => seenB.push(state.y));
     seenB.length = 0;
 
-    beginBatch(b);
+    beginBatch();
     b.y = 1;
     expect(() => {
-      batch(a, () => {
+      batch(() => {
         a.x = 1;
         throw new Error("boom");
       });
@@ -855,15 +899,15 @@ describe("batch operations", () => {
     const other = store({ n: 0 });
 
     for (let i = 1; i <= 5; i++) {
-      batch(s, () => {
+      batch(() => {
         s.n = i;
       });
       expect(isBatchActive()).toBe(false);
     }
 
-    beginBatch(s);
+    beginBatch();
     s.n = 6;
-    beginBatch(other);
+    beginBatch();
     other.n = 1;
     commitBatch();
     expect(isBatchActive()).toBe(true);
@@ -871,16 +915,16 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
 
     expect(() => {
-      batch(s, () => {
+      batch(() => {
         s.n = 7;
         throw new Error("outer");
       });
     }).toThrow("outer");
     expect(isBatchActive()).toBe(false);
 
-    batch(s, () => {
+    batch(() => {
       try {
-        batch(s, () => {
+        batch(() => {
           throw new Error("inner");
         });
       } catch {}

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { batch } from "../../../batch/index";
 import { store } from "../../../core/store";
 import { follow } from "../../helpers/follow";
+import { flush } from "../../../index";
 
 describe("notify subscribers with shared state (#69)", () => {
   it("notifies each subscriber once per write (no double signal + proxy notify)", () => {
@@ -11,9 +12,11 @@ describe("notify subscribers with shared state (#69)", () => {
     sub.mockClear();
 
     testStore.count = 1;
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
 
     testStore.name = "y";
+    flush();
     expect(sub).toHaveBeenCalledTimes(2);
   });
 
@@ -24,6 +27,7 @@ describe("notify subscribers with shared state (#69)", () => {
     sub.mockClear();
 
     testStore.count = 0;
+    flush();
     expect(sub).not.toHaveBeenCalled();
   });
 
@@ -34,6 +38,7 @@ describe("notify subscribers with shared state (#69)", () => {
     sub.mockClear();
     unsub();
     testStore.count = 1;
+    flush();
     expect(sub).not.toHaveBeenCalled();
   });
 
@@ -43,12 +48,13 @@ describe("notify subscribers with shared state (#69)", () => {
     follow(testStore, sub);
     sub.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.count = 1;
       testStore.name = "b";
       testStore.count = 2;
     });
 
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
     expect(sub).toHaveBeenCalledWith(
       { count: 2, name: "b" },
@@ -66,6 +72,7 @@ describe("notify subscribers with shared state (#69)", () => {
 
     testStore.todos.push({ id: "2", text: "b" });
 
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
     expect(sub.mock.calls[0][0].todos).toHaveLength(2);
   });

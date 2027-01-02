@@ -12,10 +12,13 @@ You write to a store as you write to any object. This page shows what jods does 
 user.name = "Alice";
   │
   ├─ same value as before? stop here
-  ├─ store the new value
-  ├─ mark every computed() that read user.name as out of date
-  ├─ run onUpdate callbacks that read user.name        (now)
-  └─ ask components that read user.name to render      (soon, once)
+  └─ store the new value, and note: user.name is new
+
+… the rest of your code runs …
+
+  ├─ run each onUpdate callback that read something new
+  ├─ draw each element that read something new
+  └─ all of it is one undo step
 ```
 
 ## Only readers are told
@@ -28,8 +31,9 @@ user.full = computed(() => `${user.first} ${user.last}`);
 
 onUpdate(user, () => console.log(user.full)); // logs "Pip Hazel"
 
-user.first = "Ash"; // logs "Ash Hazel"
-user.clicks++; //      logs nothing: the callback does not read clicks
+user.clicks++; // nobody runs: the callback does not read clicks
+user.first = "Dewey";
+user.first = "Ash"; // logs "Ash Hazel" once, when this code is done
 ```
 
 What it reads can change from one run to the next. jods updates its notes each time.
@@ -45,21 +49,19 @@ So change the smallest part you mean. See [Which Tool When](./performance-best-p
 
 ## Computed values wait until they are read
 
-A write only marks a `computed()` as out of date. It runs again when something reads it, and then keeps the result until one of its inputs changes.
+A `computed()` runs when something reads it, and keeps the result until one of its inputs changes. So the next line already has the right value.
 
 ## Now or soon
 
-- `onUpdate` and `history` hear about each write at once. An `onUpdate` callback hears about a change to a value that it read.
-- `sync` groups the writes of about 100 ms into one message.
-- Components render once, after the current code has finished. Ten writes in a click handler are one render.
+- **The store has the new value at once,** and so has each `computed()`.
+- **Everybody who listens hears once, when your code is done:** first `onUpdate`, then the elements on the page, then `history`. Ten writes in a click handler are one update. What a callback writes belongs to it.
 
-To have `onUpdate` hear about several writes as one, use [`batch`](../batch.md):
+Does the next line need the result, for example a field that is only drawn now? Call [`flush()`](../api-reference.md#flush) first:
 
 ```js
-batch(user, () => {
-  user.first = "Pip";
-  user.last = "Oak";
-}); // logs "Pip Oak" once
+form.editing = true;
+flush();
+this.querySelector("input").focus();
 ```
 
 ## Objects that contain themselves

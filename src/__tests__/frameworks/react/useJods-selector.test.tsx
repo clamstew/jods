@@ -13,6 +13,7 @@ import * as React from "react";
 import { useJods } from "../../../frameworks/react/useJods";
 import { store } from "../../../core/store";
 import { computed } from "../../../computed";
+import { flush, json } from "../../../index";
 
 interface AppState {
   count: number;
@@ -122,9 +123,11 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     const { rerender } = render(<ItemLabel id={1} />);
+    flush();
     expect(screen.getByTestId("label").textContent).toBe("one");
 
     rerender(<ItemLabel id={2} />);
+    flush();
     expect(screen.getByTestId("label").textContent).toBe("two");
   });
 
@@ -149,6 +152,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     const html = renderToString(<App />);
+    flush();
     expect(html).toContain("7");
     expect(html).toContain("SSR");
   });
@@ -181,6 +185,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<Full />);
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("0");
 
     await act(async () => {
@@ -209,7 +214,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     function TypeProbe() {
       // Assignability is checked by `pnpm type-check`.
       const full: AppState = useJods(app);
-      const snap: AppState = useJods(app).getState();
+      const snap: AppState = json(useJods(app));
       const count: number = useJods(app, (s) => s.count);
       void snap;
       return (
@@ -237,6 +242,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<ItemsView />);
+    flush();
     expect(screen.getByTestId("items").textContent).toBe("a");
 
     await act(async () => {
@@ -260,6 +266,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<UserView />);
+    flush();
     expect(screen.getByTestId("user").textContent).toBe("Ada");
 
     await act(async () => {
@@ -311,6 +318,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<Slice />);
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("1");
     expect(renders.mock.calls.length).toBeLessThan(5);
 
@@ -338,6 +346,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<Stamp />);
+    flush();
     expect(screen.getByTestId("date").textContent).toBe("1000");
     expect(screen.getByTestId("set").textContent).toBe("1");
 
@@ -360,6 +369,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<NanView />);
+    flush();
     expect(screen.getByTestId("nan").textContent).toBe("nan");
     expect(renders).toHaveBeenCalledTimes(1);
     renders.mockClear();
@@ -392,6 +402,7 @@ describe("useJods selector + useSyncExternalStore", () => {
         <Mutator />
       </>
     );
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("42");
   });
 
@@ -424,6 +435,7 @@ describe("useJods selector + useSyncExternalStore", () => {
         return <Mode />;
       }
       const { unmount } = render(<Wrapped />);
+      flush();
       expect(renders).toHaveBeenCalledTimes(1);
       unmount();
     }
@@ -448,6 +460,7 @@ describe("useJods selector + useSyncExternalStore", () => {
         <Count />
       </React.StrictMode>
     );
+    flush();
     expect(screen.getByTestId("count").textContent).toBe("0");
 
     await act(async () => {
@@ -470,6 +483,7 @@ describe("useJods selector + useSyncExternalStore", () => {
     }
 
     render(<View />);
+    flush();
     expect(screen.getByTestId("double").textContent).toBe("4");
     expect(renders).toHaveBeenCalledTimes(1);
 
@@ -500,6 +514,7 @@ describe("useJods selector + useSyncExternalStore", () => {
         <Mutator />
       </>
     );
+    flush();
     expect(screen.getByTestId("double").textContent).toBe("10");
   });
 
@@ -512,6 +527,7 @@ describe("useJods selector + useSyncExternalStore", () => {
       return <div data-testid="value">{String(value.x)}</div>;
     }
     render(<View />);
+    flush();
     expect(screen.getByTestId("value").textContent).toBe("NaN");
     await act(async () => {
       app.changed = true;
@@ -533,6 +549,7 @@ describe("useJods selector + useSyncExternalStore", () => {
       );
     }
     render(<View />);
+    flush();
     expect(screen.getByTestId("value").textContent).toBe("Obj");
     await act(async () => {
       app.changed = true;
@@ -549,6 +566,7 @@ describe("useJods selector + useSyncExternalStore", () => {
       return <div data-testid="value">{[...value.set].join(",")}</div>;
     }
     render(<View />);
+    flush();
     expect(screen.getByTestId("value").textContent).toBe("a");
 
     renders.mockClear();
@@ -638,6 +656,7 @@ describe("useJods selector + useSyncExternalStore", () => {
         <Mutator />
       </>
     );
+    flush();
     expect(screen.getByTestId("nested").textContent).toBe("1,2:b");
   });
 });

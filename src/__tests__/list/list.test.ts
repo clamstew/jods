@@ -8,6 +8,7 @@ import { h } from "../../h";
 import { html, render as renderHtml } from "../../html";
 import { reconcileList } from "../../list";
 import { batch } from "../../batch/index";
+import { flush } from "../../index";
 
 type Item = { id: string; label: string };
 
@@ -160,19 +161,23 @@ describe("jods/list", () => {
     inputB.focus();
     inputB.value = "B";
     inputB.setSelectionRange(1, 1);
+    flush();
     expect(document.activeElement).toBe(inputB);
 
     paintInputs([items[2], items[1], items[0]]);
+    flush();
     expect(document.activeElement).toBe(inputB);
     expect(inputB.value).toBe("B");
     expect(inputB.selectionStart).toBe(1);
     expect(root.querySelector('[data-id="b"] input')).toBe(inputB);
 
     paintInputs([{ id: "z", label: "Z" }, items[2], items[1], items[0]]);
+    flush();
     expect(document.activeElement).toBe(inputB);
     expect(inputB.isConnected).toBe(true);
 
     paintInputs([{ id: "z", label: "Z" }, items[1], items[0]]);
+    flush();
     expect(document.activeElement).toBe(inputB);
 
     paintInputs([
@@ -180,6 +185,7 @@ describe("jods/list", () => {
       { id: "b", label: "B" },
       { id: "a", label: "A2" },
     ]);
+    flush();
     expect(document.activeElement).toBe(inputB);
     expect(inputB.value).toBe("B");
     expect(root.querySelector('[data-id="b"]')).toBe(inputB.parentNode);
@@ -275,6 +281,7 @@ describe("jods/list", () => {
     document.body.appendChild(el);
     const first = el.querySelector('[data-id="a"]');
     const second = el.querySelector('[data-id="b"]');
+    flush();
     expect(el.querySelectorAll("li")).toHaveLength(2);
 
     s.items = [
@@ -320,7 +327,7 @@ describe("jods/list", () => {
               e.preventDefault();
               const text = todos.draft.trim();
               if (!text) return;
-              batch(todos, () => {
+              batch(() => {
                 todos.items.push({
                   id: todos.nextId++,
                   text,
@@ -400,6 +407,7 @@ describe("jods/list", () => {
     const row2 = el.querySelector('[data-id="2"]') as HTMLLIElement;
     const edit2 = row2.querySelector("[data-edit]") as HTMLInputElement;
     edit2.focus();
+    flush();
     expect(document.activeElement).toBe(edit2);
 
     const draft = el.querySelector("form input") as HTMLInputElement;
@@ -464,6 +472,7 @@ describe("jods/list", () => {
       { id: "b", label: "B2" },
       { id: "a", label: "A2" },
     ]));
+    flush();
     expect(host.querySelector("section")).toBe(section);
     expect(section.querySelector("ul")).toBe(ul);
     expect(ul.children[0]).toBe(nb);

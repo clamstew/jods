@@ -1,47 +1,71 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
-import { computed, json, onUpdate, store } from "../../index";
+import { computed, json, onUpdate, store, flush } from "../../index";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
-import { persist } from "../../persist/local";
+import { persist } from "../../live";
+
+const pages = [
+  "docs/docs/intro.md",
+  "docs/i18n/es/docusaurus-plugin-content-docs/current/intro.md",
+  "docs/i18n/fr/docusaurus-plugin-content-docs/current/intro.md",
+];
+const snippets = (path: string) =>
+  Array.from(readFileSync(path, "utf8").matchAll(/```js\n([\s\S]*?)```/g), (found) => found[1]);
+const run = (code: string, names: Record<string, unknown>, back = "") =>
+  new Function(...Object.keys(names), `${code.replace(/^import .*\n/gm, "")}\nreturn { ${back} };`)(...Object.values(names));
 
 beforeEach(() => localStorage.clear());
 
-// The examples in docs/docs/intro.md, in order.
-it("the introduction works as written", async () => {
-  const stash: any = store({ acorns: 0, goal: 3 });
-  class AcornStash extends JodsElement {
-    render() {
-      return html`
-        <p>${stash.acorns} of ${stash.goal}</p>
-        <button @click=${() => stash.acorns++}>
-          Add an acorn
-        </button>
-      `;
-    }
-  }
-  AcornStash.define("acorn-stash");
-  const el = document.createElement("acorn-stash");
-  document.body.append(el);
-  expect(el.querySelector("p")!.textContent).toBe("0 of 3");
+it("the three languages show the same introduction snippets", () => {
+  const english = snippets(pages[0]);
+  for (const path of pages.slice(1)) expect(snippets(path), path).toEqual(english);
+});
 
-  stash.missing = computed(() => stash.goal - stash.acorns);
-  expect(stash.missing).toBe(3);
-  el.querySelector("button")!.click();
-  expect(stash.missing).toBe(2);
-  await Promise.resolve();
-  expect(el.querySelector("p")!.textContent).toBe("1 of 3");
-  expect(json(stash)).toEqual({ acorns: 1, goal: 3, missing: 2 });
-  el.remove();
+// The examples in docs/docs/intro.md, in order. The code comes from the page.
+it("the introduction works as written", async () => {
+  const [app, values, more] = snippets(pages[0]);
+  const { todos, todosHistory } = run(
+    app,
+    { computed, store, JodsElement, html, history, persist },
+    "todos, todosHistory",
+  ) as { todos: any; todosHistory: any };
+  const el = document.createElement("todo-app");
+  document.body.append(el);
+  flush();
+  expect(el.querySelector("p")!.textContent).toBe("0 left");
+
+  const field = el.querySelector("input")!;
+  field.value = "milk";
+  field.dispatchEvent(new Event("input"));
+  field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  flush();
+  expect(el.querySelector("li")!.textContent).toContain("milk");
+  expect(el.querySelector("p")!.textContent).toBe("1 left");
+  const undo = Array.from(el.querySelectorAll("button")).find((button) => button.textContent === "Undo")!;
+  expect(undo.disabled).toBe(false);
+  undo.click();
+  flush();
+  expect(el.querySelector("li")).toBeNull();
+  expect(el.querySelector("p")!.textContent).toBe("0 left");
+
+  run(values, { todos });
+  flush();
+  expect(todos.left).toBe(0);
+  expect(el.querySelector("p")!.textContent).toBe("0 left");
+  expect(json(todos).left).toBe(0);
 
   const log = vi.fn();
-  onUpdate(stash, () => log(stash.missing));
-  persist(stash, "stash");
-  const stashHistory = history(stash);
-  stash.goal = 10;
-  expect(log.mock.calls.flat()).toEqual([2, 9]);
-  stashHistory.undo();
-  expect(stash.goal).toBe(3);
+  const logged = more.replace("console.log(todos.left)", "log(todos.left)");
+  run(logged, { json, onUpdate, todos, log });
+  todos.items[0].done = false;
+  flush();
+  expect(log.mock.calls.flat()).toEqual([0, 1]);
+  todosHistory.undo();
+  flush();
+  expect(todos.items[0].done).toBe(true);
+  el.remove();
 });
 
 // docs/docs/dynamics-system.md

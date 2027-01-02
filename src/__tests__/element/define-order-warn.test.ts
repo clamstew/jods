@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { JodsElement } from "../../element";
+import { flush as jodsFlush } from "../../index";
 
 const flush = () => Promise.resolve();
 
@@ -40,6 +41,7 @@ describe("JodsElement.define static field order warning", () => {
     }
     await flush();
     const text = warnText(warn);
+    jodsFlush();
     expect(text).toMatch(new RegExp(tag));
     expect(text).toMatch(/static props/);
     expect(text).toMatch(/count/);
@@ -64,6 +66,7 @@ describe("JodsElement.define static field order warning", () => {
     await flush();
 
     const text = warnText(warn);
+    jodsFlush();
     expect(text).toMatch(new RegExp(tag));
     expect(text).toMatch(/static shadow/);
     expect(text).toMatch(/MyEl\.define/);
@@ -72,6 +75,7 @@ describe("JodsElement.define static field order warning", () => {
 
     const later = document.createElement(tag) as ShadowEl;
     document.body.appendChild(later);
+    jodsFlush();
     expect(later.shadowRoot).not.toBeNull();
     expect(customElements.get(tag)).toBe(ShadowEl);
   });
@@ -134,6 +138,7 @@ describe("JodsElement.define static field order warning", () => {
         this.define(childTag);
       }
     }
+    jodsFlush();
     await expect(flush()).resolves.toBeUndefined();
     expect(customElements.get(childTag)).toBe(ChildEl);
   });
@@ -197,6 +202,7 @@ describe("JodsElement.define static field order warning", () => {
     }
     await flush();
     const text = warnText(warn);
+    jodsFlush();
     expect(text).toMatch(new RegExp(tag));
     expect(text).toMatch(/static props/);
     expect(text).toMatch(/below static props and static shadow/);

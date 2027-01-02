@@ -12,7 +12,7 @@ Les détails. Vous débutez ? Commencez par [Créer des Web Components](./web-co
 Ils valent pour chaque composant :
 
 - **Fichiers dédiés.** Gardez chaque classe `JodsElement` dans son propre fichier.
-- **Ordre de définition.** Préférez `MyEl.define("x-tag")` après le corps de la classe (zéro piège d'ordre). `define("x-tag", MyEl)` fonctionne aussi. Si vous enregistrez dans le corps de la classe, placez `static { this.define("x-tag"); }` **sous** `static props` et `static shadow`. Inverser cet ordre casse les props réactives (et peut ignorer le shadow pour des nœuds DOM déjà dans le document). En développement (`process.env.NODE_ENV !== "production"`), `jods/element` journalise un avertissement. `MyEl.define(tag)` et `static { this.define(tag); }` renvoient le constructeur de la sous-classe et ne font rien lorsque la balise est déjà enregistrée.
+- **Ordre de définition.** Préférez `MyEl.define("x-tag")` après le corps de la classe (zéro piège d'ordre). `define("x-tag", MyEl)` fonctionne aussi. Si vous enregistrez dans le corps de la classe, placez `static { this.define("x-tag"); }` **sous** `static props` et `static shadow`. Inverser cet ordre casse les props réactives (et peut ignorer le shadow pour des nœuds DOM déjà dans le document). Dans la version de développement, `jods/element` journalise un avertissement. `MyEl.define(tag)` et `static { this.define(tag); }` renvoient le constructeur de la sous-classe et ne font rien lorsque la balise est déjà enregistrée.
 - **Point d'appel du template.** Gardez un template `jods/html` à un seul point d'appel (une fonction ou une méthode) pour que les rendus suivants mettent à jour les zones d'insertion en place. Deux templates qui se ressemblent à des endroits différents sont des templates différents et se remontent.
 
 Stores partagés pour les exemples ci-dessous :
@@ -101,7 +101,7 @@ html`<ul>
 
 Plus petit que `jods/html`, et plus de travail à écrire : vous créez les éléments dans `build()` et les modifiez dans `render()`. Voir [Quand utiliser quoi](./web-components#when-to-use-which) pour les tailles. Gardez les classes dans leurs propres fichiers ([Idiomes partagés](#shared-idioms)).
 
-```js
+```ts
 // counter-card.ts
 import { h } from "jods/h";
 import { JodsElement } from "jods/element";
@@ -139,19 +139,19 @@ XCounter.define("x-counter");
 - Les autres clés sont des attributs HTML : `null` / `undefined` / `false` retirent l'attribut ; `true` définit `""` ; sinon `String(value)`. Une clé `aria-` écrit `true` et `false` comme `"true"` et `"false"` ; `null` / `undefined` le retirent encore. `style` est un attribut chaîne (`style: "color:red"`), pas un objet de style.
 - Enfants : `null` / `undefined` / `false` / `true` sont ignorés (ainsi `cond && h(...)` ne rend rien). Les tableaux s'aplatissent à n'importe quelle profondeur. Les `Node` sont ajoutés tels quels. Les autres primitifs deviennent des nœuds texte.
 
-`jods/h` crée **uniquement des éléments HTML**. Pour le SVG, utilisez `jods/html` ou `document.createElementNS`. Ne passez pas de chaînes non fiables à `onclick` ou à `.innerHTML`. Placez le texte utilisateur dans les enfants / `textContent`.
+`jods/h` crée **uniquement des éléments HTML**. Pour le SVG, utilisez `jods/html` ou `document.createElementNS`. Dans un template, écrivez `href` en SVG, pas l'ancien `xlink:href`. Ne passez pas de chaînes non fiables à `onclick` ou à `.innerHTML`. Placez le texte utilisateur dans les enfants / `textContent`.
 
 ## `jods/element` brut {#element}
 
 Le même compteur avec du DOM brut et sans aide de markup. `build(root)` s'exécute **une fois** par instance ; les écouteurs vivent sur les boutons ; mettez en cache le `<b>`. Enregistrement : [Idiomes partagés](#shared-idioms).
 
 ```js
-// counter-card.ts
+// counter-card.js
 import { JodsElement } from "jods/element";
 import { counter } from "./stores";
 
 class XCounter extends JodsElement {
-  build(root: HTMLElement | ShadowRoot) {
+  build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -170,7 +170,7 @@ XCounter.define("x-counter");
 
 ## `static props` {#static-props}
 
-Déclarez les props par instance avec un objet simple de valeurs par défaut. Les types viennent de `typeof` sur chaque défaut. Les clés primitives deviennent des propriétés d'instance réactives et des attributs observés en kebab-case. Les clés objet, `null`, `undefined` et fonction restent en JS uniquement. Utilisez cela pour le passage de props parent-enfant.
+Déclarez les props par instance avec un objet simple de valeurs par défaut. Les types viennent de `typeof` sur chaque défaut. Les clés primitives deviennent des propriétés d'instance réactives et des attributs observés en kebab-case. Les clés objet, `null`, `undefined` et fonction restent en JS uniquement. Utilisez cela pour le passage de props parent-enfant. L'élément lui-même se rend de nouveau quand une prop change. Un autre élément qui la lit, par exemple avec `ancestor()`, non : ce dont les deux ont besoin va dans un store.
 
 ```js
 // badge-card.ts
@@ -202,7 +202,7 @@ Trois façons de passer des props :
 2. **Liaison parent-enfant** dans `jods/html` (``.prop=${value}``) et `jods/h` (`h("x-badge", { label, maxItems, ".user": user })`)
 3. **Assignation directe de propriété JS** après `createElement` / `querySelector` (fonctionne aussi pour les objets, tableaux et fonctions) :
 
-```js
+```ts
 const badge = document.createElement("x-badge") as XBadge;
 // or: const badge = document.querySelector<XBadge>("x-badge");
 badge.label = "Orders";
@@ -319,6 +319,7 @@ class XItems extends JodsElement {
     return html`${items.join(",")}`;
   }
 }
+XItems.define("x-items");
 const a = new XItems();
 const b = new XItems();
 a.items.push("x"); // TypeError in development (frozen shared default)
@@ -344,7 +345,7 @@ import counterStyles from "./counter.css?inline";
 class XCounter extends JodsElement {
   static shadow = true;
   static styles = counterStyles;
-  build(root: HTMLElement | ShadowRoot) {
+  build(root) {
     const dec = document.createElement("button");
     const inc = document.createElement("button");
     dec.textContent = "-";
@@ -423,13 +424,13 @@ Voir [Créer des Web Components](./web-components#own-fields-not-reactive) et [C
 ## Cycle de vie
 
 ```
-first connect:  build(root) → onconnect → subscribe → render (sync)
-store change:   schedule → render (one microtask)
-disconnect:     unsubscribe → ondisconnect → abort this.signal
-reconnect:      onconnect → subscribe → render (sync)   // build skipped
+first connect:  build(root) → onconnect → render
+store change:   render, once, when your code is done
+disconnect:     ondisconnect → abort this.signal
+reconnect:      onconnect → render   // no build
 ```
 
-À partir de la 4.6, `onrender()` s'exécute juste après chaque rendu, avant que le navigateur n'affiche la page. Elle est ignorée si `render()` lève une erreur, une erreur dans cette méthode est affichée dans la console, et une boucle d'écritures dans le store s'arrête après 8 rendus. [Exemple](./web-components#after-render).
+`onrender()` s'exécute juste après chaque rendu, avant que le navigateur n'affiche la page. Elle est ignorée si `render()` lève une erreur, et une erreur dans cette méthode est affichée dans la console. Si elle change ce que `render()` lit, l'élément se rend de nouveau, deux fois de plus au maximum. [Exemple](./web-components#after-render).
 
 ## Plusieurs stores {#several-stores}
 
@@ -446,21 +447,14 @@ class Summary extends JodsElement {
 Summary.define("x-summary");
 ```
 
-`render()` suit automatiquement chaque store jods qu'il lit. Chaque store suit les
-dépendances fines de ce rendu (et des rendus suivants), donc les clés non lues ne
-repeignent pas. Un changement d'une clé lue sur l'un ou l'autre store planifie un seul re-rendu.
+`render()` suit chaque store qu'il lit, et dans chacun seulement les valeurs qu'il a lues. Quand plusieurs changent, il s'exécute une seule fois.
 
-Un champ `stores = [counter, todos]` fonctionne toujours. Utilisez-le pour les stores `subscribe()` personnalisés, ou lorsqu'un store doit
-repeindre même si un `render()` donné ne le lit pas.
-
-:::note ⚠️ Mises en garde du suivi automatique
-
-- `json(store)` et `store.getState()` dans `render()` lisent tout le store, donc l'élément se rend après chaque changement. Avant la 5.0, ils ne sont pas suivis : déclarez-y `store` ou `stores`.
-- Si `render()` lève avant toute lecture de store, l'élément ne s'est pas encore abonné et ne se rétablira pas automatiquement sur les écritures de store ultérieures tant que vous n'appelez pas `update()` ou qu'un attribut observé ne change.
-- Une lecture-modification-écriture dans `render()` (telle que `telemetry.renders += 1`) lit la clé et abonne l'élément à sa propre écriture, donc gardez les écritures dans les gestionnaires d'événements ou des compteurs locaux.
-- `update()` et les attributs observés pendant le rendu de connexion ne planifient pas un autre rendu. Une écriture de store jods pendant le premier rendu de connexion ne repeint pas non plus (l'affichage peut rester en retard sur ce store). Préférez écrire depuis les gestionnaires d'événements. Un store personnalisé qui notifie pendant `subscribe()` et est écrit pendant le premier rendu de connexion suit pour que l'affichage corresponde. Une reconnexion ou un rendu ultérieur qui écrit un store qu'il lit suit une fois. Le plafond de 8 tours arrête toujours un `render()` ultérieur qui continue d'appeler `update()`.
-
-:::
+- **`json(store)` dans `render()` lit tout,** donc l'élément se rend après chaque changement de ce store.
+- **Ne changez pas dans `render()` ce qu'il lit,** comme dans `telemetry.renders += 1`. Il s'exécute de nouveau pour cela, deux fois de plus au maximum. Changez les stores dans des gestionnaires d'événements.
+- **Un `render()` qui écrit une clé du store qu'il a lue, pose un attribut observé, ou appelle `this.update()` peint au plus 3 fois.** En version 6, il peignait une fois. En développement, une clé du store que `render()` écrit affiche `[jods] render() changes "n", which it also reads, each time it runs. It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change.`
+- **Un `render()` qui continue de demander à dessiner peint au plus 3 fois.** En version 6, il s'arrêtait après 8 peintures, et la console affichait `[jods/element] render spin cap`. La version 7 n'avertit pas en production. En développement, la console affiche `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.`
+- **Il ne suit rien avant d'avoir lu quelque chose.** Si le premier `render()` lève une erreur avant cela, ou s'arrête sur une variable ordinaire, comme dans `if (!ready) return null`, appelez `this.update()` quand il doit s'exécuter de nouveau. Mieux : mettez `ready` dans un store.
+- **Un store d'une autre bibliothèque n'est pas suivi.** [Écoutez-le vous-même](../upgrading#other-store).
 
 ## Recettes
 
@@ -538,13 +532,18 @@ Pour les props hors attributs, appelez `this.update()` depuis le setter vous-mê
 
 Si l'hôte a déjà un `shadowRoot` (depuis SSR / `<template shadowrootmode="open">`), `JodsElement` le réutilise et n'appelle pas `attachShadow` à nouveau. Placez le markup dans ce template. `build(root)` s'exécute tout de même une fois pour câbler les écouteurs et mettre en cache les nœuds.
 
-Définissez `static shadow = true` lorsque vous comptez rendre dans ce shadow root. En développement (`process.env.NODE_ENV !== "production"`), si `connectedCallback` trouve un `shadowRoot` ouvert et que `static shadow` n'est pas défini, `jods/element` avertit que `render()` cible le Light DOM tandis que le Shadow DOM déclaratif le masque. Les builds de production retirent l'avertissement.
+Définissez `static shadow = true` lorsque vous comptez rendre dans ce shadow root. Dans la version de développement, si `connectedCallback` trouve un `shadowRoot` ouvert et que `static shadow` n'est pas défini, `jods/element` avertit que `render()` cible le Light DOM tandis que le Shadow DOM déclaratif le masque. Les builds de production retirent l'avertissement.
 
 ### HTML venant d'un serveur {#static-hydrate}
 
-**Le HTML est déjà correct et vous n'en changez que des parties ? Alors cette option est inutile.** Modifiez les éléments déjà présents. Ils gardent le focus et leurs écouteurs :
+**Le HTML est déjà correct et vous n'en changez que des parties ?** Alors modifiez les éléments déjà présents. Ils gardent le focus et leurs écouteurs :
 
 ```js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
+
+const site = store({ page: "/a" });
+
 class NavLinks extends JodsElement {
   render() {
     for (const link of this.querySelectorAll("a")) {
@@ -555,72 +554,71 @@ class NavLinks extends JodsElement {
 NavLinks.define("nav-links");
 ```
 
-`static hydrate = true` sert à l'autre cas : `render()` renvoie une template `html` de `jods/html/hydrate` et le serveur a déjà écrit un markup correspondant. À la première connexion, jods adopte ces nœuds sur place, attache les gestionnaires `@event` et écrit les valeurs courantes dans les trous existants. Les mises à jour suivantes patchent les mêmes nœuds, donc le focus d'un bouton ou d'un champ reste. Importez `html` depuis `jods/html` quand l'app n'hydrate pas : cette entrée reste le défaut le plus petit.
-
-Si le HTML du serveur ne correspond pas à la structure de la template, jods le remplace par un rendu neuf pour que les contrôles marchent encore. En développement, un avertissement dit que le HTML ne correspondait pas. Les éléments et les textes fixes sont comparés. Les espaces et les commentaires peuvent être différents : la page reçoit ceux de la template. Ce qu'un autre composant a dessiné en lui-même n'est pas comparé non plus. Les attributs fixes ne sont pas comparés. L'un d'eux peut être différent dans le navigateur ? Alors faites-en une valeur, comme `?disabled=${!ready}`.
-
-Un `render()` qui renvoie un `Node` garde encore le HTML du serveur jusqu'au premier changement, car il n'y a pas de template à adopter.
-
-Avec cette option, `onrender()` (à partir de la 4.6) s'exécute la première fois avant `onconnect()`. Après une adoption réussie, il voit le HTML hydraté.
-
-**Les règles exactes.** À la première connexion, lorsque la racine de rendu a déjà un `firstElementChild` avant que `build()` ne s'exécute et que la connexion n'est pas sale, `render()` s'exécute pour que le suivi automatique enregistre les lectures du store. S'il renvoie un résultat `html`, jods essaie d'adopter les nœuds existants. Les coquilles vides ne contenant que des espaces s'affichent toujours immédiatement, même si `build()` ajoute un enfant. Les attributs du parseur et de `innerHTML` ne salissent pas l'hydratation. Les écritures de props avant la connexion, `setAttribute()` programmatique et toute reconnexion sautent l'adoption et valident un DOM frais. Un `onconnect()` limité aux écouteurs conserve l'arbre adopté. Les écritures de store, de prop ou `setAttribute()` dans `onconnect()` mettent à jour l'arbre adopté sur place. Sans `static hydrate = true`, la connexion remplace toujours immédiatement le markup statique.
-
-Light DOM :
+**Le serveur écrit ce que dessine une template ?** Prenez `html` de `jods/html/hydrate`. Le premier dessin garde les éléments déjà présents : un champ ne perd ni le focus ni ce que quelqu'un a tapé, et le bouton marche tout de suite :
 
 ```html
-<counter-el><b>0</b></counter-el>
+<like-button><button>3 likes</button></like-button>
 ```
 
 ```js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
 import { html } from "jods/html/hydrate";
 
-class CounterEl extends JodsElement {
-  static hydrate = true;
+const post = store({ likes: 3 });
+
+class LikeButton extends JodsElement {
   render() {
-    return html`<b>${counter.count}</b>`;
+    return html`<button @click=${() => post.likes++}>${post.likes} likes</button>`;
   }
 }
-CounterEl.define("counter-el");
+LikeButton.define("like-button");
 ```
 
-Shadow DOM déclaratif ouvert (à combiner avec `static shadow = true`) :
+Avec un shadow root, c'est pareil. Ajoutez `static shadow = true` et laissez le serveur écrire `<template shadowrootmode="open">` autour du contenu.
 
-```html
-<counter-el>
-  <template shadowrootmode="open"><b>0</b></template>
-</counter-el>
-```
+| Dans le HTML du serveur | |
+| --- | --- |
+| Espaces, sauts de ligne, commentaires | Ils peuvent être différents. La page reçoit ceux de la template |
+| Éléments et textes fixes | Ce doivent être ceux de la template. Sinon, tout est redessiné, et en développement un avertissement le dit |
+| Valeurs | Elles peuvent être différentes. La page montre les vôtres |
+| Attributs fixes, comme `class="live"` | Personne ne les regarde, donc ceux du serveur restent. L'un d'eux peut être différent dans le navigateur ? Faites-en une valeur : `?disabled=${!ready}` |
+| Ce qu'un autre composant dessine en lui-même | Il le reprend lui-même |
+
+**Un champ avec `.value=${form.name}` montre ce que dit le store,** même si quelqu'un a tapé avant l'arrivée de votre script. Mettez-le donc d'abord dans le store. `onconnect()` s'exécute avant le premier dessin :
 
 ```js
+import { store } from "jods";
+import { JodsElement } from "jods/element";
 import { html } from "jods/html/hydrate";
 
-class CounterEl extends JodsElement {
-  static shadow = true;
-  static hydrate = true;
+const form = store({ name: "" });
+
+class NameField extends JodsElement {
+  onconnect() {
+    const field = this.querySelector("input"); // du serveur
+    if (field) form.name = field.value;
+  }
   render() {
-    return html`<b>${counter.count}</b>`;
+    return html`<input .value=${form.name} @input=${(event) => (form.name = event.target.value)}>`;
   }
 }
-CounterEl.define("counter-el");
 ```
 
-Points d'attention :
+**Chargez le script sans `async` :** `<script type="module" src="/app.js"></script>` s'exécute quand tout le HTML est là. Avec `async`, il peut s'exécuter au milieu, et quelque chose se retrouve alors deux fois sur la page.
 
-- L'adoption compare les noms de balise et les positions des trous. Des éléments en trop ou manquants comptent comme un écart et passent à un rendu neuf.
-- Les attributs statiques de la template, comme `class="live"`, ne sont pas réécrits à l'adoption. Le HTML du serveur doit déjà utiliser les mêmes attributs statiques.
-- Les valeurs saisies dans des champs de formulaire avant l'upgrade peuvent être écrasées quand l'hydratation écrit `.value` depuis le store. Gardez la saisie dans le store, ou lisez le champ vivant dans `render()`.
-- L'adoption ne s'exécute qu'à la première connexion. Une reconnexion valide l'état courant. Si les nœuds adoptés sont encore dans la racine, ce commit les patche sur place.
-- Un `onconnect()` limité aux écouteurs conserve le DOM SSR adopté.
+Sans HTML venant d'un serveur, `jods/html` fait la même chose avec moins de code. Un `Node` que renvoie `render()` remplace ce que le serveur a envoyé.
 
 ## Interop Lit {#lit}
 
 ```js
+import { onUpdate } from "jods";
 import { LitElement, html } from "lit";
 
 class LitCounter extends LitElement {
   connectedCallback() {
     super.connectedCallback();
-    this.stop = counter.subscribe(() => this.requestUpdate());
+    this.stop = onUpdate(counter, () => this.requestUpdate()); // ne lit rien : s'exécute à chaque changement
   }
   disconnectedCallback() {
     this.stop?.();
@@ -634,20 +632,22 @@ class LitCounter extends LitElement {
 
 ## Toujours à votre charge
 
-- Lisez le store dans `render()`, par exemple `counter.count`. `subscribe()` ne passe pas d'arguments (à partir de la 5.0). Une fonction qui ne lit rien s'exécute après chaque changement.
-- Les dépendances sont **re-suivies à chaque notification** (et à chaque paint `JodsElement`). Les clés que vous commencez à lire après qu'une condition bascule plus tard sont suivies à ce passage, et les clés que vous arrêtez de lire ne notifient plus cet abonné.
-- Patchez les nœuds dans `render()`, renvoyez `html\`...\``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds de style de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez le nœud de style dans le tableau.
+- Lisez le store dans `render()`, par exemple `counter.count`. Un callback de `onUpdate()` ne reçoit pas d'arguments. S'il ne lit rien, il s'exécute quand quelque chose a changé, aussi dans un store où celui-ci a été mis.
+- Ce qui est lu est **noté de nouveau à chaque exécution**. Ce que vous ne lisez qu'après le changement d'une condition est suivi à partir de là, et ce que vous ne lisez plus n'est plus suivi.
+- Patchez les nœuds dans `render()`, renvoyez `` html`...` ``, ou renvoyez un `Node` / `Node[]` depuis `h(...)`. Ne réassignez pas `innerHTML` (perd le focus / l'état des inputs). Préférez les mises à jour de listes avec clé plutôt que d'effacer les enfants. Renvoyer `undefined` conserve un rendu impératif. Renvoyer `null` / `false` vide `this.root`. Renvoyer `Node` / `Node[]` remplace les nœuds de style de `build(root)` ; utilisez `adoptedStyleSheets` ou renvoyez le nœud de style dans le tableau.
 - Placez le texte utilisateur dans `textContent`, jamais en HTML.
 - En shadow DOM, écoutez sur les nœuds dans `root`, pas sur l'hôte (`event.target` est retargeté).
 - Appelez `this.update()` depuis les setters de propriétés personnalisées. Les setters `static props` et les attributs observés le font déjà.
 
-Un `render()` qui lève est capturé et journalisé avec `console.error`. Corrigez le bug. S'il a levé avant toute lecture de store, appelez `update()` (ou changez un attribut observé) pour que l'élément puisse s'abonner et peindre à nouveau. Les cas limites de timing du rendu de connexion sont sous [Mises en garde du suivi automatique](#several-stores).
+Un `render()` qui lève est capturé et journalisé avec `console.error`. Corrigez le bug. S'il a lu quelque chose avant, il s'exécute de nouveau quand cela change. Sinon, appelez `update()`. [Ce qu'il suit](#several-stores)
 
 ## `HTMLElement` brut {#html-element}
 
-Recette minimale (~15 lignes). Vous gérez vous-même la garde de construction et le regroupement. Elle n'utilise pas `jods/element`.
+Recette minimale (~15 lignes). Vous veillez à ne construire qu'une seule fois. Elle n'utilise pas `jods/element`.
 
 ```js
+import { onUpdate } from "jods";
+
 class XCounter extends HTMLElement {
   connectedCallback() {
     if (!this.built) {
@@ -656,7 +656,7 @@ class XCounter extends HTMLElement {
       this.querySelector("#inc").onclick = () => counter.count++;
       this.querySelector("#dec").onclick = () => counter.count--;
     }
-    this.stop = counter.subscribe(() => this.render());
+    this.stop = onUpdate(counter, () => this.render());
   }
   disconnectedCallback() {
     this.stop?.();
@@ -668,4 +668,4 @@ class XCounter extends HTMLElement {
 customElements.define("x-counter", XCounter);
 ```
 
-`subscribe()` rappelle immédiatement, donc le premier rendu est synchrone. Le regroupement (fusionner plusieurs mutations en un rendu) est quelque chose que vous ajouteriez vous-même avec `queueMicrotask`.
+`onUpdate()` exécute son callback tout de suite pour le premier rendu, puis une fois pour tous les changements d'un événement.

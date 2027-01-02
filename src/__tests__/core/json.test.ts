@@ -4,6 +4,7 @@ import { json } from "../../json";
 import { store } from "../../core/store";
 import { computed } from "../../computed";
 import { onUpdate } from "../../life-cycle/on-update";
+import { flush } from "../../index";
 
 // Define interface with index signature
 interface UserWithDynamicProps {
@@ -19,7 +20,7 @@ describe("json", () => {
     const result = json(testStore);
 
     expect(result).toEqual({ count: 0, name: "test" });
-    expect(result).not.toBe(testStore.getState()); // Should be a new object
+    expect(result).not.toBe(testStore); // Should be a new object
   });
 
   it("should evaluate computed properties", () => {
@@ -149,7 +150,7 @@ describe("json", () => {
         items: [1, 2, 3],
         user: { name: "b" },
       });
-      expect(testStore.getState()).toEqual({
+      expect(json(testStore)).toEqual({
         items: [1, 2, 3],
         user: { name: "b" },
       });
@@ -159,7 +160,7 @@ describe("json", () => {
         user: { name: "a" },
       });
       json(batched);
-      batch(batched, () => {
+      batch(() => {
         batched.items.push(3);
         batched.user.name = "b";
       });
@@ -191,7 +192,7 @@ describe("json", () => {
         protoStore.extra.v = 1;
         expect(Object.keys(json(protoStore).obj)).toEqual(["other"]);
         expect(JSON.stringify(json(protoStore).obj)).toBe('{"other":1}');
-        expect(JSON.stringify(protoStore.getState().obj)).toBe('{"other":1}');
+        expect(JSON.stringify(json(protoStore).obj)).toBe('{"other":1}');
       }
 
       const named = store({
@@ -486,9 +487,11 @@ describe("json", () => {
 
       // In 4.7 it did not hear of this one, and had an old total until `note` changed.
       orders.items.push(30);
+      flush();
       expect(seen).toEqual([60]);
 
       analytics.note = "b";
+      flush();
       expect(spy).toHaveBeenCalledTimes(2);
       expect(seen).toEqual([60, 60]);
     });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { html, render } from "../../html";
+import { flush } from "../../index";
 
 // Setting `.value` moves the caret to the end. See issue #372.
 describe("the caret when `.value` changes in the focused field", () => {
@@ -72,6 +73,7 @@ describe("the caret when `.value` changes in the focused field", () => {
     el.setSelectionRange(2, 2);
     render(root, views.input("apple"));
     el.setRangeText(" pie", el.selectionStart!, el.selectionEnd!, "end");
+    flush();
     expect(el.value).toBe("apple pie");
   });
 
@@ -81,6 +83,7 @@ describe("the caret when `.value` changes in the focused field", () => {
     el.focus();
     el.setSelectionRange(7, 7);
     render(root, views.input("he cat sat on a mat. The end!"));
+    flush();
     expect(Math.abs(el.selectionStart! - 6)).toBeLessThan(5);
   });
 
@@ -94,6 +97,7 @@ describe("the caret when `.value` changes in the focused field", () => {
       const el = root.firstElementChild as Field;
       el.focus();
       render(root, view(b));
+      flush();
       expect(el.value).toBe(b);
     }
   });
@@ -101,6 +105,7 @@ describe("the caret when `.value` changes in the focused field", () => {
   it("a field without the focus does not get it", () => {
     render(root, views.input("abc"));
     render(root, views.input("abcd"));
+    flush();
     expect((root.firstElementChild as Field).value).toBe("abcd");
     expect(document.activeElement).toBe(document.body);
   });
@@ -114,6 +119,7 @@ describe("the caret when `.value` changes in the focused field", () => {
     el.focus();
     el.setSelectionRange(2, 2);
     render(shadow, views.input("oh hello"));
+    flush();
     expect(el.selectionStart).toBe(5);
   });
 
@@ -127,6 +133,7 @@ describe("the caret when `.value` changes in the focused field", () => {
     const el = root.firstElementChild as HTMLElement & { value: number };
     el.focus();
     render(root, view(34));
+    flush();
     expect(el.value).toBe(34);
   });
 });

@@ -5,6 +5,8 @@ import { computed } from "../../../computed";
 import { json } from "../../../json";
 import { assign } from "../../../core/store/engine";
 import { follow } from "../../helpers/follow";
+import { flush, onUpdate } from "../../../index";
+import { printed } from "../../../test/engineTestUtils";
 
 /**
  * Computed freshness: mid-batch reads, array length deps, nested computed replace.
@@ -19,7 +21,6 @@ import { follow } from "../../helpers/follow";
  */
 describe("computed stale / freshness", () => {
   it("cross-store batch: mid-batch computed read is fresh when peer has subscribers", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -28,21 +29,21 @@ describe("computed stale / freshness", () => {
     });
     let mid: number | undefined;
     let subSaw: number | undefined;
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       void s2.b;
       subSaw = s2.dbl as number;
     });
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
       mid = s2.dbl as number;
     });
+    flush();
     expect(mid).toBe(10);
     expect(subSaw).toBe(10);
     expect(s2.dbl).toBe(10);
   });
 
   it("cross-store batch: mid-batch computed stays fresh without peer subscribers", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -50,7 +51,7 @@ describe("computed stale / freshness", () => {
       }),
     });
     let mid: number | undefined;
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
       mid = s2.dbl as number;
     });
@@ -66,13 +67,14 @@ describe("computed stale / freshness", () => {
       }),
     });
     let mid: number | undefined;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.b;
     });
-    batch(s, () => {
+    batch(() => {
       s.b = 5;
       mid = s.dbl as number;
     });
+    flush();
     expect(mid).toBe(10);
     expect(s.dbl).toBe(10);
   });
@@ -115,7 +117,7 @@ describe("computed stale / freshness", () => {
     expect([...ref]).toEqual([1, 2]);
     expect([...s.items]).toEqual([1, 2]);
     expect(json(s).items).toEqual([1, 2]);
-    expect(s.getState().items).toEqual([1, 2]);
+    expect(json(s).items).toEqual([1, 2]);
 
     ref.push(4);
     ref.length = 1;
@@ -188,16 +190,18 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.len as number);
     });
     seen.length = 0;
 
     s.items.push(3);
+    flush();
     expect(s.len).toBe(3);
     expect(seen.at(-1)).toBe(3);
 
     s.items.unshift(0);
+    flush();
     expect(s.len).toBe(4);
     expect(seen.at(-1)).toBe(4);
   });
@@ -231,12 +235,11 @@ describe("computed stale / freshness", () => {
     expect(s.obj.val).toBe(20);
   });
 
-  it("nested computed assignment updates getState signal-held definition", () => {
+  it("a computed value that is put into an object is in json()", () => {
     const s = store({ obj: { a: 2, val: 0 } });
     s.obj.val = computed(() => s.obj.a + 1);
     expect(s.obj.val).toBe(3);
-    const snap = s.getState() as { obj: { val: unknown } };
-    expect(typeof snap.obj.val).toBe("function");
+    expect(json(s).obj.val).toBe(3);
   });
 
   it("standalone computed depending on store-path length notifies its subscribers", () => {
@@ -279,7 +282,7 @@ describe("computed stale / freshness", () => {
     unrelatedRuns = 0;
 
     const beforeUnrelated = s.unrelated;
-    batch(s, () => {
+    batch(() => {
       s.a = 3;
       // Mid-batch reads of unrelated must not recompute.
       expect(s.unrelated).toBe(beforeUnrelated);
@@ -294,7 +297,6 @@ describe("computed stale / freshness", () => {
   });
 
   it("chained inner→outer stays fresh across cross-store batch and multi-write mid-reads", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       inner: computed(function (this: { b: number }) {
@@ -307,7 +309,7 @@ describe("computed stale / freshness", () => {
     expect(s2.outer).toBe(3);
 
     let midOuter: number | undefined;
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
       midOuter = s2.outer as number;
       s2.b = 7;
@@ -351,29 +353,31 @@ describe("computed stale / freshness", () => {
   it("array mutator notifies length observers once", () => {
     const s = store({ items: [1, 2] as number[] });
     const sub = vi.fn();
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items.length;
       sub();
     });
     sub.mockClear();
 
     s.items.push(3);
+    flush();
     expect(sub).toHaveBeenCalledTimes(1);
 
-    sub.mockClear();
     s.items.reverse();
-    expect(sub).toHaveBeenCalledTimes(0); // the length is the same
+    flush();
+    expect(sub).toHaveBeenCalledTimes(2); // the length is the same, but a list counts as a whole
   });
 
   it("nested computed replace notifies subscribers once with a fresh value", () => {
     const s = store({ obj: { a: 2, val: 5 } });
     const snaps: unknown[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       snaps.push(s.obj.val);
     });
     snaps.length = 0;
 
     s.obj.val = computed(() => s.obj.a * 10);
+    flush();
     expect(snaps).toHaveLength(1);
     expect(snaps[0]).toBe(20);
     expect(s.obj.val).toBe(20);
@@ -419,19 +423,22 @@ describe("computed stale / freshness", () => {
   it("store-path length computed stays fresh across repeated pushes with a subscriber", () => {
     const s = store({ box: { items: [1] as number[] } });
     const len = computed(() => s.box.items.length);
+    flush();
     expect(len()).toBe(1);
 
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(len() as number);
     });
     seen.length = 0;
 
     s.box.items.push(2);
+    flush();
     expect(seen).toEqual([2]);
     expect(len()).toBe(2);
 
     s.box.items.push(3);
+    flush();
     expect(seen.at(-1)).toBe(3);
     expect(len()).toBe(3);
   });
@@ -441,19 +448,22 @@ describe("computed stale / freshness", () => {
     const sum = computed(
       () => (s.items[0] as number) + (s.items[1] as number) + (s.items[2] as number)
     );
+    flush();
     expect(sum()).toBe(6);
 
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(sum() as number);
     });
     seen.length = 0;
 
     s.items.reverse();
+    flush();
     expect(seen).toEqual([]);
     expect(sum()).toBe(6);
     expect([...s.items]).toEqual([3, 2, 1]);
     s.items[0] = 4;
+    flush();
     expect(seen).toEqual([7]);
   });
 
@@ -465,7 +475,7 @@ describe("computed stale / freshness", () => {
     expect(s.box.items.length).toBe(3);
 
     const seen: Array<[number, number, number]> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push([
         s.box.items[0] as number,
         s.box.items[1] as number,
@@ -475,6 +485,7 @@ describe("computed stale / freshness", () => {
     seen.length = 0;
 
     s.box.items.shift();
+    flush();
     expect(seen).toEqual([[2, 3, 2]]);
   });
 
@@ -483,12 +494,13 @@ describe("computed stale / freshness", () => {
     expect(s.items.length).toBe(2);
 
     const lengths: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       lengths.push(s.items.length);
     });
     lengths.length = 0;
 
     s.items[5] = 9;
+    flush();
     expect(lengths).toEqual([6]);
     expect(s.items.length).toBe(6);
     expect(s.items[5]).toBe(9);
@@ -497,12 +509,13 @@ describe("computed stale / freshness", () => {
   it("subscriber reading getState sees nested write after set", () => {
     const s = store({ obj: { a: 1 } });
     const seen: number[] = [];
-    s.subscribe(() => {
-      seen.push((s.getState() as { obj: { a: number } }).obj.a);
+    onUpdate(s, () => {
+      seen.push((json(s) as { obj: { a: number } }).obj.a);
     });
     seen.length = 0;
 
     s.obj.a = 99;
+    flush();
     expect(seen).toEqual([99]);
     expect(s.obj.a).toBe(99);
   });
@@ -520,11 +533,12 @@ describe("computed stale / freshness", () => {
   it("re-entrant write after subscriber recompute leaves computed fresh", () => {
     const s = store({ count: 0 });
     const c = computed(() => s.count * 10);
+    flush();
     expect(c()).toBe(0);
 
     let ready = false;
     let phase = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void c();
       if (!ready) return;
       if (phase === 0) {
@@ -535,6 +549,7 @@ describe("computed stale / freshness", () => {
     ready = true;
 
     s.count = 1;
+    flush();
     expect(c()).toBe(20);
     expect(s.count).toBe(2);
   });
@@ -547,12 +562,13 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.first as number);
     });
     seen.length = 0;
 
     s.items[0] = 99;
+    flush();
     expect(seen).toEqual([99]);
     expect(s.first).toBe(99);
   });
@@ -603,18 +619,18 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.len as number);
     });
     seen.length = 0;
 
     s.box.items.push(3);
+    flush();
     expect(seen).toEqual([3]);
     expect(s.len).toBe(3);
   });
 
   it("cross-store batch: peer subscriber reading only computed is notified", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -622,14 +638,15 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(s2.dbl as number);
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
+    flush();
     expect(seen).toEqual([10]);
     expect(s2.dbl).toBe(10);
   });
@@ -649,12 +666,13 @@ describe("computed stale / freshness", () => {
     void c();
     const s2 = store({ dummy: 0 });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(c() as number);
     });
     seen.length = 0;
 
     s.items.push(3);
+    flush();
     expect(seen).toEqual([30]);
     expect(c()).toBe(30);
   });
@@ -664,12 +682,13 @@ describe("computed stale / freshness", () => {
     const c = computed(() => s.obj.a);
     void c();
     const seen: (number | undefined)[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number | undefined);
     });
     seen.length = 0;
 
     delete s.obj.a;
+    flush();
     expect(seen).toEqual([undefined]);
     expect(c()).toBeUndefined();
   });
@@ -679,12 +698,13 @@ describe("computed stale / freshness", () => {
     const c = computed(() => s.items[0] as number | undefined);
     void c();
     const seen: (number | undefined)[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number | undefined);
     });
     seen.length = 0;
 
     delete s.items[0];
+    flush();
     expect(seen).toEqual([undefined]);
     expect(c()).toBeUndefined();
   });
@@ -693,21 +713,21 @@ describe("computed stale / freshness", () => {
     const s = store({ items: [1, 2] as number[] });
     let later = 0;
     let ready = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items.length;
       if (!ready) return;
       throw new Error("sub");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items.length;
       if (!ready) return;
       later++;
     });
     ready = true;
 
-    expect(() => {
+    expect(printed(() => {
       s.items.push(3);
-    }).toThrow("sub");
+    })).toContain("sub");
     expect(later).toBe(1);
     expect(s.items.length).toBe(3);
   });
@@ -716,21 +736,21 @@ describe("computed stale / freshness", () => {
     const s = store({ items: [1, 2] as number[] });
     let later = 0;
     let ready = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items[0];
       if (!ready) return;
       throw new Error("sub");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items[0];
       if (!ready) return;
       later++;
     });
     ready = true;
 
-    expect(() => {
+    expect(printed(() => {
       s.items[0] = 9;
-    }).toThrow("sub");
+    })).toContain("sub");
     expect(later).toBe(1);
     expect(s.items[0]).toBe(9);
   });
@@ -739,21 +759,21 @@ describe("computed stale / freshness", () => {
     const s = store({ items: [1, 2, 3] as number[] });
     let later = 0;
     let ready = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items.length;
       if (!ready) return;
       throw new Error("sub");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items.length;
       if (!ready) return;
       later++;
     });
     ready = true;
 
-    expect(() => {
+    expect(printed(() => {
       s.items.length = 1;
-    }).toThrow("sub");
+    })).toContain("sub");
     expect(later).toBe(1);
     expect(s.items.length).toBe(1);
   });
@@ -767,15 +787,17 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.o.x;
       seen.push(s.dbl as number);
     });
     seen.length = 0;
 
     s.o.x = 2;
+    flush();
     expect(seen).toEqual([2]);
     s.b = 6;
+    flush();
     expect(seen).toEqual([2, 12]);
   });
 
@@ -788,15 +810,17 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items.length;
       seen.push(s.dbl as number);
     });
     seen.length = 0;
 
     s.items.push(2);
+    flush();
     expect(seen).toEqual([2]);
     s.b = 6;
+    flush();
     expect(seen).toEqual([2, 12]);
   });
 
@@ -808,21 +832,22 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.dbl as number);
     });
     seen.length = 0;
 
-    batch(s, () => {
+    batch(() => {
       s.b = 5;
     });
+    flush();
     expect(seen).toEqual([10]);
     s.b = 6;
+    flush();
     expect(seen).toEqual([10, 12]);
   });
 
   it("follow-up write notifies after cross-store batch", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -830,16 +855,18 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(s2.dbl as number);
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
+    flush();
     expect(seen).toEqual([10]);
     s2.b = 6;
+    flush();
     expect(seen).toEqual([10, 12]);
   });
 
@@ -847,13 +874,14 @@ describe("computed stale / freshness", () => {
     const s = store({ obj: { a: 1 } });
     json(s);
     const seenInSub: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.obj.a;
       seenInSub.push(json(s).obj.a);
     });
     seenInSub.length = 0;
 
     s.obj.a = 99;
+    flush();
     expect(seenInSub).toEqual([99]);
     expect(json(s).obj.a).toBe(99);
   });
@@ -862,13 +890,14 @@ describe("computed stale / freshness", () => {
     const s = store({ box: { items: [1, 2] as number[] } });
     json(s);
     const seenInSub: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.box.items.length;
       seenInSub.push(json(s).box.items.length);
     });
     seenInSub.length = 0;
 
     s.box.items.push(3);
+    flush();
     expect(seenInSub).toEqual([3]);
     expect(json(s).box.items.length).toBe(3);
   });
@@ -877,13 +906,14 @@ describe("computed stale / freshness", () => {
     const s = store({ items: [1, 2] as number[] });
     json(s);
     const seenInSub: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.items[0];
       seenInSub.push(json(s).items[0] as number);
     });
     seenInSub.length = 0;
 
     s.items[0] = 99;
+    flush();
     expect(seenInSub).toEqual([99]);
     expect(json(s).items[0]).toBe(99);
   });
@@ -897,18 +927,21 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.total as number);
     });
+    flush();
     seen.length = 0;
+    flush();
 
     s.items[0] = 99;
+    flush();
     s.b = 10;
+    flush();
     expect(seen).toEqual([100, 109]);
   });
 
   it("cross-store batch does not leak stale cur snapshots", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -916,7 +949,7 @@ describe("computed stale / freshness", () => {
       }),
     });
     const seenGlobal: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       void s2.dbl;
     });
     follow(s2, (cur) => {
@@ -924,35 +957,36 @@ describe("computed stale / freshness", () => {
     });
     seenGlobal.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
     s2.b = 9;
     // Follow-up must see b=9 (not a leaked batch snapshot of 5).
+    flush();
     expect(seenGlobal.at(-1)).toBe(9);
     expect(seenGlobal).toContain(5);
 
     const seenAgain: number[] = [];
-    const a = store({ x: 0 });
     const b = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
         return this.b * 2;
       }),
     });
-    b.subscribe(() => {
+    onUpdate(b, () => {
       void b.dbl;
     });
     follow(b, (cur) => {
       seenAgain.push(cur.b);
     });
     seenAgain.length = 0;
-    batch(a, () => {
+    batch(() => {
       b.b = 5;
     });
-    batch(a, () => {
+    batch(() => {
       b.b = 9;
     });
+    flush();
     expect(seenAgain).toEqual([5, 9]);
   });
 
@@ -960,14 +994,15 @@ describe("computed stale / freshness", () => {
     const s1 = store({ a: 1 });
     const s2 = store({ dummy: 0 });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(s1.a);
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
+    flush();
     expect(seen).toEqual([5]);
   });
 
@@ -977,42 +1012,49 @@ describe("computed stale / freshness", () => {
     const seen1: number[] = [];
     const seenGlobal: Array<{ cur: number; prev: number }> = [];
     const seenWhole: string[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       void s2.c;
       seen1.push(s1.a);
     });
     follow(s2, (cur, prev) => {
       seenGlobal.push({ cur: cur.b, prev: prev!.b });
     });
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seenWhole.push("call");
     });
     seen1.length = 0;
     seenGlobal.length = 0;
     seenWhole.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
+    flush();
     expect(seen1).toEqual([5]);
     expect(seenGlobal).toEqual([]);
     expect(seenWhole).toEqual([]);
 
     s2.b = 20;
+    flush();
     expect(seenGlobal).toEqual([{ cur: 20, prev: 10 }]);
   });
 
   it("sequential top-level writes notify once each", () => {
     const s = store({ x: 0 });
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.x);
     });
+    flush();
     seen.length = 0;
+    flush();
 
     s.x = 1;
+    flush();
     s.x = 2;
+    flush();
     s.x = 3;
+    flush();
     expect(seen).toEqual([1, 2, 3]);
   });
 
@@ -1021,21 +1063,21 @@ describe("computed stale / freshness", () => {
     const c = computed(() => s.a * 2);
     const seenC: number[] = [];
     let boom = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.a;
       if (boom) throw new Error("sub1 fail");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seenC.push(c() as number);
     });
     seenC.length = 0;
 
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       assign(s, {
         a: 2,
       });
-    }).toThrow("sub1 fail");
+    })).toContain("sub1 fail");
     boom = false;
     expect(seenC).toEqual([4]);
 
@@ -1054,8 +1096,10 @@ describe("computed stale / freshness", () => {
     seen.length = 0;
 
     s.q = 1;
+    flush();
     expect(seen).toEqual([[1, 2]]);
     s.a = 3;
+    flush();
     expect(seen).toEqual([
       [1, 2],
       [1, 6],
@@ -1066,12 +1110,13 @@ describe("computed stale / freshness", () => {
     const s = store({ prop: 1 as number | undefined, other: 0 });
     const c = computed(() => s.prop);
     const seen: Array<number | undefined> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number | undefined);
     });
     seen.length = 0;
 
     delete s.prop;
+    flush();
     expect(seen).toEqual([undefined]);
     expect(c()).toBeUndefined();
   });
@@ -1091,6 +1136,7 @@ describe("computed stale / freshness", () => {
     seenDefault.length = 0;
 
     s.q = 1;
+    flush();
     expect(seenRest).toEqual([[1, 2]]);
     expect(seenDefault).toEqual([[1, 2]]);
   });
@@ -1134,11 +1180,13 @@ describe("computed stale / freshness", () => {
       const s = store({ a: 1, q: 0 });
       const c = computed(() => s.a * 2);
       const seen: number[] = [];
-      s.subscribe(makeSub(() => c() as number, seen));
+      onUpdate(s, makeSub(() => c() as number, seen));
       seen.length = 0;
       s.q = 1;
+      flush();
       expect(seen).toEqual([]);
       s.a = 2;
+      flush();
       expect(seen).toEqual([4]);
     }
   });
@@ -1164,6 +1212,7 @@ describe("computed stale / freshness", () => {
     seenIn.length = 0;
 
     s.q = 1;
+    flush();
     expect(seenLen).toEqual([[2, 2]]);
     expect(seenKeys).toEqual([["a,q", 2]]);
     expect(seenIn).toEqual([[true, 2]]);
@@ -1179,9 +1228,11 @@ describe("computed stale / freshness", () => {
     clones.length = 0;
 
     s.items.push(3);
+    flush();
     expect(clones).toEqual([[1, 2, 3]]);
 
     s.items[0] = 9;
+    flush();
     expect(clones).toEqual([
       [1, 2, 3],
       [9, 2, 3],
@@ -1213,17 +1264,19 @@ describe("computed stale / freshness", () => {
     const s = store({ a: 1 as number | undefined });
     const c = computed(() => (("a" in s) ? s.a : -1));
     const seen: Array<number | undefined> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number | undefined);
     });
     seen.length = 0;
 
     delete s.a;
+    flush();
     expect("a" in s).toBe(false);
     expect(c()).toBe(-1);
     expect(seen).toEqual([-1]);
 
     s.a = 4;
+    flush();
     expect(c()).toBe(4);
     expect(seen).toEqual([-1, 4]);
   });
@@ -1234,26 +1287,29 @@ describe("computed stale / freshness", () => {
       s.a == null ? undefined : (s.a as number) * 2
     );
     const seen: Array<number | undefined> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number | undefined);
     });
     const direct: Array<number | undefined> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       direct.push(s.a);
     });
     seen.length = 0;
     direct.length = 0;
 
     delete s.a;
+    flush();
     expect(c()).toBeUndefined();
     expect(seen).toEqual([undefined]);
 
     s.a = 4;
+    flush();
     expect(c()).toBe(8);
     expect(seen).toEqual([undefined, 8]);
     expect(direct).toContain(4);
 
     s.a = 5;
+    flush();
     expect(c()).toBe(10);
     expect(seen).toEqual([undefined, 8, 10]);
     expect(direct[direct.length - 1]).toBe(5);
@@ -1264,15 +1320,16 @@ describe("computed stale / freshness", () => {
     const b = store({ y: 0 });
     const seen: string[] = [];
 
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.y}`);
     });
-    a.subscribe(() => {
+    onUpdate(a, () => {
       b.y = a.x * 10;
     });
     seen.length = 0;
 
     a.x = 1;
+    flush();
     expect(seen).toContain("1/10");
     expect(b.y).toBe(10);
   });
@@ -1282,28 +1339,32 @@ describe("computed stale / freshness", () => {
     const c = computed(() => s.top + s.a.b);
     void c();
     const seen: number[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number);
     });
     seen.length = 0;
 
     s.a.b = 20;
+    flush();
     expect(seen).toEqual([21]);
     s.top = 2;
+    flush();
     expect(seen).toEqual([21, 22]);
   });
 
   it("nested then top-level write notifies once each without computed", () => {
     const s = store({ x: 0, a: { b: 0 } });
     const seen: Array<[number, number]> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push([s.a.b, s.x]);
     });
     seen.length = 0;
 
     s.a.b = 2;
+    flush();
     expect(seen).toEqual([[2, 0]]);
     s.x = 5;
+    flush();
     expect(seen).toEqual([
       [2, 0],
       [2, 5],
@@ -1316,14 +1377,15 @@ describe("computed stale / freshness", () => {
     void c();
     const s2 = store({ dummy: 0 });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(c() as number);
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
+    flush();
     expect(seen).toEqual([10]);
   });
 
@@ -1336,14 +1398,15 @@ describe("computed stale / freshness", () => {
     });
     const s2 = store({ dummy: 0 });
     const seen: number[] = [];
-    s2.subscribe(() => {
+    onUpdate(s2, () => {
       seen.push(s1.dbl as number);
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
+    flush();
     expect(seen).toEqual([10]);
   });
 
@@ -1351,26 +1414,31 @@ describe("computed stale / freshness", () => {
     const s = store({ a: { b: { c: 1 as number | undefined } } });
     json(s);
     const seen: Array<number | undefined> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.a.b.c;
       seen.push(json(s).a.b.c);
     });
     seen.length = 0;
 
     delete s.a.b.c;
+    flush();
     expect(seen).toEqual([undefined]);
   });
 
   it("depth-1 delete notifies after a prior nested write", () => {
     const s = store({ a: { b: 1 as number | undefined } });
     const seen: Array<number | undefined> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(s.a.b);
     });
+    flush();
     seen.length = 0;
+    flush();
 
     s.a.b = 2;
+    flush();
     delete s.a.b;
+    flush();
     expect(seen).toEqual([2, undefined]);
   });
 
@@ -1378,22 +1446,25 @@ describe("computed stale / freshness", () => {
     const s = store({ a: 1 as number | undefined });
     const c = computed(() => s.a);
     const seen: Array<number | undefined> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       seen.push(c() as number | undefined);
     });
     seen.length = 0;
 
     delete s.a;
+    flush();
     expect(c()).toBeUndefined();
     expect(seen).toEqual([undefined]);
 
     assign(s, {
       a: 4,
     });
+    flush();
     expect(c()).toBe(4);
     expect(seen).toEqual([undefined, 4]);
 
     s.a = 5;
+    flush();
     expect(c()).toBe(5);
     expect(seen).toEqual([undefined, 4, 5]);
   });
@@ -1408,7 +1479,7 @@ describe("computed stale / freshness", () => {
     expect(s.c).toBe(1);
 
     let mid: number | undefined;
-    batch(s, () => {
+    batch(() => {
       delete s.a;
       mid = s.c as number;
     });
@@ -1420,16 +1491,18 @@ describe("computed stale / freshness", () => {
     const s = store({ flag: true, b: 5, a: 1 });
     const c = computed(() => s.a * 2);
     const seen: Array<["c" | "b", number]> = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       if (s.flag) seen.push(["c", c() as number]);
       else seen.push(["b", s.b]);
     });
     seen.length = 0;
 
     s.flag = false;
+    flush();
     expect(seen).toEqual([["b", 5]]);
 
     s.b = 6;
+    flush();
     expect(seen).toEqual([
       ["b", 5],
       ["b", 6],
@@ -1440,22 +1513,25 @@ describe("computed stale / freshness", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const log: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       log.push(`${a.x}/${b.y}`);
     });
-    a.subscribe(() => {
+    onUpdate(a, () => {
       if (a.x) b.y = a.x * 10;
     });
     log.length = 0;
 
     a.x = 1;
+    flush();
     expect(b.y).toBe(10);
     expect(log).toContain("1/10");
 
     b.y = 99;
+    flush();
     expect(b.y).toBe(99);
 
     b.y = 50;
+    flush();
     expect(b.y).toBe(50);
   });
 
@@ -1463,13 +1539,14 @@ describe("computed stale / freshness", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.y}`);
       if (a.x === 1 && b.y === 0) b.y = 10;
     });
     seen.length = 0;
 
     a.x = 1;
+    flush();
     expect(b.y).toBe(10);
     expect(seen).toEqual(["1/0", "1/10"]);
   });
@@ -1478,13 +1555,14 @@ describe("computed stale / freshness", () => {
     const a = store({ x: 0 });
     const b = store({ n: { y: 0 } });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.n.y}`);
       if (a.x === 1 && b.n.y === 0) b.n.y = 10;
     });
     seen.length = 0;
 
     a.x = 1;
+    flush();
     expect(b.n.y).toBe(10);
     expect(seen).toEqual(["1/0", "1/10"]);
   });
@@ -1493,7 +1571,7 @@ describe("computed stale / freshness", () => {
     const a = store({ x: 0 });
     const b = store({ y: 0 });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.y}`);
       if (a.x === 1 && b.y === 0) {
         assign(b, {
@@ -1504,6 +1582,7 @@ describe("computed stale / freshness", () => {
     seen.length = 0;
 
     a.x = 1;
+    flush();
     expect(b.y).toBe(10);
     expect(seen).toEqual(["1/0", "1/10"]);
   });
@@ -1512,15 +1591,16 @@ describe("computed stale / freshness", () => {
     const a = store({ x: 0 });
     const b = store({ nest: { y: 0 } });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.nest.y}`);
     });
-    a.subscribe(() => {
+    onUpdate(a, () => {
       if (a.x) b.nest.y = a.x * 10;
     });
     seen.length = 0;
 
     a.x = 1;
+    flush();
     expect(b.nest.y).toBe(10);
     expect(seen).toContain("1/10");
   });
@@ -1529,15 +1609,16 @@ describe("computed stale / freshness", () => {
     const a = store({ x: 0 });
     const b = store({ nest: { y: 1 as number | undefined, z: 2 } });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${"y" in b.nest}/${b.nest.z}`);
     });
-    a.subscribe(() => {
+    onUpdate(a, () => {
       if (a.x) delete b.nest.y;
     });
     seen.length = 0;
 
     a.x = 1;
+    flush();
     expect("y" in b.nest).toBe(false);
     expect(seen).toContain("1/false/2");
   });
@@ -1546,15 +1627,16 @@ describe("computed stale / freshness", () => {
     const a = store({ x: 0 });
     const b = store({ items: [1] });
     const seen: string[] = [];
-    a.subscribe(() => {
+    onUpdate(a, () => {
       seen.push(`${a.x}/${b.items.length}`);
     });
-    a.subscribe(() => {
+    onUpdate(a, () => {
       if (a.x && b.items.length === 1) b.items.push(2);
     });
     seen.length = 0;
 
     a.x = 1;
+    flush();
     expect(b.items.length).toBe(2);
     expect(seen).toContain("1/2");
   });
@@ -1563,17 +1645,24 @@ describe("computed stale / freshness", () => {
     const s = store({ a: 1, b: 1, flag: true });
     const c = computed(() => s.a);
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
+      flush();
       if (s.flag) c();
       else void s.b;
     });
+    flush();
     s.flag = false;
+    flush();
     calls = 0;
+    flush();
     s.a = 2;
+    flush();
     const afterA = calls;
     calls = 0;
+    flush();
     s.b = 3;
+    flush();
     const afterB = calls;
     expect(afterA).toBe(0);
     expect(afterB).toBe(1);
@@ -1582,17 +1671,24 @@ describe("computed stale / freshness", () => {
   it("re-tracking drops a plain key the subscriber stopped reading", () => {
     const s = store({ a: 1, b: 1, flag: true });
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
+      flush();
       if (s.flag) void s.a;
       else void s.b;
     });
+    flush();
     s.flag = false;
+    flush();
     calls = 0;
+    flush();
     s.a = 2;
+    flush();
     const afterA = calls;
     calls = 0;
+    flush();
     s.b = 3;
+    flush();
     const afterB = calls;
     expect(afterA).toBe(0);
     expect(afterB).toBe(1);
@@ -1600,7 +1696,7 @@ describe("computed stale / freshness", () => {
 
   it("computed reading getState stays fresh after an unrelated-looking key write", () => {
     const s = store({ a: 1, b: 1 });
-    const c = computed(() => s.getState().b);
+    const c = computed(() => json(s).b);
     expect(c()).toBe(1);
     s.b = 2;
     expect(c()).toBe(2);
@@ -1613,14 +1709,16 @@ describe("computed stale / freshness", () => {
   it("computed reading JSON.stringify(store) stays fresh and notifies subscribers", () => {
     const s = store({ a: 1, b: 1 });
     const c = computed(() => JSON.stringify(s));
+    flush();
     expect(c()).toBe(JSON.stringify({ a: 1, b: 1 }));
     let calls = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       void c();
     });
     calls = 0;
     s.b = 2;
+    flush();
     expect(calls).toBe(1);
     expect(c()).toBe(JSON.stringify({ a: 1, b: 2 }));
   });
@@ -1634,7 +1732,7 @@ describe("computed stale / freshness", () => {
 
   it("whole-store computeds stay fresh after a nested write", () => {
     const s = store({ user: { name: "a" } });
-    const fromGetState = computed(() => s.getState().user.name);
+    const fromGetState = computed(() => json(s).user.name);
     const fromStringify = computed(() => JSON.stringify(s));
     const fromJson = computed(() => JSON.stringify(json(s)));
     const fromJsonUser = computed(() => JSON.stringify(json(s).user));
@@ -1657,13 +1755,14 @@ describe("computed stale / freshness", () => {
   it("subscriber that reads getState is notified after an unrelated key write", () => {
     const s = store({ a: 1, b: 1 });
     let n = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       n++;
-      s.getState();
+      json(s);
       void s.a;
     });
     n = 0;
     s.b = 2;
+    flush();
     expect(n).toBe(1);
   });
 
@@ -1671,7 +1770,7 @@ describe("computed stale / freshness", () => {
     const s = store({ a: 1, b: 1 });
     const seenB: number[] = [];
     let boom = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.a;
       if (boom) {
         boom = false;
@@ -1680,10 +1779,11 @@ describe("computed stale / freshness", () => {
       seenB.push(s.b);
     });
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       s.a = 2;
-    }).toThrow("boom");
+    })).toContain("boom");
     s.b = 9;
+    flush();
     expect(seenB).toEqual([1, 9]);
   });
 
@@ -1693,23 +1793,31 @@ describe("computed stale / freshness", () => {
     const seen: number[] = [];
     let ready = false;
     let shouldThrow = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.a;
+      flush();
       if (ready && shouldThrow) {
         shouldThrow = false;
+        flush();
         throw new Error("boom");
       }
       seen.push(c());
     });
+    flush();
     ready = true;
+    flush();
     shouldThrow = true;
+    flush();
     try {
       s.a = 3;
+      flush();
     } catch {
       // writer still sees the subscriber error
     }
     seen.length = 0;
+    flush();
     s.b = 9;
+    flush();
     expect(seen).toEqual([9]);
   });
 
@@ -1720,14 +1828,19 @@ describe("computed stale / freshness", () => {
       b: number;
     });
     const log: string[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       log.push(s.flag ? "a:" + s.a : "b:" + s.b);
     });
+    flush();
     delete s.a;
+    flush();
     s.a = 2;
+    flush();
     expect(log).toEqual(["a:1", "a:undefined", "a:2"]);
     s.flag = false;
+    flush();
     s.a = 3;
+    flush();
     expect(log).toEqual(["a:1", "a:undefined", "a:2", "b:10"]);
   });
 
@@ -1738,14 +1851,20 @@ describe("computed stale / freshness", () => {
       b: number;
     });
     const log: string[] = [];
-    s.subscribe(() => {
+    onUpdate(s, () => {
       log.push(s.flag ? "a:" + s.a : "b:" + s.b);
     });
+    flush();
     delete s.a;
+    flush();
     s.a = 2;
+    flush();
     s.a = 3;
+    flush();
     s.flag = false;
+    flush();
     s.a = 4;
+    flush();
     expect(log).toEqual(["a:1", "a:undefined", "a:2", "a:3", "b:10"]);
   });
 
@@ -1754,11 +1873,11 @@ describe("computed stale / freshness", () => {
     let later = 0;
     let snap = 0;
     let boom = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.n;
       if (boom) throw new Error("boom");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       later++;
       void s.n;
     });
@@ -1769,9 +1888,9 @@ describe("computed stale / freshness", () => {
     later = 0;
     snap = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       s.n = 1;
-    }).toThrow("boom");
+    })).toContain("boom");
     expect(later).toBe(1);
     expect(snap).toBe(1);
   });
@@ -1781,11 +1900,11 @@ describe("computed stale / freshness", () => {
     let later = 0;
     let snap = 0;
     let boom = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       void s.n;
       if (boom) throw new Error("boom");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       later++;
       void s.n;
     });
@@ -1796,11 +1915,11 @@ describe("computed stale / freshness", () => {
     later = 0;
     snap = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       assign(s, {
         n: 1,
       });
-    }).toThrow("boom");
+    })).toContain("boom");
     expect(later).toBe(1);
     expect(snap).toBe(1);
   });
@@ -1811,33 +1930,32 @@ describe("computed stale / freshness", () => {
     const parent: number[] = [];
     const glob: string[] = [];
     let boom = false;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       path.push(s.user.name);
       if (boom) throw new Error("path");
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       path.push("later:" + s.user.name);
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       parent.push(s.user.age);
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       glob.push("g");
     });
     path.length = 0;
     parent.length = 0;
     glob.length = 0;
     boom = true;
-    expect(() => {
+    expect(printed(() => {
       delete s.user.name;
-    }).toThrow("path");
+    })).toContain("path");
     expect(path).toEqual([undefined, "later:undefined"]);
     expect(parent).toEqual([]); // the age is the same
     expect(glob).toEqual(["g"]);
   });
 
   it("peer whole-store subscriber is notified for write inside foreign batch", () => {
-    const s1 = store({ a: 0 });
     const s2 = store({ b: 0 });
     const seen: number[] = [];
     follow(s2, (cur) => {
@@ -1845,9 +1963,10 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 1;
     });
+    flush();
     expect(s2.b).toBe(1);
     expect(seen).toEqual([1]);
   });

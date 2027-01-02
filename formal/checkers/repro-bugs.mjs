@@ -1,10 +1,17 @@
-// Standalone reproduction suite for TLC counterexamples & past Jods bugs against clamstew/jods main @ de73658a3 (jods@6.3.0; earlier baselines f2ed94d8c, 8c4d83ea, 39b5097f, 68e2f9654, e434023bb, 4edf0dba2, c479ad6ff, fea769bcf, 6259ec670, c3bacb887, 8482c1d9d, 6cd65753a, 97921d84, 81a06e9c, 2f11d16d, fc01b76f, a8e0affb, f4c60f9, e857da1)
-// Updated per independent-review-1: fixed CE-9 (no hardcoded true), fixed CE-11 (checks missing b=10 update),
-// clarified CE-5 (contract/doc mismatch: types.ts promises a JSON-serializable snapshot), CE-7 (documented behavior / doc clarification per docs/docs/batch.md),
-// CE-14 (does not reproduce), and added #120 array .length / nested computed replace & #95 new key repros.
+// Standalone reproduction suite for TLC counterexamples & past Jods bugs against
+// clamstew/jods claude/seven @ c870fd0d60dd7eb44608b08bc0d652a8fa6973e0 (jods@7.0.0; earlier 6.x/5.x/4.x baselines omitted).
+// Ported to the 7.0 API: store.subscribe() was removed in 7.0 (aada4959f) in favor of onUpdate(store, fn),
+// and ordinary writes outside batch() deliver via microtask; flush() drains queued notifications synchronously.
+// CE-10 (subscribe(fn, { skipInitialCall: true })) is retired because that API was removed in aada4959f.
+// Exits nonzero if any case throws or if the reproduced/retired sets differ from declared expectations.
+import { writeFileSync } from "node:fs";
 import { JODS_INDEX_URL, JODS_BATCH_URL, resultsFile } from "./paths.mjs";
-const { store, computed } = await import(JODS_INDEX_URL());
+const { store, computed, json, onUpdate, flush } = await import(JODS_INDEX_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
+
+const COMMIT = "c870fd0d60dd7eb44608b08bc0d652a8fa6973e0";
+const EXPECTED_REPRODUCED = new Set(["CE-7"]);
+const EXPECTED_RETIRED = new Set(["CE-10"]);
 
 const results = [];
 function test(id, name, fn) {
@@ -14,48 +21,49 @@ function test(id, name, fn) {
     console.log(`[${out.reproduced ? "REPRODUCED" : "NOT_REPRO"}] ${id}: ${name}${out.status ? " -- " + out.status : ""}`);
     console.log("   ", out.detail);
   } catch (err) {
-    results.push({ id, name, reproduced: false, error: String(err) });
+    results.push({ id, name, status: "ERROR", error: String((err && err.stack) || err) });
     console.log(`[ERROR] ${id}: ${name} -> ${err}`);
   }
 }
 
+function retire(id, name, reason, removingCommit) {
+  results.push({ id, name, retired: true, reason, removingCommit });
+  console.log(`[RETIRED] ${id}: ${name}`);
+  console.log(`    Retired in ${removingCommit}: ${reason}`);
+}
+
 // CE-1 (MultiStoreBatch.NoStuckQuietFlag)
-// Status on f4c60f9: PARTIALLY FIXED by PR #107. The inner store's batched write is now
-// delivered at the outer commit, but subsequent ordinary writes on the inner store are
-// still dropped because its STORE_QUIET stays true (batch.ts:144-145). The old predicate
-// (seenB.length === 1) only matched the e857da1 symptom and is replaced by a check of
-// the subsequent ordinary writes.
-test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner store (STORE_QUIET stuck true; later batch(storeB, ...) still flushes)", () => {
+test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner store (STORE_QUIET stuck true; later batch(...) still flushes)", () => {
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
-  storeB.subscribe(() => seenB.push(storeB.b));
-  batch(storeA, () => {
-    batch(storeB, () => {
+  onUpdate(storeB, () => seenB.push(storeB.b));
+  batch(() => {
+    batch(() => {
       storeB.b = 1;
     });
   });
   const afterBatch = [...seenB];
-  storeB.b = 2;
-  storeB.b = 3;
+  storeB.b = 2; flush();
+  storeB.b = 3; flush();
   const missedOrdinaryWrites = seenB[seenB.length - 1] !== 3;
-  batch(storeB, () => { storeB.b = 4; });
+  batch(() => { storeB.b = 4; });
   return {
     reproduced: missedOrdinaryWrites,
     status: missedOrdinaryWrites
       ? (afterBatch.includes(1) ? "PARTIALLY FIXED: inner batched write delivered, later ordinary writes still dropped" : "REPRODUCED as on e857da1")
       : "FIXED",
-    detail: `seenB after nested batch=${JSON.stringify(afterBatch)}, after subsequent normal writes b=2,b=3: ${JSON.stringify(seenB.slice(0, seenB.length - (seenB[seenB.length-1] === 4 ? 1 : 0)))}, after later batch(storeB, b=4): ${JSON.stringify(seenB)} (expected ...3 before the final batch)`
+    detail: `seenB after nested batch=${JSON.stringify(afterBatch)}, after subsequent normal writes b=2,b=3: ${JSON.stringify(seenB.slice(0, seenB.length - (seenB[seenB.length - 1] === 4 ? 1 : 0)))}, after later batch(b=4): ${JSON.stringify(seenB)} (expected ...3 before the final batch)`
   };
 });
 
 // CE-2 (MultiStoreBatch.AllStoresNotifiedWhenIdle)
-test("CE-2", "Write to storeB inside batch(storeA, ...) drops storeB subscriber notification", () => {
+test("CE-2", "Write to storeB inside batch(...) drops storeB subscriber notification", () => {
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
-  storeB.subscribe(() => seenB.push(storeB.b));
-  batch(storeA, () => {
+  onUpdate(storeB, () => seenB.push(storeB.b));
+  batch(() => {
     storeA.a = 1;
     storeB.b = 42;
   });
@@ -72,7 +80,7 @@ test("CE-3", "Chained computed (c2 -> c1 -> x) stays stale after batch commit un
   s.c2 = computed(() => s.c1 * 2);
   const initC1 = s.c1;
   const initC2 = s.c2;
-  batch(s, () => {
+  batch(() => {
     s.x = 5;
   });
   const afterC2 = s.c2;
@@ -89,7 +97,7 @@ test("CE-4", "Reading computed mid-batch after writing dependency returns stale 
   s.c1 = computed(() => s.x + 1);
   const initC1 = s.c1;
   let midBatchC1 = -1;
-  batch(s, () => {
+  batch(() => {
     s.x = 10;
     midBatchC1 = s.c1;
   });
@@ -99,32 +107,30 @@ test("CE-4", "Reading computed mid-batch after writing dependency returns stale 
   };
 });
 
-// CE-5 (Fixed for subscriber snapshots in PR #199 / jods@3.1.0): snapshotForSubscriber evaluates
-// tracked top-level computed() keys in subscribe/onUpdate snapshots; getState() intentionally stays raw.
-test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscriber snapshot contains raw computed function rather than evaluated number", () => {
+// CE-5 (Fixed for subscriber snapshots in PR #199 / jods@3.1.0; in 7.0 onUpdate reads s.c1 directly and json() evaluates it)
+test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscriber observation contains raw computed function rather than evaluated number", () => {
   const s = store({ x: 0 });
   s.c1 = computed(() => s.x + 1);
   void s.c1;
   const types = [];
-  s.subscribe(() => types.push(typeof s.c1));
-  batch(s, () => { s.x = 7; });
+  onUpdate(s, () => types.push(typeof s.c1));
+  batch(() => { s.x = 7; });
+  const jsonType = typeof json(s).c1;
   return {
-    reproduced: types.every((t) => t === "function"),
-    detail: `typeof state.c1 in snapshots=${JSON.stringify(types)} (getState returns raw computed fn; json() evaluates it)`
+    reproduced: types.every((t) => t === "function") || jsonType === "function",
+    detail: `typeof s.c1 in onUpdate=${JSON.stringify(types)}, typeof json(s).c1=${jsonType} (expected "number")`
   };
 });
 
-// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify): low-severity real open bug on main @ 97921d84
-// On main @ 97921d84 (#94-#101) an empty batch no longer notifies dependency-tracking
-// subscribers, but global (snapshot-only) subscribers are still notified, so the
-// case is reported as reproduced while any subscriber is notified spuriously.
-test("CE-6", "[Fixed in PR #530 / jods@5.0.0] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
+// CE-6 (StoreCore.NoSpuriousEmptyBatchNotify)
+test("CE-6", "[Fixed in PR #530 / jods@5.0.0] Empty batch(() => {}) notifies all subscribers despite zero mutations", () => {
   const s = store({ a: 0, b: 0 });
   let depCalls = 0;
   let globalCalls = 0;
-  s.subscribe(() => { void s.a; depCalls++; });
-  s.subscribe(() => { globalCalls++; });
-  batch(s, () => {});
+  onUpdate(s, () => { void s.a; depCalls++; });
+  onUpdate(s, () => { globalCalls++; });
+  batch(() => {});
+  flush();
   return {
     reproduced: depCalls > 1 || globalCalls > 1,
     status: depCalls > 1 && globalCalls > 1
@@ -139,13 +145,13 @@ test("CE-6", "[Fixed in PR #530 / jods@5.0.0] Empty batch(store, () => {}) notif
 });
 
 // CE-7 (Documented behavior / doc clarification per docs/docs/batch.md; not a bug)
-test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batch(store, fn) applies pre-throw writes and notifies subscribers before rethrowing", () => {
+test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batch(fn) applies pre-throw writes and notifies subscribers before rethrowing", () => {
   const s = store({ a: 0 });
   const seen = [];
-  s.subscribe(() => seen.push(s.a));
+  onUpdate(s, () => seen.push(s.a));
   let caught = false;
   try {
-    batch(s, () => {
+    batch(() => {
       s.a = 99;
       throw new Error("boom");
     });
@@ -158,13 +164,13 @@ test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batc
   };
 });
 
-// CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ 97921d84
-test("CE-8", "[Fixed in PR #323 / jods@4.0.0] store.setState() inside batch(store, fn) notifies immediately mid-batch and again at commit", () => {
+// CE-8 (StoreCore.NoNotifyInsideBatch)
+test("CE-8", "[Fixed in PR #323 / jods@4.0.0] Object.assign() inside batch(fn) notifies immediately mid-batch and again at commit", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
-  s.subscribe(() => seen.push({ a: s.a, b: s.b }));
+  onUpdate(s, () => seen.push({ a: s.a, b: s.b }));
   let countDuringBatch = 0;
-  batch(s, () => {
+  batch(() => {
     Object.assign(s, { a: 1 });
     countDuringBatch = seen.length;
     s.b = 2;
@@ -176,17 +182,12 @@ test("CE-8", "[Fixed in PR #323 / jods@4.0.0] store.setState() inside batch(stor
 });
 
 // CE-9 (DynamicDeps.NoLeakedTrackingAfterThrow)
-// Status on f4c60f9: FIXED. subscribe_impl wraps the initial call in try/catch/finally
-// (subscription.ts:265-298), resets busy, and unsubscribes a subscriber whose initial
-// call threw (subscription.ts:300-304). The old check (calls === 1) cannot distinguish
-// "unsubscribed after throw" from "busy leaked", so it is kept only as a note; the
-// leak is now checked by verifying that currentSubscriber did not leak into later reads.
-test("CE-9", "[Fixed in PR #107 / jods@5.0.0] Throwing initial subscribe() leaks currentSubscriber & busy (#95 item 3)", () => {
+test("CE-9", "[Fixed in PR #107 / jods@5.0.0] Throwing initial onUpdate() leaks currentSubscriber & busy (#95 item 3)", () => {
   const s = store({ a: 0, b: 0 });
   let calls = 0;
   let threwInit = false;
   try {
-    s.subscribe(() => {
+    onUpdate(s, () => {
       calls++;
       void s.a;
       if (calls === 1) throw new Error("init fail");
@@ -194,15 +195,13 @@ test("CE-9", "[Fixed in PR #107 / jods@5.0.0] Throwing initial subscribe() leaks
   } catch {
     threwInit = true;
   }
-  // If currentSubscriber leaked, this unrelated read on another store registers the dead tracker.
   const s2 = store({ z: 0 });
   void s2.z;
-  // A healthy key-tracking subscriber must still work after the throw.
   const healthy = [];
-  s.subscribe(() => { healthy.push(s.a); });
-  s.a = 1;
-  s.a = 2;
-  s2.z = 1;
+  onUpdate(s, () => { healthy.push(s.a); });
+  s.a = 1; flush();
+  s.a = 2; flush();
+  s2.z = 1; flush();
   const healthyOk = healthy[healthy.length - 1] === 2 && healthy.includes(1);
   const leaked = calls > 1 || !healthyOk;
   return {
@@ -212,30 +211,25 @@ test("CE-9", "[Fixed in PR #107 / jods@5.0.0] Throwing initial subscribe() leaks
   };
 });
 
-// CE-10 (StoreCore.LatestStateWhenIdle - skipInitialCall)
-test("CE-10", "subscribe(fn, { skipInitialCall: true }) never receives normal proxy set notifications (#84)", () => {
-  const s = store({ a: 0 });
-  const seen = [];
-  s.subscribe(() => seen.push(s.a), { skipInitialCall: true });
-  s.a = 1;
-  s.a = 2;
-  return {
-    reproduced: seen.length === 0,
-    detail: `after s.a=1, s.a=2 with skipInitialCall:true -> seen=${JSON.stringify(seen)}`
-  };
-});
+// CE-10 (StoreCore.LatestStateWhenIdle - skipInitialCall): retired in 7.0
+retire(
+  "CE-10",
+  "subscribe(fn, { skipInitialCall: true }) never receives normal proxy set notifications (#84)",
+  "store.subscribe() and { skipInitialCall: true } were removed in 7.0; onUpdate(store, fn) takes no options object",
+  "aada4959f"
+);
 
-// CE-11 (DynamicDeps.ConditionalDepNotifiesAfterBranchFlip - FIXED per independent-review-1!)
-test("CE-11", "Conditional dependency read in subscribe() is never tracked after branch flips (#95 item 1)", () => {
+// CE-11 (DynamicDeps.ConditionalDepNotifiesAfterBranchFlip)
+test("CE-11", "Conditional dependency read in onUpdate() is never tracked after branch flips (#95 item 1)", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
-  s.subscribe(() => {
+  onUpdate(s, () => {
     const av = s.a;
     const bv = av === 1 ? s.b : -1;
     seen.push([av, bv]);
   });
-  s.a = 1; // branch flips, reads s.b now (note: double-fires on main due to PBT-2)
-  s.b = 10; // should notify with [1, 10], but b was not tracked!
+  s.a = 1; flush();
+  s.b = 10; flush();
   const sawB10 = seen.some(([av, bv]) => av === 1 && bv === 10);
   return {
     reproduced: !sawB10,
@@ -244,12 +238,12 @@ test("CE-11", "Conditional dependency read in subscribe() is never tracked after
 });
 
 // CE-12 (NestedAndNotify.SetStateNotifiesAfterNestedWrite)
-test("CE-12", "setState after nested write skips whole-store subscriber due to stale __gen", () => {
+test("CE-12", "Top-level write after nested write skips whole-store subscriber due to stale __gen", () => {
   const s = store({ user: { name: "A" }, count: 0 });
   const seen = [];
-  s.subscribe(() => seen.push({ name: s.user.name, count: s.count }));
-  s.user.name = "B";
-  s.count = 1;
+  onUpdate(s, () => seen.push({ name: s.user.name, count: s.count }));
+  s.user.name = "B"; flush();
+  s.count = 1; flush();
   return {
     reproduced: seen.length < 3 && seen[seen.length - 1].count === 0,
     detail: `seen=${JSON.stringify(seen)} (length ${seen.length}, expected 3 with count:1)`
@@ -274,15 +268,15 @@ test("CE-14", "[NOT REPRODUCED] Re-entrant write during subscriber notification"
   const s = store({ a: 0, b: 0 });
   const seen1 = [];
   const seen2 = [];
-  s.subscribe(() => {
+  onUpdate(s, () => {
     seen1.push([s.a, s.b]);
     if (s.a === 1 && s.b === 0) s.b = 1;
   });
-  s.subscribe(() => {
+  onUpdate(s, () => {
     seen2.push([s.a, s.b]);
     if (s.b === 1 && s.a === 1) s.a = 2;
   });
-  s.a = 1;
+  s.a = 1; flush();
   return {
     reproduced: seen1[seen1.length - 1][0] !== 2,
     detail: `final store={a:${s.a}, b:${s.b}}, seen1=${JSON.stringify(seen1)} (s1 DOES see a=2; not a bug)`
@@ -314,14 +308,14 @@ test("BUG-120-3", "Nested property replaced with computed() stays at old plain v
   };
 });
 
-// BUG-95-2 (#95 item 2): genuine bug; GitHub issue #95 is closed, but this behavior still reproduces on 97921d84.
+// BUG-95-2 (#95 item 2)
 test("BUG-95-2", "[Fixed in PR #314 / jods@4.0.0] Subscriber reading a not-yet-present key (s.c) is skipped when that key is added", () => {
   const s = store({ a: 0 });
   const seen = [];
-  s.subscribe(() => {
+  onUpdate(s, () => {
     seen.push({ a: s.a, c: s.c });
   });
-  s.c = 42;
+  s.c = 42; flush();
   const sawC = seen.some((x) => x.c === 42);
   return {
     reproduced: !sawC,
@@ -332,14 +326,13 @@ test("BUG-95-2", "[Fixed in PR #314 / jods@4.0.0] Subscriber reading a not-yet-p
 test("PBT-2", "First proxy write calls key-tracking subscriber twice (#84 / #105)", () => {
   const s = store({ count: 0 });
   const seen = [];
-  s.subscribe(() => seen.push(s.count));
-  s.count = 1;
+  onUpdate(s, () => seen.push(s.count));
+  s.count = 1; flush();
   return {
     reproduced: seen.length === 3 && seen[1] === 1 && seen[2] === 1,
     detail: `seen=${JSON.stringify(seen)} (expected [0, 1])`
   };
 });
-
 
 // FV-500-PEEK (reported during PR #530 audit; fixed before #530 merged in jods@5.0.0)
 test("FV-500-PEEK", "[Fixed in PR #530 / jods@5.0.0] peek() conflates thrown vs returned identical primitive from computed()", () => {
@@ -351,10 +344,10 @@ test("FV-500-PEEK", "[Fixed in PR #530 / jods@5.0.0] peek() conflates thrown vs 
     }),
   });
   const seen = [];
-  const unsub = s.subscribe(() => {
+  const unsub = onUpdate(s, () => {
     try { seen.push("VAL:" + s.v); } catch (e) { seen.push("ERR:" + e); }
   });
-  s.fail = false;
+  s.fail = false; flush();
   unsub();
   return {
     reproduced: seen.length !== 2 || seen[0] !== "ERR:oops" || seen[1] !== "VAL:oops",
@@ -363,25 +356,24 @@ test("FV-500-PEEK", "[Fixed in PR #530 / jods@5.0.0] peek() conflates thrown vs 
   };
 });
 
-// FV-500-1 (MultiStoreBatch.NoLeakedCrossStoreBatch; fixed in PR #559 / jods@5.0.2, src/batch/index.ts:31-48)
-test("FV-500-1", "[Fixed in PR #559 / jods@5.0.2] Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches", () => {
+// FV-500-1 (MultiStoreBatch.NoLeakedCrossStoreBatch; fixed in PR #559 / jods@5.0.2)
+test("FV-500-1", "[Fixed in PR #559 / jods@5.0.2] Throwing batch(fn) after beginBatch() leaves store B permanently leaked on G.batches", () => {
   const a = store({ x: 0 });
   const b = store({ y: 0 });
   const seenB = [];
-  const unsub = b.subscribe(() => seenB.push(b.y));
+  const unsub = onUpdate(b, () => seenB.push(b.y));
   try {
-    batch(a, () => {
+    batch(() => {
       a.x = 1;
-      beginBatch(b);
+      beginBatch();
       b.y = 1;
       throw new Error("boom");
     });
   } catch {
     // expected
   }
-  b.y = 2;
+  b.y = 2; flush();
   const leaked = seenB[seenB.length - 1] !== 2;
-  // Clean up leaked frame so process state is tidy
   if (leaked) commitBatch();
   unsub();
   return {
@@ -391,6 +383,36 @@ test("FV-500-1", "[Fixed in PR #559 / jods@5.0.2] Throwing batch(A, fn) after be
   };
 });
 
-console.log("\nSummary:", results.filter(r => r.reproduced).length, "of", results.length, "reproduced.");
-import { writeFileSync } from "node:fs";
-writeFileSync(resultsFile("repro-bugs.json"), JSON.stringify({ commit: "de73658a3aab2b8273f622ab2929c1a42d1112e2", reproduced: results.filter(r => r.reproduced).length, total: results.length, results }, null, 2));
+const errors = results.filter((r) => r.status === "ERROR").length;
+const retiredIds = new Set(results.filter((r) => r.retired).map((r) => r.id));
+const activeTotal = results.length - retiredIds.size;
+const reproIds = new Set(results.filter((r) => r.reproduced).map((r) => r.id));
+const unexpectedRepro = [...reproIds].filter((id) => !EXPECTED_REPRODUCED.has(id));
+const missingRepro = [...EXPECTED_REPRODUCED].filter((id) => !reproIds.has(id));
+const unexpectedRetired = [...retiredIds].filter((id) => !EXPECTED_RETIRED.has(id));
+const missingRetired = [...EXPECTED_RETIRED].filter((id) => !retiredIds.has(id));
+
+console.log(`\nSummary: ${reproIds.size} of ${activeTotal} active reproduced (${retiredIds.size} retired, ${errors} errors).`);
+writeFileSync(
+  resultsFile("repro-bugs.json"),
+  JSON.stringify(
+    {
+      commit: COMMIT,
+      reproduced: reproIds.size,
+      activeTotal,
+      retired: retiredIds.size,
+      errors,
+      total: results.length,
+      expectedReproduced: [...EXPECTED_REPRODUCED],
+      expectedRetired: [...EXPECTED_RETIRED],
+      results,
+    },
+    null,
+    2
+  )
+);
+
+if (errors > 0 || unexpectedRepro.length > 0 || missingRepro.length > 0 || unexpectedRetired.length > 0 || missingRetired.length > 0) {
+  console.error(`repro-bugs mismatch: errors=${errors}, unexpectedRepro=${JSON.stringify(unexpectedRepro)}, missingRepro=${JSON.stringify(missingRepro)}, unexpectedRetired=${JSON.stringify(unexpectedRetired)}, missingRetired=${JSON.stringify(missingRetired)}`);
+  process.exitCode = 1;
+}

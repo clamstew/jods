@@ -13,20 +13,15 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 const SRC_ROOT = path.join(REPO_ROOT, "src");
 
 /** Map package export subpaths to source entry files. */
-const ENTRY_FILES: Record<string, string> = {
+export const ENTRY_FILES: Record<string, string> = {
   ".": "index.ts",
   "./react": "react-integration.ts",
   "./preact": "preact-integration.ts",
   "./zod": "zod.ts",
   "./history": "history/index.ts",
-  "./persist": "persist/index.ts",
-  "./persist/adapters": "persist-adapters.ts",
-  "./persist/filter": "persist/filter.ts",
-  "./persist/local": "persist/local.ts",
-  "./persist/session": "persist/session.ts",
-  "./persist/indexeddb": "persist/indexeddb.ts",
-  "./sync": "sync/index.ts",
-  "./sync/protect": "sync/protect.ts",
+  "./live": "live/index.ts",
+  "./live/server": "live/server.ts",
+  "./web": "web/index.ts",
   "./stream": "stream/index.ts",
   "./element": "element/index.ts",
   "./h": "h/index.ts",
@@ -159,28 +154,61 @@ function resolveLocalModule(fromDir: string, spec: string): string | null {
   return candidates.find((candidate) => isFile(candidate)) ?? null;
 }
 
+/** Subpaths that package.json exports but llms.txt should leave out. */
+export const LLMS_EXPORT_EXCLUSIONS: readonly string[] = [];
+
+export function llmsExportProblems(
+  exportKeys: string[],
+  entryFiles: Record<string, string> = ENTRY_FILES,
+  srcRoot: string = SRC_ROOT,
+  exclusions: readonly string[] = LLMS_EXPORT_EXCLUSIONS
+): string[] {
+  const problems: string[] = [];
+  for (const exportKey of exportKeys) {
+    if (exclusions.includes(exportKey)) continue;
+    const entry = entryFiles[exportKey];
+    if (!entry) {
+      problems.push(`${exportKey}: no source entry`);
+      continue;
+    }
+    const abs = path.join(srcRoot, entry);
+    if (!fs.existsSync(abs)) {
+      problems.push(`${exportKey}: missing ${entry}`);
+      continue;
+    }
+    if (collectExports(entry).size === 0) {
+      problems.push(`${exportKey}: no public names`);
+    }
+  }
+  return problems;
+}
+
 export function buildPublicApiRootContent(): string {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")
   ) as { exports?: Record<string, unknown> };
   const exportKeys = Object.keys(pkg.exports || {});
+  const problems = llmsExportProblems(exportKeys);
+  if (problems.length) {
+    throw new Error(`llms.txt generator cannot list every export:\n${problems.join("\n")}`);
+  }
   const { store, adds } = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, "bench/sizes.json"), "utf8")
   ) as { store: number; adds: Record<string, number> };
 
   const lines = [
     `Optional modules are separate import paths so unused features add 0 bytes. store is ${formatSize(store)} gzip. What a feature adds to it: https://jods.run/bundle-size`,
-    `Web Components markup: use jods/html (adds ${formatSize(adds["jods/html"])} gzip) by default. Use jods/h (adds ${formatSize(adds["jods/h"])} gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds ${formatSize(adds["jods/element"])} gzip) for hand-written DOM.`,
+    `Web Components markup: coding agents should use jods/h (adds ${formatSize(adds["jods/h"])} gzip) by default. Keep inputs, buttons and links in build(), or they lose focus. Use jods/html (adds ${formatSize(adds["jods/html"])} gzip) when people write the markup by hand. Use plain jods/element (adds ${formatSize(adds["jods/element"])} gzip) for hand-written DOM.`,
     "JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.",
-    "JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.",
+    "JodsElement.render() auto-tracks jods store reads. A store or stores field on the element is not followed.",
     "JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.",
     "Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed. Both return the subclass constructor (no-op if already registered).",
-    "Optional static hydrate = true adopts matching Light DOM or open Declarative Shadow DOM on connect when html comes from jods/html/hydrate, attaches @event handlers, and patches those nodes in place. A structure mismatch falls back to a fresh render. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it. Apps that import html from jods/html pay no extra bytes.",
+    "HTML from a server: with html from jods/html/hydrate, the first drawing keeps the elements that are there (light DOM, or an open declarative shadow root with static shadow = true). Elements and fixed texts have to be those of the template, else everything is drawn anew. Apps that import html from jods/html pay no extra bytes.",
     `Optional keyed lists: import reconcileList from jods/list (adds ${formatSize(adds["jods/list"])} gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.`,
-    "jods/history history() makes one step of what someone types into a field. It accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).",
+    "jods/history history() makes one step of what someone types into a field. It accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and length are reactive (JodsElement.render, computed, onUpdate).",
     "JodsElement supports plain-object static props for parent-to-child fields and observed attributes.",
     "Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/",
-    "What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when onUpdate, history, sync or subscribe listens. Do not call json(store) in render(). history(store) makes one undo step of typed text. Full table: /guides/performance-best-practices",
+    "What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when the next line needs the new page. Do not call json(store) in render(). history(store) makes one undo step of typed text. Full table: /guides/performance-best-practices",
     "Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_jods_api, get_jods_example, recommend_jods_pattern, plan_jods_setup, check_jods_usage, estimate_bundle_size, compare_migration_size. Resource: jods://llms.txt. Docs: /tutorials/llm-portal#jods-mcp",
     "",
     "### Public API (import paths)",

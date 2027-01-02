@@ -39,9 +39,11 @@ export function reconcileList<T, N extends Element | Text = Element>(
   const prev = lists.get(parent) || new Map<unknown, Node>(); // prev: previous key map
   const next = new Map<unknown, Node>(); // next: next key map
   const nodes: Node[] = []; // nodes: ordered row nodes
-  const rows = new Map<Node, number>(); // rows: the number of each node in `nodes`
   const list = items || []; // list: items or empty
   const len = list.length; // len: item count
+  let cur: ChildNode | null = parent.firstChild;
+  let a = 0; // a: matching prefix length
+  let inOrder = true;
   for (let i = 0; i < len; i++) {
     const item = list[i]; // item: current row value
     const key = keyOf(item, i); // key: row identity
@@ -58,13 +60,48 @@ export function reconcileList<T, N extends Element | Text = Element>(
     const node = render(item, i, prev.get(key) as N | undefined); // node: row node
     if (node == null) continue;
     next.set(key, node);
-    rows.set(node, nodes.push(node) - 1);
+    nodes.push(node);
+    if (inOrder) {
+      if (node === cur) {
+        cur = cur.nextSibling;
+        a++;
+      } else inOrder = false;
+    }
   }
+  const n = nodes.length;
+  if (!n) {
+    if (parent.firstChild) parent.textContent = "";
+    lists.delete(parent);
+    return;
+  }
+  lists.set(parent, next);
+  if (inOrder && !cur) return;
+  // Fast path: 2-node swap with matching prefix, middle, and suffix
+  if (cur && n > a + 1 && ((parent as any).moveBefore || !(parent as any).contains((parent.getRootNode() as Document).activeElement))) {
+    let b = n;
+    let tail: ChildNode | null = parent.lastChild;
+    while (b > a && tail && nodes[b - 1] === tail) {
+      tail = tail.previousSibling;
+      b--;
+    }
+    if (nodes[a] === tail && nodes[b - 1] === cur) {
+      let mid: ChildNode | null = cur.nextSibling, i = a + 1; // mid, i: walk the rows between the two swapped ones
+      for (; i < b - 1 && mid === nodes[i]; i++) mid = mid!.nextSibling;
+      if (i === b - 1 && mid === tail) {
+        const afterB = tail.nextSibling, put = (node: Node, before: Node | null) =>
+          (parent as any)[(parent as any).moveBefore ? "moveBefore" : "insertBefore"](node, before);
+        put(tail, cur);
+        if (a + 1 < b - 1) put(cur, afterB);
+        return;
+      }
+    }
+  }
+  const rows = new Map<Node, number>(); // rows: the number of each node in `nodes`
+  for (let i = 0; i < n; i++) rows.set(nodes[i], i);
   const places: number[] = []; // places: where each row is on the page now
   [...(parent as any).childNodes].forEach((node: ChildNode, i) => {
     if (rows.has(node)) places[rows.get(node)!] = i;
     else node.remove();
   });
   arrange(parent, places, nodes, null, (node) => node, (node, fn) => fn(node));
-  lists.set(parent, next);
 }

@@ -7,16 +7,18 @@ import { History } from "./core";
 import type { HistoryOptions } from "./types";
 
 /**
- * Undo and redo for a store. After `persist()`, so that loading is no step:
+ * Undo and redo for a store. In one that is saved or shared with `jods/live`, only for what was done on this page:
  *
  * ```ts
  * const notesHistory = history(notes);
- * batch(notes, () => { notes.title = ""; notes.list = []; }); // from jods/batch: one step
+ * notes.title = "";
+ * notes.list = []; // one turn of your code is one undo step
  * notesHistory.undo(); // both are back
  * ```
  *
  * What one turn of your code writes is one step. Text typed into one field is one step, until a
  * pause of a second or another write. `render()` follows `canUndo` and `canRedo`.
+ * `batch(fn)` from `jods/batch` runs `fn`, then `flush()`: every store.
  */
 export function history<T extends StoreState>(
   store: T & Store<T>,

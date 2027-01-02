@@ -8,7 +8,7 @@ Human contributors: see [CONTRIBUTING.md](./CONTRIBUTING.md) for the full proces
 
 ## What this is
 
-jods is a **zero-dependency**, experimental reactive state library for the browser. Core ideas: tiny `store`, subscriptions, `computed`, `json()` snapshots, `diff`, plus optional entries for batch, history, persist, sync, stream, Zod, React/Preact/Remix, and Web Components (`jods/element`).
+jods is a **zero-dependency**, experimental reactive state library for the browser. Core ideas: tiny `store`, `onUpdate`, `computed`, `json()` snapshots, and `flush`, plus optional entries for `jods/web`, `jods/element`, `jods/html`, `jods/live`, `jods/history`, `jods/batch`, `jods/diff`, `jods/i18n`, `jods/stream`, `jods/zod`, and React/Preact.
 
 Maintainer: **Clay Stewart**. He merges pull requests. **Do not merge PRs or change repository settings** (visibility, branch protection, required checks, approvals) unless he explicitly asks.
 
@@ -50,14 +50,14 @@ pnpm install
 
 From `package.json` `exports` (import as `jods`, `jods/react`, etc.):
 
-- `.`: main (`store`, `json`, `computed`, `diff`, …)
-- `./react`, `./preact`, `./remix`
+- `.`: main (`store`, `json`, `computed`, `onUpdate`, `flush`)
+- `./web` (re-exports `jods`, `jods/element`, `jods/html`)
+- `./react`, `./preact`
 - `./zod`
-- `./history`, `./persist`, `./persist/local`, `./persist/session`, `./persist/indexeddb`, `./persist/adapters`
-- `./sync`, `./stream`, `./element`
+- `./history`, `./live`, `./live/server`, `./stream`, `./element`
 - `./h`, `./html`, `./html/hydrate`, `./list`, `./batch`, `./diff`, `./i18n`
 
-Framework hooks live under `src/frameworks/{react,preact,remix}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `@remix-run/react`, `zod`.
+Framework hooks live under `src/frameworks/{react,preact}/` with thin `src/*-integration.ts` entry files. Optional peers: `react`, `preact`, `zod`.
 
 ## Commands
 
@@ -114,10 +114,10 @@ CI enforces gzip budgets in `.size-limit.json`. Boundaries Clay set:
 
 | Entry | CI limit |
 | --- | --- |
-| gzipped `{ store }` from the main entry | **5 kB** |
-| `jods/element` | **2.1 kB** |
-| `jods/list` | **600 B** |
-| `jods/i18n` | **1 kB** |
+| gzipped `{ store }` from the main entry | **2.53 kB** |
+| `jods/element` | **2.33 kB** |
+| `jods/list` | **840 B** |
+| `jods/i18n` | **985 B** |
 
 Do not type a size into the docs. `node scripts/sizes/write.mjs` measures all of them, writes `bench/sizes.json`, and updates the Markdown pages by the rules in `scripts/sizes/pages.mjs`. Components and scripts read the JSON file. After a merge conflict in a size, take either side and run it again.
 

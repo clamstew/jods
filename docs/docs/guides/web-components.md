@@ -5,7 +5,7 @@ description: Build components with a jods store and no framework
 
 # Build Web Components
 
-A component is a class with a `render()` method. Read a store in it, and the component updates when that value changes.
+A component is a class with a `render()` method, or [just a function](#without-a-class). Read a store in it, and the component updates when that value changes.
 
 ```js
 // my-counter.js
@@ -33,6 +33,35 @@ Use it like any other HTML tag, in a plain page or inside React, Vue or Svelte:
 ```
 
 You do not subscribe or clean up. Several changes in one event give one render, and only the changed parts of the page are touched, so focus and typed text stay.
+
+## Without a class {#without-a-class}
+
+A component that only shows something can be a function. This is the same counter:
+
+```js
+import { store } from "jods";
+import { define } from "jods/element";
+import { html } from "jods/html";
+
+const counter = store({ count: 0 });
+
+define("my-counter", () => html`
+  <button @click=${() => counter.count++}>+</button>
+  <b>${counter.count}</b>
+`);
+```
+
+With props, their first values come before the function. They work like [`static props`](#props) of a class:
+
+```js
+define("user-card", { user: null, size: 40 }, ({ user, size }) => html`
+  <img width=${size} src=${user.photo} /> ${user.name}
+`);
+```
+
+The function is the `render()` of the component: it gets the element, and runs again when something that it read has changed. Make the store next to it, not inside it. All elements with this name share that store.
+
+Write a class when each element needs its own state, or for `onconnect()`, a method or a shadow root.
 
 ## State for one component or for many {#state-for-one-component-or-for-many}
 
@@ -275,7 +304,9 @@ The page does not reload: `@submit` on a form without `action` or `method` calls
 
 ### Fields you read only on submit {#form-fields}
 
-`.value=` sets the field on each render. While the field has focus, text that parses to the same number (`1.`, `1.0`) stays, and so does an unfinished entry like `-` when the store holds NaN. A different number, or any non-number value, is written as usual. There are a few exceptions while the field has focus. A number field that shows `-` can keep it when another part of the app sets the store to 0. A text field keeps typed text that is not a number, such as `abc`, while the store is `NaN`. A text field that contains only spaces keeps them while the store is `0`. Blurring the field writes nothing. The next render after the field loses focus shows the store value. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice.
+`.value=` sets the field on each render. While the field has focus, text that parses to the same number (`1.`, `1.0`) stays, and so does an unfinished entry like `-` when the store holds NaN. A different number, or any non-number value, is written as usual. There are a few exceptions while the field has focus. A number field that shows `-` can keep it when another part of the app sets the store to 0. A text field keeps typed text that is not a number, such as `abc`, while the store is `NaN`. A text field that contains only spaces keeps them while the store is `0`. Blurring the field writes nothing. The next render after the field loses focus shows the store value. If the store does not follow with `@input` or `@change`, the next render puts the old value back, and a `<select>` jumps to its old choice. In a `<select multiple>`, each option has its own: `<option .selected=${s.tags.includes(tag)}>`, and `@change` takes `Array.from(event.target.selectedOptions, (o) => o.value)`.
+
+**A write that changes nothing renders nothing.** With `s.count = Math.min(10, event.target.valueAsNumber)` and 10 in the store already, the field keeps the 500 that somebody typed. Write `event.target.value = s.count` after it.
 
 For a form with a Save button, set only the start value, with `value=` and `?selected=`, and read the fields on submit. Then the form can also show other things that change:
 
@@ -411,6 +442,7 @@ With `linkedom`, set three globals:
 import { parseHTML } from "linkedom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { flush } from "jods";
 
 const { document, HTMLElement, customElements } = parseHTML(
   "<html><body></body></html>"
@@ -418,11 +450,11 @@ const { document, HTMLElement, customElements } = parseHTML(
 Object.assign(globalThis, { document, HTMLElement, customElements });
 await import("./my-counter.js"); // after the globals exist
 
-test("the counter counts", async () => {
+test("the counter counts", () => {
   const el = document.createElement("my-counter");
   document.body.append(el);
   el.querySelector("button").click();
-  await Promise.resolve(); // renders are batched into the next microtask
+  flush(); // draws what the click has changed
   assert.equal(el.querySelector("b").textContent, "1");
 });
 ```
@@ -453,14 +485,14 @@ Start with `jods/html`. The others are for when size matters more.
 
 | Choice | Total size (gzip), with your store | Use when |
 | --- | ---: | --- |
-| `jods/html` | **7.65 kB** | You want normal HTML. The best choice for most apps. |
-| `jods/h` | **4.68 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
-| `jods/element` | **4.42 kB** | You change the page yourself. |
-| `jods/list` | **+445 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
+| `jods/html` | **7.35 kB** | You want normal HTML. The best choice for most apps. |
+| `jods/h` | **4.00 kB** | You want the smallest bundle. You write `h("b", null, text)`. It makes new elements on each render, so keep inputs, buttons and links in `build()`, or they lose focus. |
+| `jods/element` | **3.73 kB** | You change the page yourself. |
+| `jods/list` | **+711 B** | Extra. Keyed rows for `jods/h`, or for lists you build yourself. |
 
 **Why do some components have `build()`?** `jods/html` updates the elements in place, so `render()` is all you need. With the other two, you keep the elements yourself: `build(root)` runs once and makes them, and `render()` runs on every change and updates them.
 
-Do you use Lit already? Keep it: call `this.requestUpdate()` from `store.subscribe()`. See [Lit](./web-components-reference#lit).
+Do you use Lit already? Keep it: call `this.requestUpdate()` in `onUpdate()`. See [Lit](./web-components-reference#lit).
 
 ## Compared with writing it by hand {#by-hand}
 
@@ -517,7 +549,7 @@ We wrote three components both ways (a counter, a todo list and a user card) and
 | | By hand | jods |
 | --- | ---: | ---: |
 | Lines of code | 227 to 252 | **93 to 109** |
-| Size (gzip), all three | **1.8 kB** | 8.72 kB |
+| Size (gzip), all three | **1.8 kB** | 7.73 kB |
 | Change one of 1,000 rows | **0.7 ms** | 3 to 6 ms |
 | The same, when each row is its own element | - | **0.6 ms** |
 
@@ -546,7 +578,7 @@ Sizes below are minified + gzip from [Comparison](../comparison#web-components).
 
 | Library | Programming model | Rendering | Shared store | State syntax | Size |
 | --- | --- | --- | --- | --- | --- |
-| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 7.65 kB with `jods/html` |
+| jods | class + `render()` | no VDOM with `jods/html` | first-class `store()` | plain object | 7.35 kB with `jods/html` |
 | [Lit](https://lit.dev) | class + `render()` | no VDOM | bring your own, or `@lit/context` | element props | 5.75 kB |
 | [FAST Element](https://www.fast.design) | class + template | no VDOM | observables | element fields | 14.98 kB |
 | [Hybrids](https://hybrids.js.org) | plain object + `define` | no VDOM | built-in `store` | descriptors | 10.10 kB |
@@ -555,7 +587,7 @@ Sizes below are minified + gzip from [Comparison](../comparison#web-components).
 | [Lume Element](https://github.com/lume/element) | class + template | no VDOM | signals | `@signal` fields | 17.88 kB |
 | [Web Component Base](https://webcomponent.io) | class + `template` | VDOM with `html` | bring your own | `this.props` | not listed |
 
-`store` + `jods/element` is 4.42 kB without templates. Lit 3.3.3 is 5.75 kB for `LitElement` + `html`, with no shared store in that figure. Hybrids with its `store` is 16.36 kB. Lume's size includes `solid-js/html`. Stencil's size is a compiled counter without `@stencil/store`.
+`store` + `jods/element` is 3.73 kB without templates. Lit 3.3.3 is 5.75 kB for `LitElement` + `html`, with no shared store in that figure. Hybrids with its `store` is 16.36 kB. Lume's size includes `solid-js/html`. Stencil's size is a compiled counter without `@stencil/store`.
 
 Lit and FAST lead on ecosystem size, maturity, SSR tooling and component catalogs. Stencil offers a compiler-first workflow. It can generate wrappers for React, Vue and Angular. jods is younger. It focuses on a shared plain-object store with no build step.
 

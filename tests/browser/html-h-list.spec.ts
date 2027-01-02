@@ -1,6 +1,6 @@
 import { expect, test, openShell } from "./helpers";
 
-test.describe("html / h / list (Chromium + dist/)", () => {
+test.describe("html / h / list", () => {
   test("keyed jods/html keeps input node identity focus and caret", async ({
     page,
   }) => {

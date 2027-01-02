@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { reconcileList } from "../../list";
+import { flush } from "../../index";
 
 let root: HTMLUListElement;
 let moves: Node[]; // moves: rows passed to insertBefore that were already in root
@@ -133,6 +134,7 @@ describe("jods/list moves", () => {
 
     // a and d trade places around the focused row.
     paintInputs(["d", "b", "c", "a"]);
+    flush();
     expect(ids()).toEqual(["d", "b", "c", "a"]);
     expect(moves).not.toContain(input.parentNode);
     expect(blurred).toBe(0);
@@ -142,6 +144,7 @@ describe("jods/list moves", () => {
 
     // The focused row itself moves: focus, value and caret come back.
     paintInputs(["b", "d", "c", "a"]);
+    flush();
     expect(ids()).toEqual(["b", "d", "c", "a"]);
     expect(document.activeElement).toBe(input);
     expect(input.value).toBe("typed");
@@ -207,5 +210,49 @@ describe("jods/list moves", () => {
       }
     }
     warn.mockRestore();
+  });
+
+  it("clears all rows cleanly when reconciled with an empty list or all-null renders", () => {
+    paint([1, 2, 3, 4]);
+    const oldFirst = root.firstChild;
+    expect(root.children).toHaveLength(4);
+
+    paint([]);
+    expect(root.childNodes).toHaveLength(0);
+
+    // Re-populating creates fresh nodes rather than reusing detached ones
+    paint([1, 2]);
+    expect(ids()).toEqual(["1", "2"]);
+    expect(root.firstChild).not.toBe(oldFirst);
+
+    // All-null render also clears
+    reconcileList(root, [1, 2], (k) => k, () => null);
+    expect(root.childNodes).toHaveLength(0);
+  });
+
+  it("handles in-order update with zero DOM moves, adjacent 2-node swap, and full reverse", () => {
+    const seq = [0, 1, 2, 3, 4, 5, 6, 7];
+    paint(seq);
+    const before = Array.from(root.children);
+
+    // In-order update: 0 moves and identical nodes
+    moves.length = 0;
+    paint(seq);
+    expect(moves).toHaveLength(0);
+    expect(Array.from(root.children)).toEqual(before);
+
+    // Adjacent 2-node swap (2 and 3)
+    moves.length = 0;
+    const adj = [0, 1, 3, 2, 4, 5, 6, 7];
+    paint(adj);
+    expect(ids()).toEqual(adj.map(String));
+    expect(moves).toHaveLength(1);
+    for (const k of seq) expect(root.children[adj.indexOf(k)]).toBe(before[k]);
+
+    // Full reverse
+    const rev = [...adj].reverse();
+    paint(rev);
+    expect(ids()).toEqual(rev.map(String));
+    for (const k of seq) expect(root.children[rev.indexOf(k)]).toBe(before[k]);
   });
 });

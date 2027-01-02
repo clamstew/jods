@@ -46,15 +46,26 @@ form.email = "pip@example.com";
 errors(); // { age: ["Too small: expected number to be >=18"] }
 ```
 
-## Vérifier les données des autres
+## Vérifier les données d'autres personnes
 
-`sync` refuse une modification qui donnerait au store une mauvaise forme :
+Sur votre serveur, `canWrite` entend chaque changement avant qu'il ne compte : un champ changé avec sa nouvelle valeur, une nouvelle ligne tout entière.
 
-```ts
-import { sync } from "jods/sync";
+```js
+import { j } from "jods/zod";
+import { serve } from "jods/live/server";
 
-sync(socket, todo, { validateSchema: Todo, onError: console.error });
+const Todo = j.object({ id: j.string(), text: j.string().max(200), done: j.boolean() }).strict();
+
+serve(board, socket, {
+  canWrite([list, id, field], value) {
+    if (list !== "todos" || !id) return false;
+    if (field) return Todo.shape[field]?.safeParse(value).success;
+    return value === undefined || Todo.safeParse(value).success; // undefined : supprimée
+  },
+});
 ```
+
+[Plus sur `canWrite`](./guides/save-and-share#who-may)
 
 ## Vérifier les formulaires sur le serveur {#server}
 

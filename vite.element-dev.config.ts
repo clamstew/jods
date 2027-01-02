@@ -12,9 +12,9 @@ function isEngine(id: string): boolean {
   return /\/(store\/engine|computed-value)(\.ts)?$/.test(id.replace(/\\/g, "/"));
 }
 
-/** What src/index.dev.ts, src/persist.dev.ts and src/persist-local.dev.ts are a layer over. */
+/** What src/index.dev.ts, src/live.dev.ts and src/web.dev.ts are a layer over. `jods/element`, `jods/html`, `jods/batch` and `jods/stream` have a build of their own here. */
 function isPublished(id: string): boolean {
-  return /(^|\/)(index|persist\/local)$/.test(id);
+  return /(^|\/)(index|(live|html)\/index)$/.test(id) && !/element\/index$/.test(id);
 }
 
 // Development `jods/element` build. Production `vite build` bakes
@@ -25,7 +25,7 @@ function isPublished(id: string): boolean {
 //
 // `jods` gets dist/index.dev.js the same way, but as a thin layer over
 // dist/index.js: the core stays one copy, whichever build an entry comes from.
-// So do `jods/persist` and `jods/persist/local`.
+// So does `jods/live`. `jods/html`, `jods/batch` and `jods/stream` are built here with NODE_ENV=development, the same way as `jods/element`. `jods/html/hydrate` in development uses that runtime, plus the miss() hint. `jods/web` passes on `jods`, `jods/element` and `jods/html` of this build.
 export default defineConfig({
   define: {
     "process.env.NODE_ENV": JSON.stringify("development"),
@@ -38,9 +38,13 @@ export default defineConfig({
     lib: {
       entry: {
         "element.dev": resolve(__dirname, "src/element/index.ts"),
+        "html.dev": resolve(__dirname, "src/html/index.ts"),
+        "batch.dev": resolve(__dirname, "src/batch/index.ts"),
+        "stream.dev": resolve(__dirname, "src/stream/index.ts"),
         "index.dev": resolve(__dirname, "src/index.dev.ts"),
-        "persist.dev": resolve(__dirname, "src/persist.dev.ts"),
-        "persist-local.dev": resolve(__dirname, "src/persist-local.dev.ts"),
+        "live.dev": resolve(__dirname, "src/live.dev.ts"),
+        "web.dev": resolve(__dirname, "src/web.dev.ts"),
+        "html-hydrate.dev": resolve(__dirname, "src/html-hydrate.dev.ts"),
       },
       formats: ["es", "cjs"],
     },
@@ -57,6 +61,32 @@ export default defineConfig({
     target: "es2020",
   },
   plugins: [
+    {
+      // Published development entries share the production core, which has no
+      // serializability check. Source builds already run it in that core.
+      name: "jods-dev-serializable",
+      enforce: "pre" as const,
+      apply: "build" as const,
+      transform(code: string, id: string) {
+        const path = id.split("?")[0];
+        if (path === resolve(__dirname, "src/index.dev.ts")) {
+          const before = "  const made = store0(initial);";
+          if (!code.includes(before)) throw new Error("dev store() changed");
+          return {
+            code: "import { checkStoreStateSerializable } from \"./core/store/serializable\";\n" +
+              code.replace(before, "  untracked(() => checkStoreStateSerializable(initial));\n" + before),
+            map: null,
+          };
+        }
+        if (path === resolve(__dirname, "src/core/store/serializable.ts")) {
+          const next = code
+            .replace("import { debug } from \"../../utils/debug\";", "")
+            .replace("debug.warn(\n    \"store\",\n    `", "console.warn(`[jods:store] ");
+          if (next === code || next.includes("debug.warn(\n")) throw new Error("serializable warning changed");
+          return { code: next, map: null };
+        }
+      },
+    },
     stripDebugCalls(),
     {
       name: "jods-dev-share-core",
@@ -69,16 +99,20 @@ export default defineConfig({
               `$1"./engine.${options.format === "es" ? "js" : "cjs"}"`
             )
             .replace(
-              /(from\s*|require\(\s*)["'][^"']*\/persist\/index["']/g,
-              `$1"./persist.${options.format === "es" ? "js" : "cjs"}"`
+              /(from\s*|require\(\s*)["'][^"']*\/html\/index["']/g,
+              `$1"./html.dev.${options.format === "es" ? "js" : "cjs"}"`
+            )
+            .replace(
+              /(from\s*|require\(\s*)["'][^"']*\/batch(?:\/index)?(?:\.ts)?["']/g,
+              `$1"./batch.dev.${options.format === "es" ? "js" : "cjs"}"`
+            )
+            .replace(
+              /(from\s*|require\(\s*)["'][^"']*\/live\/index["']/g,
+              `$1"./live.${options.format === "es" ? "js" : "cjs"}"`
             )
             .replace(
               /(from\s*|require\(\s*)["'][^"']*\/index["']/g,
               `$1"./index.${options.format === "es" ? "js" : "cjs"}"`
-            )
-            .replace(
-              /(from\s*|require\(\s*)["'][^"']*\/persist\/local["']/g,
-              `$1"./persist-local.${options.format === "es" ? "js" : "cjs"}"`
             );
         }
       },

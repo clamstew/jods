@@ -5,27 +5,13 @@
 import { store, computed, onUpdate } from "jods";
 import { diff, type DiffResult } from "jods/diff";
 import { history } from "jods/history";
-import { persist } from "jods/persist";
-import { filter, type FilterRules } from "jods/persist/filter";
-import { createMemoryStorage } from "jods/persist/adapters";
-import {
-  persist as persistLocal,
-  type WebPersistOptions as LocalWebPersistOptions,
-} from "jods/persist/local";
-import {
-  persist as persistSession,
-  type WebPersistOptions as SessionWebPersistOptions,
-} from "jods/persist/session";
-import {
-  persist as persistIndexedDB,
-  type IndexedDBPersistOptions,
-} from "jods/persist/indexeddb";
-import { sync } from "jods/sync";
-import { protect, type Protect, type ProtectRules } from "jods/sync/protect";
+import { persist, sync, type Link, type Stop } from "jods/live";
+import { persist as persistFile, serve, type ServeOptions } from "jods/live/server";
 import { stream } from "jods/stream";
 import { JodsElement, define, ancestor } from "jods/element";
 import { h } from "jods/h";
 import { html, render, type HtmlResult } from "jods/html";
+import * as web from "jods/web";
 import { reconcileList } from "jods/list";
 import { batch, beginBatch, commitBatch, isBatchActive } from "jods/batch";
 import {
@@ -45,6 +31,10 @@ type Equal<A, B> =
     : false;
 
 const counter = store({ count: 1, label: "n" });
+export type SameElement = Expect<Equal<typeof web.JodsElement, typeof JodsElement>>;
+export type SameStore = Expect<Equal<typeof web.store, typeof store>>;
+export type SameTemplate = Expect<Equal<typeof web.html, typeof html>>;
+web.define("short-form", { size: 40, user: null as { name: string } | null }, ({ size, user }) => web.html`${size.toFixed()} ${user?.name}`);
 const count: number = counter.count;
 const label: string = counter.label;
 const doubled = computed(() => counter.count * 2);
@@ -62,29 +52,24 @@ const canUndo: boolean = counterHistory.canUndo;
 const canRedo: boolean = counterHistory.canRedo;
 const historyIndex: number = counterHistory.currentIndex;
 
-const memory = createMemoryStorage();
-const persisted = persist(memory, counter, {
-  filter: filter({ denyList: ["label"] } satisfies FilterRules),
-});
-const localOptions: LocalWebPersistOptions = { key: "local-counter" };
-const sessionOptions: SessionWebPersistOptions = { key: "session-counter" };
-const stopLocal = persistLocal(counter, localOptions);
-const stopSession = persistSession(counter, "session-counter", sessionOptions);
-const indexedDBOptions: IndexedDBPersistOptions = {
-  key: "idb-counter",
-  dbName: "jods",
-  storeName: "persist",
+const stopPersist: () => void = persist(counter, "counter");
+const stopSession: () => void = persist(counter, "counter", sessionStorage);
+const isSaved: boolean = persist(counter, "counter").open;
+const link: Link = {
+  send(_text) {},
+  addEventListener(_type, _fn) {},
 };
-const stopIndexedDB = persistIndexedDB(counter, indexedDBOptions);
-
-const socket = {
-  send(_data: string) {},
-  onmessage: null,
+const place: Link = new BroadcastChannel("counter");
+const socketLink: Link = new WebSocket("ws://localhost");
+const stopSync: Stop = sync(counter, "/live");
+const stopLink: Stop = sync(counter, () => link);
+const waiting: number = stopSync.waiting;
+const connected: boolean = stopSync.open;
+const stopFile: () => void = persistFile(counter, "counter.jsonl");
+const rules: ServeOptions = {
+  canWrite: (path, value) => path[0] !== "label" && value !== undefined,
 };
-const stopSync = sync(socket, counter, {
-  protect: protect({ sensitiveKeys: ["label"] } satisfies ProtectRules<typeof counter>),
-});
-const protectFn: Protect<typeof counter> = protect({});
+const stopServe: () => void = serve(counter, link, rules);
 
 const stopStream = stream({ addEventListener() {} }, counter);
 
@@ -159,10 +144,10 @@ reconcileList(
     return row;
   }
 );
-batch(counter, () => {
+batch(() => {
   counter.count = 2;
 });
-beginBatch(counter);
+beginBatch();
 counter.count = 3;
 commitBatch();
 const batching: boolean = isBatchActive();
@@ -180,6 +165,13 @@ const i18nState: I18nState = {
 const translator: Translator = i18n(i18nState);
 const greeting: string = translator("hello", { name: "Ada" } satisfies TranslateValues);
 const formatted: string = translator.currency(9.99, "USD");
+// Only the language is in the store. The keys of the languages that are there from the start have types
+const typed = i18n(store({ locale: "en" }), { en: { cart: { items: { one: "{count} item", other: "{count} items" } } }, es: async () => ({}) });
+const items: string = typed("cart.items", { count: 2 });
+// @ts-expect-error a typing mistake in the key
+typed("cart.itms");
+const price = (t: Translator, n: number): string => t.currency(n, "USD"); // a helper takes both
+const prices: string = price(typed, 1) + price(translator, 1);
 
 const reactHook: typeof useJodsReact = useJodsReact;
 const preactHook: typeof useJodsPreact = useJodsPreact;
@@ -193,10 +185,15 @@ type _HistoryIndex = Expect<Equal<typeof historyIndex, number>>;
 type _Div = Expect<Equal<typeof div, HTMLDivElement>>;
 type _View = Expect<Equal<typeof view, HtmlResult>>;
 
-void persisted;
-void stopLocal;
+void stopPersist;
+void stopLink;
+void stopFile;
+void stopServe;
+void place;
+void socketLink;
+void waiting;
+void connected;
 void stopSession;
-void stopIndexedDB;
 void stopSync;
 void stopStream;
 void definedDemo;
@@ -209,6 +206,8 @@ void schema;
 void batching;
 void greeting;
 void formatted;
+void items;
+void prices;
 void change;
 void (0 as unknown as _Count);
 void (0 as unknown as _Label);

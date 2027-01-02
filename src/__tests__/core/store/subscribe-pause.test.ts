@@ -1,20 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { computed, json, store } from "../../..";
+import { computed, json, store, flush, onUpdate } from "../../..";
 import { JodsElement } from "../../../element";
 import { html } from "../../../html";
 
 it("a subscriber that read nothing for a while still hears of what was replaced meanwhile", () => {
   const s = store({ b: { n: 1 } as any, other: 0 }), seen: string[] = [];
   let paused = false, runs = 0;
-  s.subscribe(() => {
+  onUpdate(s, () => {
     runs++;
+    flush();
     if (!paused) seen.push(JSON.stringify(json(s).b));
   });
+  flush();
   paused = true;
+  flush();
   s.b = { n: 2 };
+  flush();
   s.b.more = 1;
+  flush();
   paused = false;
+  flush();
   s.b.n = 3;
+  flush();
   expect(seen).toEqual(['{"n":1}', '{"n":3,"more":1}']);
   expect(runs).toBe(4);
 });
@@ -25,7 +32,7 @@ describe("a reader hears of an object that it did not look at", () => {
   const paused = (write: (s: any) => void, read: (s: any) => void, edit: (s: any) => void, from?: any, fail?: boolean) => {
     const s = make();
     let pause = false, runs = 0;
-    (from || s).subscribe(() => {
+    onUpdate(from || s, () => {
       if (pause && fail) throw new Error("not now");
       if (pause) return;
       read(s);
@@ -34,12 +41,14 @@ describe("a reader hears of an object that it did not look at", () => {
     pause = true;
     try {
       write(s);
+      flush();
     } catch {
       // it throws in the write
     }
     pause = false;
     runs = 0;
     edit(s);
+    flush();
     return runs;
   };
 
@@ -67,27 +76,30 @@ describe("a reader hears of an object that it did not look at", () => {
   it("that a computed value gives", () => {
     const s = make(), row = computed(() => s.rows[s.i]) as any, other = store({ x: 0 });
     let pause = false, seen;
-    other.subscribe(() => {
+    onUpdate(other, () => {
       if (!pause) seen = row().v;
     });
     pause = true;
     s.i = 1;
     pause = false;
     s.rows[1].v = 3;
+    flush();
     expect(seen).toBe(3);
   });
 
   it("that it made itself in its first run", () => {
     const s = make();
     let runs = 0;
-    s.subscribe(() => {
+    onUpdate(s, () => {
       runs++;
       if (!s.e) s.e = { v: 1 };
     });
     s.e.v = 2;
-    expect(runs).toBe(2);
+    flush();
+    expect(runs).toBe(1); // it read s.e, not s.e.v, and the first run is not asked again
     s.deep.e = 1;
-    expect(runs).toBe(2);
+    flush();
+    expect(runs).toBe(1);
   });
 
   it("when a computed value threw meanwhile", () => {
@@ -97,7 +109,7 @@ describe("a reader hears of an object that it did not look at", () => {
       if (fail) throw new Error("not now");
       return s.e?.v;
     });
-    s.subscribe(() => {
+    onUpdate(s, () => {
       try {
         seen = value();
       } catch {
@@ -106,9 +118,11 @@ describe("a reader hears of an object that it did not look at", () => {
     });
     fail = true;
     s.e = { v: 1 };
+    flush();
     expect(seen).toBe("error");
     fail = false;
     s.e.v = 2;
+    flush();
     expect(seen).toBe(2);
   });
 
@@ -154,7 +168,7 @@ describe("a reader hears of an object that it did not look at", () => {
         () => JSON.stringify(Object.keys(s).map((k) => s[k]?.v)),
       ][rnd(4)];
       let mode = 0, seen: string | undefined;
-      s.subscribe(() => {
+      onUpdate(s, () => {
         if (mode === 1) return;
         if (mode === 2) throw new Error("not now");
         seen = read();
@@ -178,9 +192,11 @@ describe("a reader hears of an object that it did not look at", () => {
         }
         if (mode || read() === was) continue;
         ran++;
+        flush();
         expect([seed, i, seen]).toEqual([seed, i, read()]);
       }
     }
+    flush();
     expect(ran).toBeGreaterThan(1000);
   });
 });

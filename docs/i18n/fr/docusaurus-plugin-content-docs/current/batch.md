@@ -4,66 +4,39 @@ sidebar_position: 5
 
 # 🔋 Mises à jour par lots
 
-`batch()` retient les appels des abonnés du store jusqu'au retour du callback, ainsi `onUpdate` s'exécute une fois pour plusieurs écritures. [`history`](./time-travel-debugging) enregistre déjà une étape d'annulation par tour. Pour regrouper des écritures de plusieurs tours en une seule étape d'annulation, utilisez `history(store, { throttleMs })`.
+Vous avez rarement besoin de cette page. **Plusieurs écritures font déjà une seule mise à jour :** `onUpdate`, les composants, l'annulation et sync sont prévenus une seule fois, quand votre code a fini.
+
+`batch()` est fait pour le code qui a besoin du résultat à la ligne suivante. Quand il a fini, tout le monde est prévenu et la page est dessinée :
 
 ```js
-import { onUpdate, store } from "jods";
 import { batch } from "jods/batch";
 
-const user = store({ first: "Pip", last: "Hazel" });
-onUpdate(user, () => console.log(user.first, user.last));
-
-batch(user, () => {
-  user.first = "Dewey";
-  user.last = "Pond";
-}); // affiche "Dewey Pond" une fois
+batch(() => {
+  form.editing = true;
+  form.name = "Pip";
+});
+document.querySelector("input").focus(); // le champ est là
 ```
 
-## En avez-vous besoin ?
+[`flush()`](./api-reference#flush) après les écritures fait la même chose, et fait partie de `jods` lui-même.
 
-Souvent non. Les composants, `useJods` dans un même gestionnaire d'événement, `persist` et `sync` regroupent déjà plusieurs écritures. Utilisez `batch()` quand :
+## Règles
 
-- un callback de `onUpdate` ne doit pas voir un changement à moitié fait
-
-Dans le lot, les lectures et les valeurs `computed()` sont déjà à jour.
-
-## Plusieurs écritures dans un tour
-
-Un tour est déjà une étape d'annulation, avec ou sans `batch()`. Ici `batch()` empêche seulement les abonnés de voir un déplacement à moitié fait :
-
-```js
-import { history } from "jods/history";
-
-const boardHistory = history(board);
-
-function moveCard(card, from, to) {
-  batch(board, () => {
-    from.cards.splice(from.cards.indexOf(card), 1);
-    to.cards.push(card);
-  });
-}
-
-boardHistory.undo(); // la carte est de retour dans sa première liste
-```
+- **`batch()` ne prend que la fonction.** Les écritures de tous les stores comptent comme une seule mise à jour.
+- **`batch()` retourne** ce que retourne votre fonction.
+- **Si votre fonction lève une erreur,** les écritures déjà faites restent, tout le monde en est prévenu et vous recevez l'erreur.
+- **Une fonction `async`** ne compte que jusqu'à son premier `await`.
+- **Un lot dans un autre** le rejoint : tout le monde est prévenu à la fin du lot extérieur.
 
 ## Commencer maintenant, finir plus tard
 
 ```js
 import { beginBatch, commitBatch } from "jods/batch";
 
-beginBatch(cart);
+beginBatch();
 cart.items.push(apple);
 cart.items.push(pear);
-commitBatch();
+commitBatch(); // tout le monde est prévenu
 ```
 
-Préférez `batch()` : il se termine aussi quand votre code lève une erreur. `isBatchActive()` indique si un lot est ouvert.
-
-## Règles
-
-- **Le premier argument est le store lui-même,** pas un objet qu'il contient. Toute autre valeur lève une `TypeError`.
-- **`batch()` retourne** ce que retourne votre fonction.
-- **La fonction ne doit pas être `async`.** Le lot se termine au premier `await`.
-- **Si votre fonction lève une erreur,** les écritures déjà faites restent, les lecteurs sont prévenus et vous recevez l'erreur.
-- **Un lot dans un autre** sur le même store le rejoint : les lecteurs sont prévenus à la fin du lot extérieur.
-- **Chaque store a son propre lot.** Les écritures dans un autre store préviennent tout de suite.
+Préférez `batch()` : il se termine aussi quand votre code lève une erreur. `isBatchActive()` indique si un lot est ouvert. Un lot jamais terminé ne retient personne : tout le monde est prévenu quand votre code a fini.

@@ -1,8 +1,8 @@
 // A row that splice(), pop() or shift() took out is changed, and put back at another place: a card on a board, for example
 import { afterEach, describe, expect, it } from "vitest";
-import { json, onUpdate, store } from "../../index";
+import { flush, json, onUpdate, store } from "../../index";
 import { history } from "../../history";
-import { persist } from "../../persist";
+import { persist } from "../../live";
 
 const start = () => ({ cards: [{ id: "a", column: "todo" }, { id: "b", column: "todo" }] });
 const move = (s: ReturnType<typeof start>) => {
@@ -11,7 +11,6 @@ const move = (s: ReturnType<typeof start>) => {
   s.cards.splice(1, 0, card);
 };
 const after = [{ id: "b", column: "todo" }, { id: "a", column: "done" }];
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("a row that was taken out, changed and put back", () => {
   afterEach(() => localStorage.clear());
@@ -34,14 +33,14 @@ describe("a row that was taken out, changed and put back", () => {
     expect(JSON.parse(JSON.stringify(s)).cards).toEqual(after);
   });
 
-  it("persist() saves the change", async () => {
+  it("persist() saves the change", () => {
     const one = store(start()), two = store(start());
-    persist(localStorage, one, { key: "board" });
+    persist(one, "board");
     one.cards[0].column = "todo ";
-    await wait(400); // it has saved once
+    flush(); // it has saved once
     move(one);
-    await wait(400);
-    persist(localStorage, two, { key: "board" });
+    flush();
+    persist(two, "board");
     expect(json(two).cards).toEqual(after);
   });
 
@@ -50,7 +49,9 @@ describe("a row that was taken out, changed and put back", () => {
     onUpdate(s, () => void seen.push(s.cards.map((c) => c.column).join()));
     const card = s.cards.pop()!;
     s.cards.unshift(card);
+    flush();
     card.column = "done";
+    flush();
     expect(seen.at(-1)).toBe("done,todo");
   });
 

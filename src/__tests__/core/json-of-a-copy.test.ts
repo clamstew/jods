@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { json, store } from "../../index";
+import { flush, onUpdate, json, store } from "../../index";
 import { G } from "../../core/store/engine";
 
 it("json() stays right when its copy, or a part of it, is put into a store and changed there", () => {
@@ -32,10 +32,11 @@ it("a copy by an older version on the same page has no mark: a write is still to
   delete e.by;
   delete e.of;
   let seen = 0;
-  s.subscribe(() => {
+  onUpdate(s, () => {
     seen = s.a.n;
   });
   s.a.n = 2; // threw a TypeError in the first form of this repair, and told nobody
+  flush();
   expect([seen, json(s).a.n]).toEqual([2, 2]);
   delete G.copies!.get(a).by;
   s.a.n = 3;

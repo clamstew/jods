@@ -48,13 +48,24 @@ errors(); // { age: ["Too small: expected number to be >=18"] }
 
 ## Comprobar datos de otras personas
 
-`sync` rechaza un cambio que dejaría el store con una forma incorrecta:
+En tu servidor, `canWrite` se entera de cada cambio antes de que cuente: un campo cambiado con su nuevo valor, una fila nueva entera.
 
-```ts
-import { sync } from "jods/sync";
+```js
+import { j } from "jods/zod";
+import { serve } from "jods/live/server";
 
-sync(socket, todo, { validateSchema: Todo, onError: console.error });
+const Todo = j.object({ id: j.string(), text: j.string().max(200), done: j.boolean() }).strict();
+
+serve(board, socket, {
+  canWrite([list, id, field], value) {
+    if (list !== "todos" || !id) return false;
+    if (field) return Todo.shape[field]?.safeParse(value).success;
+    return value === undefined || Todo.safeParse(value).success; // undefined: eliminada
+  },
+});
 ```
+
+[Más sobre `canWrite`](./guides/save-and-share#who-may)
 
 ## Comprobar formularios en el servidor {#server}
 

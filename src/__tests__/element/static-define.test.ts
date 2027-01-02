@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, afterEach } from "vitest";
 import { JodsElement } from "../../element";
+import { flush } from "../../index";
 
 let uid = 0;
 function uniqueName(prefix: string) {
@@ -29,6 +30,7 @@ describe("JodsElement.define", () => {
         this.define(tag);
       }
     }
+    flush();
     expect(customElements.get(tag)).toBe(BlockCounter);
   });
 
@@ -36,6 +38,7 @@ describe("JodsElement.define", () => {
     const tag = uniqueName("je-static-ext");
     class ExtCounter extends JodsElement {}
     ExtCounter.define(tag);
+    flush();
     expect(customElements.get(tag)).toBe(ExtCounter);
   });
 
@@ -43,6 +46,7 @@ describe("JodsElement.define", () => {
     const tag = uniqueName("je-static-idem");
     class First extends JodsElement {}
     class Second extends JodsElement {}
+    flush();
     expect(First.define(tag)).toBe(First);
     expect(() => First.define(tag)).not.toThrow();
     expect(() => Second.define(tag)).not.toThrow();
@@ -55,6 +59,7 @@ describe("JodsElement.define", () => {
       static label = "ret";
     }
     const returned = RetCounter.define(tag);
+    flush();
     expect(returned).toBe(RetCounter);
     expect(returned.label).toBe("ret");
 
@@ -62,6 +67,7 @@ describe("JodsElement.define", () => {
     const Chained = class extends JodsElement {
       static kind = "chain";
     }.define(chainedTag);
+    flush();
     expect(Chained.kind).toBe("chain");
     expect(customElements.get(chainedTag)).toBe(Chained);
   });
@@ -74,6 +80,7 @@ describe("JodsElement.define", () => {
       writable: true,
     });
     const tag = uniqueName("je-static-ssr");
+    flush();
     expect(globalThis.customElements).toBeUndefined();
     expect(SsrCounter.define(tag)).toBe(SsrCounter);
   });

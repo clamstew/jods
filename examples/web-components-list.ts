@@ -9,7 +9,6 @@ import { store } from "../dist/index.js";
 import { JodsElement, define } from "../dist/element.js";
 import { h } from "../dist/h.js";
 import { reconcileList } from "../dist/list.js";
-import { batch } from "../dist/batch.js";
 
 const todos = store({
   items: [{ id: 1, text: "Try jods", done: false }],
@@ -35,14 +34,12 @@ class TodoList extends JodsElement {
           e.preventDefault();
           const text = todos.draft.trim();
           if (!text) return;
-          batch(todos, () => {
-            todos.items.push({
-              id: todos.nextId++,
-              text,
-              done: false,
-            });
-            todos.draft = "";
+          todos.items.push({
+            id: todos.nextId++,
+            text,
+            done: false,
           });
+          todos.draft = "";
         },
       },
       this.input,

@@ -1,6 +1,6 @@
 # How a store works
 
-All of it is in `engine.ts`, about 700 lines. `computed()`, `batch()`, `json()`, elements, `history`, `persist` and `sync` stand on it.
+All of it is in `engine.ts`, about 700 lines. `computed()`, `batch()`, `json()`, elements, `history`, `persist` and `sync` of `jods/live` stand on it.
 
 **The idea:** who reads writes down what it read. After a write, it looks whether any of that is different now, and runs again only then.
 
@@ -19,7 +19,7 @@ Each one is there because an app would notice. The bytes are what a page with `s
 | Rule | Bytes | Without it |
 | --- | ---: | --- |
 | Subscribers run inside of the write | 176 | One that writes, and then reads what another one makes of it, gets the old value |
-| `batch(a)` holds back only the subscribers of `a` | 86 | Subscribers of `b` wait too |
+| `batch()` holds back subscribers until it ends | 86 | Subscribers hear each write as it happens |
 | After a batch, a subscriber also runs for a value that was written and is the same again | 22 | One run less |
 | A subscriber that changes what it reads runs twice, and then stops | 17 | It does not see its own change |
 | Two copies of jods on one page work together | 13 | Computed values and elements of the other copy are old |

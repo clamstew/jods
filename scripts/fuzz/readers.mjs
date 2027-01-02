@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 const [, , folder = ".", seconds = "60", first = "1"] = process.argv;
 const load = (name) =>
   import(pathToFileURL(path.resolve(folder, "dist", name)).href);
-const { store, computed, onUpdate, json } = await load("index.js");
+const { store, computed, onUpdate, json, flush = () => {} } = await load("index.js");
 const { batch } = await load("batch.js");
 const text = JSON.stringify;
 const result = (fn) => {
@@ -122,7 +122,7 @@ function program(seed) {
     },
     () => {
       const [o, i] = [anyOuter(), anyInner()];
-      batch(random(2) ? o : i, () => {
+      batch(() => {
         i.n++;
         o.n++;
         i.list.push({ v: 0 });
@@ -147,6 +147,7 @@ function program(seed) {
         if (saw !== now)
           return `seed ${seed}: a value is ${saw}\n  and its function gives ${now}\n  ${log.join("\n  ")}`;
       }
+      flush(); // a computed value is right before that too, so it was read above
       for (const [k, reader] of readers) {
         const now = reader.now();
         if (reader.saw !== now)

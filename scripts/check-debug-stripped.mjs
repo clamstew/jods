@@ -250,9 +250,12 @@ const DEV_ELEMENT_FILES = new Set([
   "dist/element.dev.js",
   "dist/element.dev.cjs",
 ]);
-/** Entries with hints. Their texts must not be in any published build. */
-const DEV_FILE = /^dist\/(index|persist|persist-local)\.dev\.c?js$/;
+/** Entries with hints, and what they share. Their texts must not be in any published build. */
+const DEV_FILE = /^dist\/[\w-]+\.dev[\w-]*\.c?js$/;
+const LOADS_DEV_FILE = /["']\.\/[\w.-]+\.dev[\w.-]*["']/;
 const HINT_PREFIX = /\[jods\] |\[jods\/element\] </;
+/** What is thrown, or said by console.error(), is no hint: a published app has to say it too. */
+const REAL_ERROR = /\b(console\.error|Error)\(\s*["'`]\[jods\] /g;
 const FREEZE_WARN = "shared mutable default";
 
 function isDevElementFile(rel) {
@@ -287,7 +290,15 @@ function main() {
     // Development element builds keep the static-props freeze and warning.
     if (isDevElementFile(rel) || DEV_FILE.test(rel.replace(/\\/g, "/"))) continue;
 
-    if (HINT_PREFIX.test(code)) {
+    if (LOADS_DEV_FILE.test(code)) {
+      leaks.push({
+        file: rel,
+        kind: "dev-file",
+        detail: "a published build loads a development build",
+      });
+    }
+
+    if (HINT_PREFIX.test(code.replace(REAL_ERROR, ""))) {
       leaks.push({
         file: rel,
         kind: "dev-hint",

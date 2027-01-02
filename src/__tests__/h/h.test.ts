@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { store } from "../../core";
 import { JodsElement, define } from "../../element";
 import { h } from "../../h";
+import { flush } from "../../index";
 
 let uid = 0;
 function uniqueName(prefix: string) {
@@ -172,6 +173,7 @@ describe("jods/h", () => {
     define(uniqueName("h-counter"), Counter);
     const el = new Counter();
     document.body.appendChild(el);
+    flush();
     expect(el.querySelector("b")!.textContent).toBe("1");
     el.querySelector("button")!.dispatchEvent(
       new MouseEvent("click", { bubbles: true })

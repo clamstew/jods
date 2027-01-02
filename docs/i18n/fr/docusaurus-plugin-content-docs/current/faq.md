@@ -27,13 +27,13 @@ Soit vous avez changé autre chose que le store, soit `render()` ne lit pas le s
 - **Une copie :** `json(store)`, `[...store.items]` et `store.items.filter(...)` renvoient de nouvelles listes. Changez `store.items` directement.
 - **L'objet que vous avez mis dedans :** après `store.items.push(item)`, changez `store.items.at(-1).done`, pas `item.done`.
 - **Une liste dans `static props` :** si elle vient d'un store, changez-la, `card.items.push(x)`. Avec `card.items = next`, seul l'enfant montre la nouvelle liste, et le parent garde l'ancienne. Pour la remplacer chez les deux, passez son propriétaire, `.cart=${cart}`, et écrivez `cart.items = next`. Si la liste ne vient pas d'un store, affectez-en une nouvelle.
-- **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : après un rechargement ou une annulation ce sont deux objets, et un changement de l'un ne se voit pas dans l'autre. [Gardez l'id](#selected-item).
+- **Un objet à deux endroits,** comme après `list.selected = list.rows[0]` : après un rechargement ce sont deux objets, et un changement de l'un ne se voit pas dans l'autre. [Gardez l'id](#selected-item).
 - **Un `Date`, `Map`, `Set` ou une instance de classe :** mettez-en un nouveau.
 - **Dans React :** écrivez dans le store, pas dans ce que `useJods()` a renvoyé. [Plus](./guides/framework-integrations#troubleshooting)
 
 ### Juste après un changement, mon code ou mon test voit encore l'ancienne page. Quand change-t-elle ? {#when-does-it-render}
 
-Le store change tout de suite, les valeurs `computed()` aussi. La page suit juste après la fin du code en cours, avec un seul rendu pour tous les changements. Pour regarder la page depuis votre code, faites d'abord `await Promise.resolve()`. Si un composant reçoit de nouvelles props d'un autre, attendez un peu plus : `await new Promise(done => setTimeout(done))`. `onUpdate()` est différent : il s'exécute tout de suite, à chaque écriture. [Plus](./guides/state-update-flow)
+Le store change tout de suite, les valeurs `computed()` aussi. Le reste suit une seule fois, juste après la fin du code en cours : d'abord les callbacks de `onUpdate()`, puis la page, avec un seul rendu pour tous les changements. Pour regarder la page à la ligne suivante, par exemple dans un test, appelez d'abord `flush()` de `jods`. [Plus](./guides/state-update-flow)
 
 ### Mon effet ou mon rendu tourne sans fin. Qu'ai-je fait de travers ? {#runs-forever}
 
@@ -83,17 +83,17 @@ Donnez une clé à chaque ligne : `` html`<li key=${item.id}>...</li>` ``. Utili
 
 Tout bouton dans un formulaire l'envoie. Celui qui ne doit pas le faire, comme Supprimer, a besoin de `type="button"`. Pour les autres, mettez `@submit=${save}` sur le formulaire : jods empêche alors le rechargement, sauf si le formulaire a `action` ou `method`.
 
-### Après une annulation ou un changement dans un autre onglet, mon code change le mauvais élément, ou aucun. Pourquoi ? {#same-objects}
+### Après une annulation ou un changement dans un autre onglet, mon code ne change rien. Pourquoi ? {#same-objects}
 
-**Gardez un id, pas l'objet.** Après une annulation, les listes et les objets sont nouveaux : une écriture dans un objet pris avant est perdue. Quand un autre onglet change des données, les éléments d'une liste sont associés par position. S'il supprime le premier, l'objet que vous tenez montre maintenant le suivant, et vous changeriez le mauvais élément. Retrouvez-le à chaque fois : `todos.items.find(item => item.id === selectedId)`.
+**Gardez un id, pas l'objet.** Un élément supprimé qui revient, par une annulation ou depuis un autre onglet, peut être un nouvel objet. Un changement de celui que vous avez pris avant est perdu. Retrouvez-le à chaque fois : `todos.items.find(item => item.id === selectedId)`.
 
 ### Est-ce que ça marche sur un serveur, ou dans des tests ? J'ai « HTMLElement is not defined ». {#not-defined-on-server}
 
-Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,** définissez les variables globales de `linkedom` ou `jsdom` avant d'importer le composant, avec `await import()` : [exemple](./guides/web-components#testing). Avec Vitest, `environment: "jsdom"` suffit. **Sur un serveur,** vous pouvez importer les stores, `jods/html` et `jods/persist/local`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. `window` et `localStorage` n'y existent pas non plus : `jods/persist/local` vérifie pour vous, le `jods/persist` complet non. [Plus](./state-persistence#server-side-rendering-ssr)
+Les stores, oui ; les composants ont besoin d'un navigateur. **Dans des tests,** définissez les variables globales de `linkedom` ou `jsdom` avant d'importer le composant, avec `await import()` : [exemple](./guides/web-components#testing). Avec Vitest, `environment: "jsdom"` suffit. **Sur un serveur,** vous pouvez importer les stores, `jods/html` et `jods/live`, mais pas `jods/element`. Chargez le fichier de vos composants seulement dans le navigateur, par exemple dans un effet : `useEffect(() => { import("./user-card.js"); }, [])`. `window` et `localStorage` n'y existent pas non plus : `persist()` vérifie pour vous.
 
 ### Après un rendu sur le serveur, le store est vide dans le navigateur, ou React signale un problème d'hydratation. Pourquoi ? {#hydration-warning}
 
-Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Pour les données du serveur, utilisez ce que votre framework apporte au navigateur, comme `useLoaderData()`. Pour des données enregistrées dans le navigateur, appelez `persist()` dans un effet, ou utilisez `usePersist`, sans ligne `if (isLoading)`. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router et Remix](./guides/remix-react-router.md), [données enregistrées](./state-persistence#server-side-rendering-ssr)
+Le navigateur a sa propre copie du store, et son premier rendu doit montrer la même chose que le serveur. Pour les données du serveur, utilisez ce que votre framework apporte au navigateur, comme `useLoaderData()`. Pour des données enregistrées dans le navigateur, appelez `persist()` dans un effet. Une date ou un nombre aléatoire dans le premier rendu donne aussi l'avertissement. [React Router et Remix](./guides/remix-react-router.md)
 
 ## Commencer {#start}
 
@@ -109,7 +109,7 @@ Chrome et Edge 93, Firefox 92, Safari 15.4, ou plus récents, et Node 18 ou plus
 
 ### Quelles parties existe-t-il, et laquelle me faut-il, `jods/html` ou `jods/h` ? {#which-part}
 
-Commencez par `store`, et ajoutez `jods/element` avec `jods/html` pour les composants. `jods/persist/local` enregistre, `jods/history` annule. `jods/h` ne sert que si la taille compte plus que le confort : [différences](./guides/web-components#when-to-use-which). Vous ne téléchargez que ce que vous importez. [Un choix pour chaque tâche](./guides/performance-best-practices)
+Commencez par `store`, et ajoutez `jods/element` avec `jods/html` pour les composants. `jods/live` enregistre et partage, `jods/history` annule. `jods/h` ne sert que si la taille compte plus que le confort : [différences](./guides/web-components#when-to-use-which). Vous ne téléchargez que ce que vous importez. [Un choix pour chaque tâche](./guides/performance-best-practices)
 
 ### Puis-je l'utiliser avec React, Preact, Vue ou Svelte ? {#frameworks}
 
@@ -119,7 +119,7 @@ Oui. React et Preact ont un hook, `useJods(store)`. Dans Vue, Svelte et d'autres
 
 Vous changez un objet simple, comme dans Valtio et MobX, sans actions ni copies. Les composants suivent chaque store qu'ils lisent, et l'annulation, l'enregistrement et la synchronisation sont fournis. Lit, Zustand et Preact Signals sont plus petits. Vous pouvez [utiliser Lit et jods ensemble](./guides/web-components-reference#lit). [Côte à côte](./comparison)
 
-**Pas pour :** beaucoup de personnes qui modifient le même texte ou la même liste (utilisez Yjs ou Automerge), ni un seul petit widget, où le navigateur seul est plus léger et plus rapide. De plus, jods est jeune. [Plus](./about)
+**Pas pour :** beaucoup de personnes qui écrivent dans le même texte (utilisez Yjs ou Automerge), ni un seul petit widget, où le navigateur seul est plus léger et plus rapide. De plus, jods est jeune. [Plus](./about)
 
 ### Quelle est sa taille, et est-il rapide ? {#size-and-speed}
 
@@ -167,15 +167,15 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Sélectionnez avec `list.selectedId = row.id`. Lisez-le et changez-le avec `selected()`, comme dans `selected().title = "Oat milk"`. C'est `undefined` quand l'élément n'existe plus.
 
-Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changement de l'un se voit dans l'autre, mais seulement jusqu'à un rechargement ou une annulation : ce sont alors deux objets. Quand quelqu'un sélectionne une autre ligne dans un autre onglet ou sur un autre appareil, `jods/persist/local` et `jods/sync` sélectionnent cette ligne ici aussi. Jusqu'à la 6.2.0, ils l'écrivaient dans la première ligne, qui était alors perdue. `jods/persist/session` et `jods/persist/indexeddb` le font encore au chargement de la page. Avant la 5.0, `subscribe()`, `json()` et `jods/sync` peuvent manquer un changement même plus tôt.
+Après `list.selected = list.rows[0]`, un objet est à deux endroits. Un changement de l'un se voit dans l'autre, mais seulement jusqu'à un rechargement : ce sont alors deux objets. Avec `jods/live`, ce sont deux objets dès le début.
 
 ### Comment exécuter du code quand quelque chose change, et l'arrêter ? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Prendre une liste ou un objet sans lire les valeurs à l'intérieur n'entend pas ces écritures imbriquées. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, sautez la première exécution, sinon chaque chargement de la page envoie une requête : `app.subscribe(send, { skipInitialCall: true })`. [Plus](./api-reference#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. Il s'exécute une fois maintenant, puis quand une chose qu'il a lue dans `app` a changé. Prendre une liste ou un objet sans lire les valeurs à l'intérieur n'entend pas ces écritures imbriquées. Il suit aussi les valeurs isolées qu'il lit dans d'autres stores, mais pas `json(autre)`. Appelez `stop()` pour y mettre fin. Pour envoyer des changements à un serveur, [sautez la première exécution](./upgrading#skip-first), sinon chaque chargement de la page envoie une requête. [Plus](./api-reference#onupdate)
 
 ### Comment faire compter plusieurs changements comme un seul ? {#batch}
 
-Un composant ne fait de toute façon qu'un rendu. Pour `onUpdate()`, utilisez `batch(board, () => { ... })` de `jods/batch`. Le premier argument est le store. Un tour est déjà une étape d'annulation. Sur plusieurs tours, utilisez `history(board, { throttleMs })`. [Plus](./batch)
+C'est déjà le cas. Ceux qui écoutent sont prévenus une seule fois, quand votre code a fini, et tous les changements d'un tour sont une seule étape d'annulation. Sur plusieurs tours, utilisez `history(board, { throttleMs })`. [Plus](./guides/state-update-flow)
 
 ### Comment tout remettre aux valeurs de départ avec un bouton ? {#reset}
 
@@ -188,11 +188,11 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` s'exécute une fois.
+Sinon, les mêmes listes et objets seraient partagés, et leurs changements resteraient. Une clé qui ne fait pas partie des valeurs de départ reste telle quelle. Le tout est une seule mise à jour, et une seule étape d'annulation.
 
 ### Après un rechargement, ma date est un texte et ma Map est vide. Que peut contenir un store ? {#dates-and-maps}
 
-Le mieux : du texte, des nombres, des listes et des objets simples. Après un enregistrement ou une synchronisation, une date est un texte, et un `Map` ou `Set` est un objet vide. L'annulation les conserve (depuis la version 4.8). Gardez donc une date en texte ou en nombre. De plus, un changement à l'intérieur d'une date, d'un `Map`, d'un `Set` ou d'une instance de classe ne met pas la page à jour, sauf si vous [en mettez un nouveau](./api-reference#store). [Plus](./state-persistence#what-is-saved)
+Le mieux : du texte, des nombres, des listes et des objets simples. Après un enregistrement ou une synchronisation, une date est un texte, et un `Map` ou `Set` est un objet vide. L'annulation les conserve (depuis la version 4.8). Gardez donc une date en texte ou en nombre. De plus, un changement à l'intérieur d'une date, d'un `Map`, d'un `Set` ou d'une instance de classe ne met pas la page à jour, sauf si vous [en mettez un nouveau](./api-reference#store).
 
 ### Comment obtenir une copie simple, à afficher dans la console ou à envoyer ? {#plain-copy}
 
@@ -287,17 +287,13 @@ Utilisez `.map()` avec une clé : `` ${todos.items.map(item => html`<li key=${it
 
 ### Comment réordonner des lignes par glisser-déposer ? {#drag-and-drop}
 
-Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. Un tour est déjà une étape d'annulation. Utilisez `batch()` pour que `onUpdate` ne voie pas un déplacement à moitié fait :
+Retenez l'id au début du glissement, et déplacez l'élément quand il est déposé. C'est une seule étape d'annulation :
 
 ```js
-import { batch } from "jods/batch";
-
 let dragged;
 function drop(index) {
-  batch(todos, () => {
-    const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
-    todos.items.splice(index, 0, item);
-  });
+  const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
+  todos.items.splice(index, 0, item);
 }
 
 html`${todos.items.map((item, index) => html`
@@ -306,17 +302,20 @@ html`${todos.items.map((item, index) => html`
 `)}`;
 ```
 
-Ce glisser-déposer ne fonctionne pas au clavier : ajoutez aussi des boutons pour monter et descendre.
+Ce glisser-déposer ne fonctionne pas au clavier : ajoutez aussi des boutons pour monter et descendre. Une ligne qui passe dans une autre liste y est un nouvel élément : après le déplacement, [redonnez le focus à son bouton](#focus-new-field).
 
 ### Comment donner le focus à un champ qui vient d'apparaître ? {#focus-new-field}
 
-Changez le store, puis donnez le focus une fois le rendu terminé :
+Changez le store, dessinez, puis donnez le focus :
 
 ```js
+import { flush } from "jods";
+
 class NameField extends JodsElement {
   edit() {
     form.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
+    flush(); // dessine le champ tout de suite
+    this.querySelector("input").focus();
   }
   render() {
     return form.editing
@@ -420,7 +419,6 @@ const boardHistory = history(board);
 Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons, utilisez `?disabled=${!boardHistory.canUndo}`, lu dans l'historique à chaque fois.
 
 - **Lettre par lettre :** ce que quelqu'un tape dans un champ est une seule étape, jusqu'à une pause d'une seconde ou un autre changement. Il faut jods 4.7 ou plus récent.
-- **Données vides :** le chargement des données enregistrées a compté comme un changement. Appelez d'abord `persist()`, puis `history()`.
 - **Plusieurs changements en une étape :** un tour est déjà une étape. Sur plusieurs tours, `history(store, { throttleMs })`.
 
 [Exemple](./time-travel-debugging#undo)
@@ -429,7 +427,7 @@ Appelez ensuite `boardHistory.undo()` et `boardHistory.redo()`. Pour les boutons
 
 50 étapes : 50 étapes d'annulation sont gardées par défaut. Pour en avoir plus, utilisez `history(board, { maxEntries: 200 })`. Après un rechargement, les étapes sont perdues.
 
-Une annulation est enregistrée et arrive dans les autres onglets comme tout changement, et leurs changements sont ici des étapes. **Donc `undo()` défait le dernier changement du store, même si quelqu'un d'autre l'a fait, et il disparaît pour tout le monde.** Mettez dans un autre store, avec sa propre clé, ce qui ne doit pas être annulé ensemble.
+`undo()` ne défait que ce qui a été fait sur cette page, même dans un store enregistré ou partagé : ce que d'autres onglets et personnes ont fait reste. Une annulation leur arrive comme tout changement. [Plus](./guides/save-and-share#undo)
 
 ### Comment regarder des états passés, ou voir ce qui a changé, pendant le débogage ? {#debug-history}
 
@@ -439,78 +437,70 @@ Pour voir chaque changement, utilisez `onUpdate(cart, () => console.log(json(car
 
 ### Comment garder les données après un rechargement, seulement jusqu'à la fermeture de l'onglet, ou sur mon serveur ? {#keep-data}
 
-`persist(settings, "app-settings")`, une fois, à côté du store. Il charge maintenant et enregistre après chaque changement. L'import dit où :
+`persist(settings, "settings")` de `jods/live`, une fois, à côté du store. Ce qui était enregistré est là à la ligne suivante, chaque changement est enregistré, et les autres onglets ouverts suivent.
 
-- `jods/persist/local` : reste, et les autres onglets ouverts suivent
-- `jods/persist/session` : seulement jusqu'à la fermeture de l'onglet
-- `jods/persist/indexeddb` : pour beaucoup de données. Attendez avec `await` avant de changer le store
-- le `jods/persist` complet : pour [votre serveur](./storage-adapters#web-api-storage-adapter) ou des données chiffrées. Il s'appelle autrement
+- **Seulement jusqu'à la fermeture de l'onglet :** `persist(draft, "draft", sessionStorage)`
+- **Sur votre serveur :** `sync(board, "/live")`, et là-bas `serve()`
 
-[Les comparer](./state-persistence#which-one)
+[Enregistrer et partager](./guides/save-and-share)
 
-### Mes données changent de forme, ou celles enregistrées sont mauvaises. Que deviennent-elles ? {#new-shape}
+### Mes données changent de forme. Que devient ce qui est enregistré ? {#new-shape}
 
-Les nouvelles clés reçoivent leur valeur de départ. Pour d'autres changements, augmentez `version` et convertissez les anciennes données dans `migrate(old)`. Avec une nouvelle `version` sans `migrate`, les données enregistrées sont abandonnées. [Plus](./state-persistence#lean-local-and-session-helpers)
+Une nouvelle clé reçoit sa valeur de départ. Pour d'autres changements, regardez les données après `persist()` et changez-les là : `if (typeof settings.size === "string") settings.size = parseInt(settings.size)`. [Plus](./guides/save-and-share#on-this-device)
 
-Si `validate` dit non, vos valeurs de départ restent, et les données enregistrées aussi, jusqu'à ce que votre app change quelque chose. `jods/persist/local` les copie alors d'abord dans `<key>.backup`. La première copie n'est jamais écrasée : une copie suivante va dans `<key>.backup2`, qui garde la dernière. [Plus](./state-persistence#validate-local)
+### J'ai changé une valeur de départ dans le code, et les gens voient encore l'ancienne. Pourquoi ? {#old-start-value}
 
-### J'ai supprimé un réglage, et après un rechargement il est revenu. Pourquoi ? {#deleted-comes-back}
-
-Votre valeur de départ le contient encore. Quand jods charge, une clé absente des données enregistrées reçoit sa valeur de départ. Mettez-la à `null` au lieu de la supprimer, ou partez d'un objet vide, comme `colors: {}`. Le `jods/persist` complet remplace en entier les objets imbriqués : là, une clé imbriquée reste supprimée. Les éléments retirés d'une liste ne reviennent jamais. [Plus](./state-persistence#merge)
+Elle est enregistrée avec tout le reste, après le premier changement. Gardez dans le store ce que les gens peuvent changer, et laissez dehors les textes et les options de votre code. [Plus](./guides/save-and-share#on-this-device)
 
 ### Le stockage est plein ou bloqué : erreur ou silence ? {#storage-full}
 
-Dans la console, une fois. `jods/persist/local` et le `jods/persist` complet le font à partir de la 4.8, `jods/persist/session` et `jods/persist/indexeddb` à partir de la 4.9. L'app continue de fonctionner, et le changement reste dans la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour prévenir les gens, utilisez `persist(todos, "todos", { onError: () => (page.warning = "Non enregistré"), onSave: () => (page.warning = "") })`. `onError` est appelé à chaque enregistrement qui échoue, et `onSave` après chaque enregistrement qui réussit. Si le navigateur bloque le stockage, les petites versions ne font rien et ne disent rien. [Plus](./state-persistence#error-handling)
+Dans la console, une fois. L'application continue, et le changement reste sur la page. jods réessaie au changement suivant, mais après un rechargement, ce qui n'a pas été enregistré est perdu. Pour le dire aux gens, lisez `open` de ce que `persist()` rend : [exemple](./guides/save-and-share#on-this-device)
 
 ### Deux onglets écrivent en même temps : qui gagne ? {#two-tabs}
 
-Avec `jods/persist/local`, les deux changements restent s'ils sont à des places différentes, aussi dans une même liste (à partir de la 4.9) : on écrit dans un élément, et l'autre onglet en ajoute un. Si, en environ 100 ms, les deux modifient le même élément, en ajoutent un chacun, ou si l'un ajoute, retire ou déplace un élément placé avant celui que l'autre modifie, le dernier enregistrement gagne pour toute la clé de premier niveau, et l'un des deux changements est perdu. Si un onglet a enregistré avant que l'autre change quelque chose, les deux restent. Le `jods/persist` complet ne fusionne pas : le dernier enregistrement y gagne pour tout. [Plus](./state-persistence#which-one)
+Les deux changements restent s'ils sont à des endroits différents, même dans une seule liste : quelqu'un tape dans un élément, et l'autre onglet en ajoute un. Si les deux changent le même champ, le dernier reste. [Ce que deux personnes peuvent faire en même temps](./guides/save-and-share#two-people)
 
-### Comment n'enregistrer que certains champs, ou laisser les secrets dehors ? {#save-some}
+### Comment n'enregistrer que certains champs, ou garder les secrets à l'écart ? {#save-some}
 
-`persist(settings, "app-settings", { exclude: ["token"] })`, ou `include`. N'enregistrez jamais de mots de passe ni de tokens : tout script de la page peut les lire. [Clés imbriquées](./state-persistence#selective-persistence)
+Ce qui ne doit pas être enregistré va dans un store à part. N'enregistrez ni mots de passe ni jetons : chaque script de la page peut les lire. [Plus](./guides/save-and-share#on-this-device)
 
-### Comment enregistrer deux stores dans une seule entrée du stockage ? {#stores-together}
+### Comment enregistrer deux stores dans une seule entrée ? {#stores-together}
 
-Avec le `jods/persist` complet : `persist(localStorage, [user, cart], { key: "my-app" })`. Les stores ne doivent avoir aucune clé de premier niveau en commun. [Plus](./state-persistence#multiple-stores)
+Donnez à chaque store son propre nom, `persist(user, "user")` et `persist(cart, "cart")`. Ou enregistrez un store qui contient les deux : `persist(store({ user, cart }), "app")`.
 
-Avec les petites versions, comme `jods/persist/local`, donnez à chaque store son propre nom. Sous un seul nom, leurs données se mélangent ou se perdent.
+### Comment enregistrer moins souvent, par exemple pendant que quelqu'un fait glisser ? {#save-less-often}
 
-### Comment enregistrer moins souvent, par exemple pendant un glisser-déposer ? {#save-less-often}
-
-Souvent, il n'y a rien à faire : jods enregistre quand rien n'a changé depuis 100 ms, donc un glissement continu est enregistré une fois, à la fin. `debounceMs: 3000` attend plus longtemps.
-
-Pour enregistrer toutes les trois secondes tant que les changements continuent, utilisez le `jods/persist` complet : `persist(localStorage, board, { key: "board", throttleMs: 3000 })`. Quand la page est fermée ou cachée, un changement en attente est enregistré tout de suite. [Plus](./state-persistence#configuration-options)
+Il ne faut rien pour cela. Ce qui change au même moment est enregistré une fois. `persist()` de `jods/live` enregistre chaque changement comme une petite ligne à part.
 
 ### Comment supprimer les données enregistrées, par exemple à la déconnexion ? {#delete-saved}
 
-Appelez d'abord la fonction que `persist()` a renvoyée, puis `clearPersisted(localStorage, "app-settings")` de `jods/persist`. Dans l'autre ordre, un changement en attente est enregistré de nouveau. La page affiche encore les données : entre les deux appels, remettez le store [à ses valeurs de départ](#reset). [Plus](./state-persistence#helper-functions)
+`localStorage.clear()`, puis `location.reload()`. Sans le rechargement, le changement suivant enregistrerait tout ce qui est encore dans le store. Le même clic change aussi des données, comme `app.user = null` ? Alors appelez `flush()` avant `clear()`.
 
 ## Données en direct {#live}
 
 ### Comment partager un store entre personnes, appareils ou onglets, aussi sans WebSockets ? {#share}
 
-`sync(socket, board)` de `jods/sync` envoie les changements et applique ceux qui arrivent. Si seuls les onglets d'un même navigateur doivent se suivre, `jods/persist/local` suffit. Vous pouvez utiliser les deux sur un même store : tant que `sync()` est actif, `persist/local` continue d'écrire dans `localStorage` mais ne prend pas les valeurs des autres onglets, ni via les événements storage ni lors de l'enregistrement, donc un changement n'a qu'un chemin. Le `jods/persist` complet fonctionne aussi avec `jods/sync` et ne prend jamais depuis un autre onglet.
+`sync(board, "/live")` de `jods/live` sur la page, et `serve(board, socket)` de `jods/live/server` sur votre serveur. Si seuls les onglets d'un navigateur doivent se suivre, `persist(board, "board")` de `jods/live` suffit.
 
-Les Server-Sent Events avec `fetch`, Socket.io, les workers et les iframes marchent aussi : [exemples](./sync/api-reference#transports). [Plus](./sync/framework-integration)
+D'autres fenêtres, iframes et workers marchent sans serveur, avec un `BroadcastChannel` ou un `MessagePort`. Toute autre chose qui transporte du texte marche aussi, si vous l'enveloppez : [ce que `sync()` accepte](./api-reference#sync). [Plus](./guides/save-and-share)
 
-### Avec sync, que peuvent changer les autres, et si deux personnes changent la même chose ou si la connexion est coupée ? {#sync-rules}
+### Que peuvent changer les autres, et que se passe-t-il si deux personnes changent la même chose, ou si la connexion tombe ? {#sync-rules}
 
-- **Ce que les autres peuvent changer :** seulement `protect({ allowKeys: ["tasks"] })` de `jods/sync/protect`. Vérifiez ce qui arrive avec `validateSchema`, et aussi sur votre serveur.
-- **Deux personnes à la fois :** si elles changent la même valeur ou la même liste, **elles peuvent finir avec des données différentes.** Donnez à chaque personne sa propre clé, ou rangez les éléments par id dans un objet.
-- **Une coupure :** vos changements attendent que le socket s'ouvre de nouveau. Un `WebSocket` du navigateur ne se rouvre pas tout seul : utilisez-en un qui le fait. Ce que les autres ont envoyé entre-temps n'arrive plus : chargez l'état actuel.
-
-[Plus](./sync/api-reference#guarantees)
+- **Ce que les autres peuvent changer :** `canWrite` de `serve()` en décide, pour chaque changement. [Plus](./guides/save-and-share#who-may)
+- **Deux personnes en même temps :** tout le monde finit avec les mêmes données. Pour le même champ, le dernier changement compte ; pour des champs différents, les deux. [Le tableau](./guides/save-and-share#two-people)
+- **Une coupure :** la page continue, et se reconnecte toute seule. Ce qui a changé entre-temps, ici et là-bas, arrive alors.
 
 ### Comment afficher une réponse d'IA ou des données rapides en direct, et permettre de les arrêter ? {#streaming}
 
-`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée et aussi interrompre le `fetch`. Si les données arrivent trop vite, `throttleMs: 200` les rassemble et les applique ensemble. Rien n'est perdu. [Exemple](./streaming)
+`stream()` de `jods/stream` met chaque morceau dans le store. Un bouton Arrêter doit appeler la fonction renvoyée et aussi interrompre le `fetch`. Si les données arrivent trop vite, `throttleMs: 200` les rassemble et les applique ensemble. Rien n'est perdu, sauf ce qui est encore rassemblé quand quelqu'un appuie sur Arrêter. [Exemple](./streaming)
 
 ## Langues, Remix et React Router {#more}
 
 ### Comment traduire mon app ? {#translate}
 
-`jods/i18n` : gardez la langue et les textes dans un store, et appelez `t("hello")` pendant le rendu. Il met aussi en forme les dates, l'argent et les pluriels. Un texte manquant vient de la langue `fallback`, ou affiche sa clé. [Plus](./i18n)
+`jods/i18n` : la langue est dans un store, les textes sont dans des fichiers JSON, et vous appelez `t("hello")` pendant le rendu. Il met aussi en forme les dates, l'argent et les pluriels. Un texte qui manque vient de la première langue, ou montre sa clé. [Plus](./i18n)
+
+**Quand le navigateur traduit la page,** comme le propose Chrome, tout continue comme avant : les textes changent et le focus reste. Seule une liste de textes, `${s.tags}`, reste comme elle était : écrivez `${s.tags.join(", ")}`, ou un élément pour chacun. Pour un nom ou un code, utilisez `translate="no"`.
 
 ### Comment utiliser jods avec les loaders, les actions et les formulaires de React Router ou Remix ? {#loaders}
 

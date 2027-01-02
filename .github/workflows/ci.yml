@@ -2,9 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main, next]
+    branches: [main, next, claude/seven]
   pull_request:
     branches: [main, next]
+
+# One group per workflow and ref. Cancel an older run only when a newer
+# push lands on claude/seven, so a burst of commits builds the newest one.
+# main, next, and pull requests keep running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude/seven' }}
 
 permissions:
   contents: read
@@ -148,7 +155,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          package_json_file: docs/package.json
+          version: 10.11.0
           run_install: false
 
       - name: Get pnpm store directory
@@ -160,9 +167,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-docs-pnpm-store-${{ hashFiles('docs/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-docs-pnpm-store-${{ hashFiles('pnpm-lock.yaml', 'docs/pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-docs-pnpm-store-
+
+      - name: Install and build the root package
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
 
       - name: Install docs dependencies
         run: |
@@ -189,7 +201,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Real-Chromium checks against built dist/ bundles (Custom Elements, Shadow DOM,
+  # Checks in real Chromium, Firefox and WebKit against built dist/ bundles (Custom Elements, Shadow DOM,
   # BroadcastChannel, localStorage, focus/caret, html/hydrate). Independent of
   # build-and-test so a jsdom-only green run cannot hide browser regressions.
   browser-tests:
@@ -212,14 +224,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Chromium for Playwright
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install the browsers for Playwright
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Build
         run: pnpm build
 
       - name: Run browser tests
         run: pnpm test:browser
+        env:
+          JODS_BROWSERS: chromium firefox webkit
 
   mcp:
     runs-on: ubuntu-latest

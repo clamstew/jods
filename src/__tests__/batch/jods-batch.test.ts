@@ -10,6 +10,7 @@ import {
 import { resetBatchState } from "../../test/engineTestUtils";
 import { stream } from "../../stream";
 import { follow } from "../helpers/follow";
+import { flush, json, onUpdate } from "../../index";
 
 describe("jods/batch", () => {
   beforeEach(() => {
@@ -17,18 +18,32 @@ describe("jods/batch", () => {
     vi.clearAllMocks();
   });
 
-  it("coalesces writes in batch(store, fn) and returns the callback value", () => {
+  it("throws when the old batch(store, fn) call is used", () => {
+    const s = store({ count: 0 });
+    const fn = vi.fn();
+    expect(() => (batch as (store: unknown, fn: () => void) => void)(s, fn)).toThrow(
+      TypeError,
+    );
+    expect(() => (batch as (store: unknown, fn: () => void) => void)(s, fn)).toThrow(
+      "batch() takes only a function: use batch(fn)",
+    );
+    expect(fn).not.toHaveBeenCalled();
+    expect(isBatchActive()).toBe(false);
+  });
+
+  it("coalesces writes in batch(fn) and returns the callback value", () => {
     const s = store({ count: 0, label: "a" });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
-    const result = batch(s, () => {
+    const result = batch(() => {
       s.count = 1;
       s.label = "b";
       return "done";
     });
 
+    flush();
     expect(result).toBe("done");
     expect(s.count).toBe(1);
     expect(s.label).toBe("b");
@@ -36,13 +51,13 @@ describe("jods/batch", () => {
     expect(isBatchActive()).toBe(false);
   });
 
-  it("coalesces beginBatch(store) / commitBatch()", () => {
+  it("coalesces beginBatch() / commitBatch()", () => {
     const s = store({ n: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
-    beginBatch(s);
+    beginBatch();
     expect(isBatchActive()).toBe(true);
     s.n = 1;
     s.n = 2;
@@ -57,18 +72,19 @@ describe("jods/batch", () => {
   it("merges nested batches into one notification", () => {
     const s = store({ a: 0, b: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
-      batch(s, () => {
+      batch(() => {
         s.b = 2;
       });
       s.a = 3;
     });
 
-    expect(s.getState()).toEqual({ a: 3, b: 2 });
+    flush();
+    expect(json(s)).toEqual({ a: 3, b: 2 });
     expect(sub).toHaveBeenCalledTimes(1);
   });
 
@@ -76,7 +92,7 @@ describe("jods/batch", () => {
     const s = store({ count: 1, doubled: 0 as number });
     s.doubled = computed(() => s.count * 2) as any;
 
-    batch(s, () => {
+    batch(() => {
       s.count = 4;
       expect(s.doubled).toBe(8);
     });
@@ -91,11 +107,12 @@ describe("jods/batch", () => {
     follow(b, (state) => seenB.push(state.b));
     seenB.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.a = 1;
       b.b = 2;
     });
 
+    flush();
     expect(b.b).toBe(2);
     expect(seenB).toContain(2);
   });
@@ -103,11 +120,12 @@ describe("jods/batch", () => {
   it("cleans up after a throw and rethrows", () => {
     const s = store({ value: 0 });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
+    flush();
     expect(() => {
-      batch(s, () => {
+      batch(() => {
         s.value = 9;
         throw new Error("batch-fail");
       });
@@ -117,13 +135,14 @@ describe("jods/batch", () => {
     expect(isBatchActive()).toBe(false);
 
     s.value = 10;
+    flush();
     expect(sub).toHaveBeenCalled();
   });
 
   it("lets stream coalesce a throttled flush through jods/batch", async () => {
     const s = store({ items: [] as string[] });
     const sub = vi.fn();
-    s.subscribe(sub);
+    onUpdate(s, sub);
     sub.mockClear();
 
     const listeners = new Map<string, Set<(event: any) => void>>();
@@ -158,41 +177,31 @@ describe("jods/batch", () => {
     stop();
   });
 
-  it.each([
-    ["a plain object", { n: 0 }],
-    ["a primitive", 1],
-    ["null", null],
-    ["undefined", undefined],
-    ["a nested proxy", store({ nested: { n: 0 } }).nested],
-  ])("batch() throws TypeError for %s", (_label, value) => {
-    expect(() => batch(value as any, () => {})).toThrow(TypeError);
-    expect(() => batch(value as any, () => {})).toThrow(
-      /batch expects a jods store root/
-    );
-  });
-
-  it.each([
-    ["a plain object", { n: 0 }],
-    ["a primitive", 1],
-    ["null", null],
-    ["undefined", undefined],
-    ["a nested proxy", store({ nested: { n: 0 } }).nested],
-  ])("beginBatch() throws TypeError for %s", (_label, value) => {
-    expect(() => beginBatch(value as any)).toThrow(TypeError);
-    expect(() => beginBatch(value as any)).toThrow(
-      /batch expects a jods store root/
-    );
+  it("batches writes across two stores", () => {
+    const a = store({ n: 0 }), b = store({ n: 0 });
+    const seen: string[] = [];
+    onUpdate(a, () => void seen.push("a" + a.n));
+    onUpdate(b, () => void seen.push("b" + b.n));
+    seen.length = 0;
+    batch(() => {
+      a.n = 1;
+      b.n = 1;
+      a.n = 2;
+      b.n = 2;
+    });
+    expect(seen).toEqual(["a2", "b2"]);
   });
 
   it("commitBatch() inside of batch() ends that batch, and subscribers still hear of the write", () => {
     const s = store({ n: 0 });
     const seen: number[] = [];
-    s.subscribe(() => void seen.push(s.n));
-    beginBatch(s);
-    batch(s, () => {
+    onUpdate(s, () => void seen.push(s.n));
+    beginBatch();
+    batch(() => {
       s.n = 1;
       commitBatch();
     });
+    flush();
     expect(isBatchActive()).toBe(false);
     expect(seen).toEqual([0, 1]);
   });

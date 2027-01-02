@@ -3,6 +3,7 @@ import { store } from "../../core/store";
 import { json } from "../../json";
 import { isBatchActive } from "../../batch";
 import { stream, fromLineStream } from "../../stream";
+import { flush, onUpdate } from "../../index";
 
 /**
  * A minimal WebSocket/EventSource-like source for tests: dispatches
@@ -66,6 +67,7 @@ describe("stream", () => {
       src.emit("hello");
       src.emit("world");
 
+      flush();
       expect(json(s).messages).toEqual(["hello", "world"]);
     });
 
@@ -78,6 +80,7 @@ describe("stream", () => {
       });
 
       src.emit({ active: true });
+      flush();
       expect(json(s).tabState).toEqual({ active: true });
     });
 
@@ -89,6 +92,7 @@ describe("stream", () => {
         transform: (e) => e.data,
       });
       src.emit("via-dot");
+      flush();
       expect(json(s).chat.messages).toEqual(["via-dot"]);
 
       const s2 = store({ chat: { messages: [] as any[] } });
@@ -98,6 +102,7 @@ describe("stream", () => {
         transform: (e) => e.data,
       });
       src2.emit("via-array");
+      flush();
       expect(json(s2).chat.messages).toEqual(["via-array"]);
     });
 
@@ -113,6 +118,7 @@ describe("stream", () => {
       });
 
       src.emit("hi");
+      flush();
       expect(json(s).messages).toEqual(["hi"]);
       expect(s.lastAt).toBe(42);
     });
@@ -130,7 +136,15 @@ describe("stream", () => {
       );
 
       src.emit("handler");
+      flush();
       expect(json(s).messages).toEqual(["handler"]);
+    });
+
+    it("leaves out a key that would change what the store inherits", () => {
+      const s = store<any>({ n: 0 }), src = createTestSource();
+      stream(src, s, { transform: (e) => JSON.parse(e.data) });
+      src.emit('{ "n": 1, "__proto__": { "extra": true } }');
+      expect([s.n, s.extra, Object.getPrototypeOf(json(s)) === Object.prototype]).toEqual([1, undefined, true]);
     });
 
     it("shallow-merges the event into the store by default", () => {
@@ -139,6 +153,7 @@ describe("stream", () => {
       stream(src, s, { transform: (e) => e.data });
 
       src.emit({ b: 20, c: 30 });
+      flush();
       expect(s.a).toBe(1);
       expect(s.b).toBe(20);
       expect((json(s) as any).c).toBe(30);
@@ -158,6 +173,7 @@ describe("stream", () => {
       src.emit({ type: "heartbeat" });
       src.emit({ type: "chat", text: "hi" });
 
+      flush();
       expect(json(s).messages).toEqual([{ type: "chat", text: "hi" }]);
     });
 
@@ -172,6 +188,7 @@ describe("stream", () => {
       });
 
       src.emit({ userId: "7", payload: "online" });
+      flush();
       expect(json(s).users).toEqual({ "7": "online" });
     });
 
@@ -184,6 +201,7 @@ describe("stream", () => {
       });
 
       src.emit(JSON.stringify({ text: "parsed" }));
+      flush();
       expect(json(s).messages).toEqual([{ text: "parsed" }]);
     });
 
@@ -198,6 +216,7 @@ describe("stream", () => {
       });
 
       src.emit(1);
+      flush();
       expect(seen).toHaveBeenCalledWith(1);
       expect(s.v).toBe(1);
     });
@@ -224,6 +243,7 @@ describe("stream", () => {
       src.emit({ id: "ok" });
       src.emit({ nope: true });
 
+      flush();
       expect(json(s).items).toEqual([{ id: "ok" }]);
       expect(onError).toHaveBeenCalledTimes(1);
     });
@@ -241,6 +261,7 @@ describe("stream", () => {
       });
 
       src.emit({ anything: 1 });
+      flush();
       expect(s.v).toEqual({ coerced: true });
     });
 
@@ -256,6 +277,7 @@ describe("stream", () => {
 
       src.emit(5);
       src.emit(-1);
+      flush();
       expect(json(s).items).toEqual([5]);
     });
   });
@@ -274,6 +296,7 @@ describe("stream", () => {
       src.emit("{not valid json");
       src.emit(JSON.stringify({ ok: 1 }));
 
+      flush();
       expect(onError).toHaveBeenCalledTimes(1);
       expect(json(s).messages).toEqual([{ ok: 1 }]);
     });
@@ -297,6 +320,7 @@ describe("stream", () => {
 
       src.emit(1);
       src.emit(2);
+      flush();
       expect(onError).toHaveBeenCalledTimes(1);
       expect(s.count).toBe(2);
     });
@@ -314,6 +338,7 @@ describe("stream", () => {
 
       src.emit(1);
       src.emit(2);
+      flush();
       expect(json(s).items).toEqual([]);
 
       await tick(70);
@@ -323,7 +348,7 @@ describe("stream", () => {
     it("runs a throttled flush inside jods/batch (one notify)", async () => {
       const s = store({ items: [] as any[] });
       const mockSubscriber = vi.fn();
-      s.subscribe(mockSubscriber);
+      onUpdate(s, mockSubscriber);
       mockSubscriber.mockClear();
       const src = createTestSource();
       stream(src, s, {
@@ -343,7 +368,7 @@ describe("stream", () => {
     it("runs a batch:true flush inside jods/batch (one notify)", async () => {
       const s = store({ a: 0, b: 0 });
       const mockSubscriber = vi.fn();
-      s.subscribe(mockSubscriber);
+      onUpdate(s, mockSubscriber);
       mockSubscriber.mockClear();
       const src = createTestSource();
       stream(src, s, {
@@ -363,12 +388,13 @@ describe("stream", () => {
     it("does not wrap immediate applies in a batch", () => {
       const s = store({ a: 0 });
       const mockSubscriber = vi.fn();
-      s.subscribe(mockSubscriber);
+      onUpdate(s, mockSubscriber);
       mockSubscriber.mockClear();
       const src = createTestSource();
       stream(src, s, { transform: (e) => e.data });
 
       src.emit({ a: 1 });
+      flush();
       expect(json(s).a).toBe(1);
       // Immediate apply notifies once without batching
       expect(mockSubscriber).toHaveBeenCalledTimes(1);
@@ -419,9 +445,11 @@ describe("stream", () => {
       );
 
       emitFn!(99);
+      flush();
       expect(s.v).toBe(99);
 
       stop();
+      flush();
       expect(teardown).toHaveBeenCalledTimes(1);
     });
 
@@ -434,6 +462,7 @@ describe("stream", () => {
       });
 
       ee.emit("tick", 7);
+      flush();
       expect(s.v).toBe(7);
     });
 
@@ -441,6 +470,7 @@ describe("stream", () => {
       const s = store({ v: 0 });
       const onError = vi.fn();
       stream({ nope: true } as any, s, { onError });
+      flush();
       expect(onError).toHaveBeenCalledTimes(1);
     });
   });
@@ -455,12 +485,15 @@ describe("stream", () => {
       });
 
       src.emit(1);
+      flush();
       expect(src.listenerCount("message")).toBe(1);
 
       stop();
+      flush();
       expect(src.listenerCount("message")).toBe(0);
 
       src.emit(2);
+      flush();
       expect(json(s).items).toEqual([1]);
     });
 
@@ -468,6 +501,7 @@ describe("stream", () => {
       const s = store({ v: 0 });
       const src = createTestSource();
       const stop = stream(src, s, { into: "v" });
+      flush();
       expect(() => {
         stop();
         stop();
@@ -500,8 +534,10 @@ describe("stream", () => {
         transform: (e) => e.data,
       });
 
+      flush();
       expect(src.addEventListener).not.toHaveBeenCalled();
       src.emit(1);
+      flush();
       expect(s.v).toBe(0);
       expect(typeof stop).toBe("function");
     });

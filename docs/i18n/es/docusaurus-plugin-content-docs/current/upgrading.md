@@ -1,28 +1,366 @@
 ---
-title: Actualizar a la versión 6
-description: Qué cambiar al pasar una aplicación a jods 6
+title: Actualizar a la versión 7
+description: Qué cambiar al pasar una aplicación a jods 7
 ---
 
-# Actualizar a la versión 6 {#upgrading-to-version-6}
+# Actualizar a la versión 7 {#upgrading-to-version-7}
 
 ```bash
-npm install jods@6
+npm install jods@7
 ```
 
-Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` y `subscribe()` siguen ahora solo lo que leen, la misma regla que `computed()` y `JodsElement`. Un callback que no lee nada sigue oyendo cada cambio. El cambio no da error: algunos callbacks simplemente se ejecutan menos veces.
+Casi todo el código de la versión 6 funciona tal cual. Dos cosas son distintas:
+
+- **Un store es solo sus datos.** `todos.subscribe()` y `todos.getState()` ya no existen.
+- **Quien escucha se entera una vez, cuando tu código ha terminado.** En la versión 6, cada asignación llamaba a los suscriptores antes de que se ejecutara la línea siguiente.
+
+## Desde la versión 6 {#from-version-6}
+
+Estos lanzan un error, y TypeScript los muestra:
+
+| Escribes | Escribe en su lugar |
+| --- | --- |
+| `todos.subscribe(fn)` | `onUpdate(todos, fn)` |
+| `todos.subscribe(fn, { skipInitialCall: true })` | `onUpdate(todos, fn)`, y [salta la primera ejecución](#skip-first) tú mismo |
+| `todos.getState()` | `json(todos)`. Es una copia, y un `Date` sale en ella como texto. Léelo del store, `todos.due` |
+| `createDebugger()` de `jods/react` | Nada. Solo dibujaba un `<div>` vacío. Para ir adelante y atrás por los cambios, usa [`history()`](./time-travel-debugging) |
+
+```js
+// versión 6
+todos.subscribe(() => console.log(todos.count));
+```
+
+```js
+// 7.0
+import { onUpdate } from "jods";
+onUpdate(todos, () => console.log(todos.count));
+```
+
+`onUpdate(plain, fn)` ejecuta `fn` una vez. Si `fn` lanza un error, `onUpdate()` lo lanza al momento. La versión 6 registraba el error en su lugar. Pasa un store de `store({ ... })`.
+
+```js
+// versión 6: registra el error
+onUpdate({ count: 0 }, () => {
+  throw new Error("no");
+});
+```
+
+Una ejecución posterior de `onUpdate()` que no lee nada sigue el store entero. En la versión 6 conservaba las claves de la ejecución anterior.
+
+```js
+// 7.0
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let paused = false;
+let runs = 0;
+onUpdate(todos, () => {
+  runs++;
+  if (paused) return;
+  void todos.a;
+});
+paused = true;
+todos.a = 1;
+flush();
+todos.b = 1; // ejecuta el callback
+flush();
+```
+
+### Estos no dan error {#no-error}
+
+| Tienes | Qué cambia en la 7.0 |
+| --- | --- |
+| Una línea que necesita lo que un suscriptor hizo por la línea anterior | El suscriptor aún no se ha ejecutado. Llama a `flush()` de `jods` en medio. Ejecuta todos los suscriptores y dibuja todos los elementos al momento. Los tests son los que más lo necesitan |
+| `todos.count = 1; stop();` | El suscriptor ya no se entera de ese cambio. Si debe enterarse, llama a `flush()` antes de `stop()` |
+| `try { todos.count = 1 } catch …`, para un error en un suscriptor | La asignación ya no lo lanza. Está en la consola, y los demás suscriptores se ejecutan |
+| Dos suscriptores que escriben lo que el otro lee | Se detiene después de 100 rondas en un flush, compartidas por esos suscriptores, e imprime un console.error. En la versión 6 se detenían sin mensaje |
+| Una ejecución de `onUpdate()` que no lee nada, como en `if (paused) return` | Sigue el store entero, así que una escritura posterior aún la ejecuta. En la versión 6 una ejecución posterior así conservaba las claves que había leído antes |
+| `store = todos` o `stores = [todos]` en un elemento | Bórralo. Un elemento sigue lo que lee su `render()` |
+| Una variable normal en `render()`, como en `if (!ready) return null` | Si `render()` no lee nada de un store, nada lo vuelve a dibujar. Pon `ready` en un store, o llama a `this.update()` |
+| Un `render()` que escribe una clave del store que leyó, pone un atributo observado, o llama a `this.update()` | Pinta como mucho 3 veces. En la versión 6 pintaba una vez. En desarrollo, una clave del store que `render()` escribe muestra `[jods] render() changes "n", which it also reads, each time it runs. It ran twice and then stopped, so it has not seen its last change. Write it only when it has to change.` |
+| Un `render()` que sigue pidiendo dibujar | Pinta como mucho 3 veces. En la versión 6 se detenía tras 8 pintados, y la consola mostraba `[jods/element] render spin cap`. La versión 7 no avisa en producción. La build de desarrollo muestra `[jods] render() asks for a new drawing each time it runs: with this.update(), or by setting an attribute of observedAttributes. It ran twice and then stopped.` |
+| `store = other`, con un store de otra librería | Ya no se sigue. [Escúchalo tú mismo](#other-store) |
+| `static hydrate = true` | Bórralo. Con `html` de `jods/html/hydrate`, cada elemento adopta el HTML que ya está ahí |
+| Un atributo compuesto en `jods/html`, como `class="row ${names}"` | Los objetos, arrays y Dates de ese atributo guardan su último texto. Un Date cambiado en el sitio ahora actualiza el atributo. Si algo fuera de jods cambia `class` y el array enlazado no ha cambiado, jods ya no vuelve a poner la clase |
+| Un Symbol usado como texto en `jods/html` | Se muestra como `Symbol(description)` en lugar de lanzar un error |
+| `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
+| `batch(store, fn)` y `beginBatch(store)` | `batch(fn)` y `beginBatch()`. El argumento del store ya no está |
+| `useJods()` u `onUpdate()` que lee un elemento de una lista | Se ejecuta cuando cambia cualquier lugar de esa lista, así que algo más a menudo |
+| `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`. Puedes cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
+| `store()` con un Proxy anidado cuyas trampas lanzan un error | En la compilación de producción, `store()` vuelve. El error sale del primer uso del store |
+
+`store()` copia las propiedades de la raíz enseguida. Inspecciona el estado anidado en el primer uso: una lectura, una escritura, listar las claves, `in`, `onUpdate()`, `json()`, o una lectura o una escritura dentro de `batch()`. Los errores al leer las propiedades de la raíz siguen lanzando un error en `store()`.
+
+Si la inspección lanza un error, cada interacción posterior lanza ese error hasta que el estado se puede inspeccionar. Las partes inspeccionadas antes del error conservan sus copias y sus enlaces. Las compilaciones de desarrollo y las de producción muestran el error en la primera interacción.
+
+Los getters de los índices de un array, y de los objetos congelados o sellados, se ejecutan en el primer uso. Los getters de los demás objetos no.
+
+Las compilaciones de desarrollo avisan de valores anidados que JSON no puede guardar, como un `Map` o un `Set`. Las compilaciones de producción omiten esta comprobación. Cuando se ejecuta la comprobación, se muestra una advertencia por cada tipo de valor no serializable que encuentra. La advertencia indica la primera ruta y cuenta los demás valores del mismo tipo.
+
+Antes, en la versión 6, `store()` volvía, y leer otra clave no inspeccionaba el Proxy anidado. Listar sus claves sí:
+
+```js
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // 0
+Object.keys(todos.rows); // lanza un error
+```
+
+En la 7.0, la compilación de producción inspecciona en la primera lectura:
+
+```js
+const rows = new Proxy({ a: 1 }, {
+  ownKeys() { throw new Error("bad rows"); },
+});
+const todos = store({ rows, count: 0 });
+todos.count; // lanza un error
+```
+
+
+Una ejecución que no lee nada sigue el store entero.
+En la versión 6 una ejecución posterior que volvía pronto conservaba las claves de la ejecución anterior:
+
+```js
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let paused = false;
+onUpdate(todos, () => {
+  if (paused) return;
+  void todos.a;
+});
+paused = true;
+todos.a = 1;
+flush();
+todos.b = 1; // la 7.0 ejecuta el callback. En la versión 6 no lo hacía
+flush();
+```
+
+Una ejecución posterior que lee una clave sigue solo lo que vuelve a leer. En la 6.2.6 y en la 7.0, una ejecución posterior que solo lee `a` no se entera de `b`.
+
+```js
+// versión 6
+import { onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let later = false;
+let runs = 0;
+onUpdate(todos, () => {
+  runs++;
+  void todos.a;
+  if (!later) void todos.b;
+});
+later = true;
+todos.a = 1;
+todos.b = 1; // no ejecuta el callback: esta ejecución solo lee a
+```
+
+```js
+// 7.0
+import { flush, onUpdate, store } from "jods";
+
+const todos = store({ a: 0, b: 0 });
+let later = false;
+let runs = 0;
+onUpdate(todos, () => {
+  runs++;
+  void todos.a;
+  if (!later) void todos.b;
+});
+later = true;
+todos.a = 1;
+flush();
+todos.b = 1; // no ejecuta el callback: esta ejecución solo lee a
+flush();
+```
+
+### `batch()` y `beginBatch()` no toman un store {#batch-no-store}
+
+En la versión 6, `batch()` y `beginBatch()` tomaban un store. Ese argumento solo se comprobaba. Tenía que ser la raíz de un store. Un lote ya cubría todos los stores escritos en él. El TypeError `batch expects a jods store root` ya no está. `commitBatch()` nunca tomó un store.
+
+Las compilaciones de desarrollo de `jods/batch` y `jods/stream` lanzan `TypeError: batch() takes only a function: use batch(fn)`. En producción, `batch(store, fn)` llama al store como si fuera la función y lanza un TypeError, y `beginBatch(store)` ignora el store.
+
+```js
+// versión 6
+batch(cart, () => {
+  cart.items = [];
+});
+beginBatch(cart);
+```
+
+```js
+// 7.0
+batch(() => {
+  cart.items = [];
+});
+beginBatch();
+```
+
+### Saltar la primera ejecución {#skip-first}
+
+`onUpdate()` siempre se ejecuta una vez al principio, porque esa ejecución muestra lo que lee:
+
+```js
+import { json, onUpdate, store } from "jods";
+
+const form = store({ name: "" });
+
+let started = false;
+onUpdate(form, () => {
+  const data = json(form); // también en la primera ejecución, para que se siga
+  if (started) send(data);
+});
+started = true;
+```
+
+### Un store de otra librería {#other-store}
+
+```js
+import { JodsElement } from "jods/element";
+import { html } from "jods/html";
+
+class CartCount extends JodsElement {
+  onconnect() {
+    this.stop = cart.subscribe(() => this.update());
+  }
+
+  ondisconnect() {
+    this.stop();
+  }
+
+  render() {
+    return html`${cart.getState().count}`;
+  }
+}
+```
+
+### Guardar y compartir {#save-and-share}
+
+La 7.0 trae `jods/live` para guardar y compartir. Un store que solo está en este dispositivo usa `persist(store, key)` de `jods/live`. `{ persist }` de `jods/live` añade 7,32 kB (7.315 B) encima de `{ store }` (2.526 B). El `jods/persist` pequeño añadía 1,87 kB. `{ persist, sync }` de `jods/live` añade 8,08 kB (8.077 B) encima de `{ store }`.
+
+| En la 6.x | En la 7.0 |
+| --- | --- |
+| `persist(todos, "todos")` de `jods/persist/local` | Lo mismo desde `jods/live` |
+| `jods/persist/session` | `persist(todos, "todos", sessionStorage)` de `jods/live`. Las claves guardadas están en `sessionStorage` |
+| `jods/persist/indexeddb`, o un almacenamiento de `jods/persist/adapters` | `localStorage`, si son menos de 5 MB. Para tu propio servidor, `sync()`. No hay migración para IndexedDB ni para un adaptador propio |
+| `persist(localStorage, [user, cart], { key })` de `jods/persist` | `persist(user, "user")` y `persist(cart, "cart")`. No hay migración para varios stores con una sola clave |
+| `usePersist()` | `persist()` junto al store. Si tu servidor genera el HTML: `useEffect(() => persist(todos, "todos"), [])` |
+| `include`, `exclude`, `filter` de `jods/persist/filter`, `NEVER_PERSIST` | Un store propio para [lo que no debe guardarse](./guides/save-and-share#on-this-device) |
+| `getPersisted()` | Lee el JSON guardado: `JSON.parse(localStorage.getItem("todos"))` |
+| `isPersistAvailable()` | [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
+| `version` y `migrate` | [Cambia los datos](./guides/save-and-share#on-this-device) después de `persist()`. Si `version` está en el JSON guardado, borra esa clave después de tomar los datos |
+| `validate` | Pon los valores iniciales en una función y comprueba después de `persist()`: `if (!Array.isArray(board.cards)) Object.assign(board, start())` |
+| La copia de datos dañados, `todos.backup` | `persist()` copia primero una línea dañada en `<key>.backup` y después la informa con `onError`. La clave de la copia es la clave de persist más `.backup`, sin el prefijo `jods:`. Léela con `localStorage.getItem("todos.backup")`. Solo se guarda la primera copia. Esto cubre el JSON malo, y el JSON que no es una línea guardada, incluido `{}`, una lista `ops` mala, un `done` que no es una lista, y `{"of":123}`. Una línea dañada se copia siempre que aplicarla falla, incluida una línea como `{"all":1,"ops":0}`. No escribe encima de la línea dañada hasta que algo cambia. Si la propia copia no se puede escribir, `onError` recibe primero ese `Error` de escritura, después el `Error` de la línea dañada, y la línea dañada se queda. Los cambios posteriores se siguen guardando. |
+| Sin clave, como `persist(todos)` | Hace falta una clave. La versión 6 usaba `"jods"`. `persist(todos, "jods")` de `jods/live` no carga ese JSON. [Tómalo](#saved-data) |
+| `debounceMs`, `throttleMs` | Nada. Se guarda cuando termina el código que cambia algo |
+| `onError` | `persist(todos, "todos", localStorage, onError)` de `jods/live`. `onError` es `onError?: (error: Error) => void`. En tiempo de ejecución siempre recibe un `Error` cuando una línea guardada está dañada. Si la propia copia no se puede escribir, recibe primero ese `Error` de escritura y después el `Error` de la línea dañada. Si `onError` lanza un error, las demás líneas guardadas se cargan igual. [`open`](./guides/save-and-share#on-this-device) de lo que devuelve `persist()` es `false` mientras no se puede guardar nada |
+| `clearPersisted()` | Quita las claves que empiezan por `jods:` y terminan en `/todos`, quita también `todos.backup`, y después `location.reload()`. Si el mismo clic también cambia datos, llama antes a `flush()` |
+| Una prueba en Node que guarda | Necesita una página, por ejemplo de `jsdom` o `linkedom`. Donde no hay `document`, `persist()` no hace nada |
+| `sync(socket, todos)` de `jods/sync`, y un servidor que reenvía los mensajes | `sync(todos, "/live")` en la página, y `serve(todos, socket)` de `jods/live/server` en el servidor |
+| `protect`, `allowKeys`, `validateSchema` | [`canWrite`](./guides/save-and-share#who-may) en el servidor. Lo que otros no deben ver va en otro store |
+| `sync(new BroadcastChannel("todos"), todos)`, `syncWithBroadcastChannel()` | `persist()` solo ya lo hace, o `sync(todos, new BroadcastChannel("todos"))` |
+| `createEncryptedStorage()` | No hay sustituto |
+
+Una llamada de 6.x con `validate` y `onError`, escrita para 7.0:
+
+```js
+import { flush, store } from "jods";
+import { persist } from "jods/live";
+
+const start = () => ({ cards: [], view: "board" });
+const board = store(start());
+
+const saved = persist(board, "board"); // antes: persist(board, "board", { validate, onError, debounceMs: 300 })
+if (globalThis.document) {
+  const old = localStorage.getItem("board");
+  if (old) {
+    try {
+      const data = JSON.parse(old);
+      const gone = data["jods.gone"];
+      delete data["jods.gone"];
+      Object.assign(board, data); // sustituye los objetos anidados. En la 6.x, persist() los fusionaba
+      const drop = (into, gone) => {
+        if (into === null || typeof into !== "object" || gone === null || typeof gone !== "object") return;
+        for (const key of Object.keys(gone)) {
+          if (gone[key] === true) delete into[key];
+          else drop(into[key], gone[key]);
+        }
+      };
+      drop(board, gone);
+      if (Array.isArray(board.cards)) {
+        flush();
+        if (saved.open) localStorage.removeItem("board");
+      }
+    } catch {}
+  }
+}
+if (!Array.isArray(board.cards)) Object.assign(board, start()); // antes: validate. Si cards no es una lista, vuelven los valores iniciales
+// antes: onError. En render(): saved.open ? "" : "No guardado"
+```
+
+#### Lo que guardó la versión 6 {#saved-data}
+
+`persist()` de `jods/live` no carga lo que la versión 6 guardó como JSON con la misma clave. Tampoco carga dos stores que se guardaron con una sola clave, ni lo que guardó `jods/persist/indexeddb` o un adaptador propio. No hay migración para eso, ni para varios stores con una sola clave. `createEncryptedStorage()` no tiene sustituto. Si usaste `version`, el store la tiene ahora como una clave: borra `version` después de tomar los datos. Una clave con la que empieza el código y que alguien borró no vuelve después de recargar. En la versión 6 volvía. Si guardaste con `sessionStorage`, lee y quita la clave antigua ahí.
+
+Esto toma una vez lo que guardó la versión 6 o el `jods/persist` pequeño:
+
+```js
+import { flush, store } from "jods";
+import { persist } from "jods/live";
+
+const todos = store({ list: [], title: "" });
+
+const saved = persist(todos, "todos");
+
+if (globalThis.document) {
+  const old = localStorage.getItem("todos"); // la clave que diste a persist()
+  if (old) {
+    try {
+      const data = JSON.parse(old);
+      const gone = data["jods.gone"];
+      delete data["jods.gone"];
+      Object.assign(todos, data); // sustituye los objetos anidados. En la 6.x, persist() los fusionaba
+      const drop = (into, gone) => {
+        if (into === null || typeof into !== "object" || gone === null || typeof gone !== "object") return;
+        for (const key of Object.keys(gone)) {
+          if (gone[key] === true) delete into[key];
+          else drop(into[key], gone[key]);
+        }
+      };
+      drop(todos, gone);
+      flush();
+      if (saved.open) localStorage.removeItem("todos");
+    } catch {}
+  }
+}
+```
+
+**Mejor en la 7.0, sin nada que cambiar:**
+
+- `store` ocupa una quinta parte menos, y una página con componentes y plantillas un 9% menos. Con deshacer ocupa lo mismo que antes.
+- Un error en un suscriptor ya no impide que se ejecuten los demás.
+- Lo que cambia un clic se dibuja una vez, sin `batch()`.
+- En React y Preact, `useJods(todos)` da los mismos objetos hasta que cambia algo que el componente lee. Así que un efecto con `[rows]` que cambia el estado ya no se ejecuta sin fin.
+- Una página que el navegador traduce sigue cambiando. En la versión 6 sus textos se quedaban quietos desde ese momento.
+- `rows.sort((a, b) => a.total - b.total)` funciona cuando `total` es un `computed()` en cada fila.
+- `i18n(settings, { en, es: () => import("./es.json") })` carga un idioma cuando alguien lo pide, y los textos ya no están en el store. La forma anterior también funciona. Mira [Localización](./i18n).
+- Deshacer quita solo lo que se hizo en esta página, no lo que vino de otras pestañas o personas.
+- Dos pestañas pueden cambiar la misma lista en el mismo momento, y los dos cambios se quedan. En la versión 6 uno de ellos podía perderse. Cada objeto de una lista compartida necesita su propio id. Sin ids, un cambio escribe la lista entera, así que cada fila se queda una vez y gana la escritura posterior.
 
 ## Desde la versión 5 {#from-version-5}
 
-Estos seis cambios son lo que es la 6.0 cuando vienes de la 5.x (incluida la 5.2.1):
+Casi todo el código de la versión 5 funciona tal cual. `onUpdate()` sigue ahora solo lo que lee, la misma regla que `computed()` y `JodsElement`. Un callback que no lee nada sigue oyendo cada cambio. El cambio no da error: algunos callbacks simplemente se ejecutan menos veces.
+
+Estos cambios llegaron con la 6.0. Lo que cambió en `jods/persist` y `jods/sync` ya no importa: [los dos son nuevos](#save-and-share).
 
 | Cambio | Qué cambió en la 6.0 |
 | --- | --- |
-| 1. `onUpdate()` y `subscribe()` siguen solo lo que leen | En la 5.x oían cada escritura por debajo de una clave raíz que tomaban. Desde la 6.0 oyen solo lo que leen. Sin error. Patrones abajo. |
-| 2. Un elemento eliminado se queda eliminado en `jods/sync` | Un cambio dentro de un elemento que no está se omite, así que gana la eliminación. Llena primero un par vacío con el estado completo. |
-| 3. Los filtros de datos privados son un import | Las opciones antiguas lanzan un error. Importa `filter` o `protect`. Tabla abajo. |
-| 4. `History` basado en cambios | Ya no hay copias completas ni `entries`. APIs eliminadas, métodos propios, un turno por paso de deshacer y reglas de `Date` in situ. Ver [Cambio 4](#change-based-history). |
-| 5. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
-| 6. `jods/context` se elimina | Comparte estado con una prop, `ancestor()`, un store de módulo importado o `@lit/context`. Ver abajo. |
+| 1. `onUpdate()` sigue solo lo que lee | En la 5.x oía cada escritura por debajo de una clave raíz que tomaba. Desde la 6.0 oye solo lo que lee. Sin error. Patrones abajo. |
+| 2. `History` basado en cambios | Ya no hay copias completas ni `entries`. APIs eliminadas, métodos propios, un turno por paso de deshacer y reglas de `Date` in situ. Ver [abajo](#change-based-history). |
+| 3. `diff` viene de `jods/diff` | Importa `diff` y `DiffResult` desde `jods/diff`, no desde `jods`. |
+| 4. `jods/context` se elimina | Comparte estado con una prop, `ancestor()`, un store de módulo importado o `@lit/context`. Ver abajo. |
 
 En la 5.x, un suscriptor que tomaba una lista o un objeto oía cada escritura por debajo de esa clave raíz. Desde la 6.0, oye solo los valores que leyó mientras se ejecutaba el callback.
 
@@ -35,23 +373,11 @@ Busca estos patrones. Los de seguimiento no dan error:
 | `{ ...s.obj }` | Una escritura más adentro, como `s.obj.deep.x = 2`, ya no ejecuta el callback. Lee `s.obj.deep.x`, o usa `json(s.obj)`. |
 | `Object.keys(s.map)` | Un valor nuevo de una clave que ya existía, como `s.map.a = 2`, ya no lo ejecuta. Añadir o quitar una clave sí. |
 | `void outer.inner` | Una escritura dentro del store anidado, como `inner.v = 2`, ya no lo ejecuta. Lee `outer.inner.v`, o no leas nada si quieres cada cambio. |
-| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [Cambio 4](#change-based-history). |
+| `entry.diff`, `history.entries`, `getEntries()` o `getCurrentIndex()` | Ya no existen. Usa `h.currentIndex` y `h.length`. Ver [abajo](#change-based-history). |
 
 Importar `diff` o `DiffResult` desde la entrada principal `jods` falla. Impórtalos desde `jods/diff`.
 
-Siguen oyendo cada cambio en lo que copian: un callback que no lee nada (`onUpdate(s, () => save())`), `json(s)`, `JSON.stringify(s.rows)` y `s.getState()`.
-
-En `jods/sync`, si un lado elimina un objeto mientras otro cambia algo dentro, gana la eliminación (cambio 2). Un cambio dentro de un objeto que no está se omite, así que nadie recibe medio elemento. Un cliente que empieza vacío debe recibir primero el estado completo: envíaselo como `changes` sin marcadores, o llama a `patch(store, state)` antes de `sync()`. Ver [Qué garantiza sync](./sync/api-reference#guarantees).
-
-Estas llamadas lanzan un error. El error nombra el import:
-
-| Escribes | Qué cambió en la 6.0 |
-| --- | --- |
-| `persist(storage, user, { denyList: ["password"] })`, o `allowList`, `sensitiveKeys`, `persistenceFilter` | Importa `filter` desde `jods/persist/filter`. Escribe `{ filter: filter({ denyList: ["password"] }) }`. La opción antigua lanza un error, y no se guarda nada. |
-| `user[NEVER_PERSIST] = ["password"]` | Pasa también `{ filter: filter() }`. Sin eso, `persist()` lanza un error y no guarda nada. |
-| `sync(socket, user, { sensitiveKeys: ["token"] })`, o `allowKeys`, `allowPaths` | Importa `protect` desde `jods/sync/protect`. Escribe `{ protect: protect({ sensitiveKeys: ["token"] }) }`. La opción antigua lanza un error, y no se envía nada. |
-
-La comprobación de `__proto__`, `constructor` y `prototype` sigue en `jods/persist` y `jods/sync`.
+Siguen oyendo cada cambio en lo que copian: un callback que no lee nada (`onUpdate(s, () => save())`), `json(s)` y `JSON.stringify(s.rows)`.
 
 ### `jods/context` se elimina {#jods-context-removed}
 
@@ -97,11 +423,10 @@ Estos cambios pueden importar si vienes de la 6.0:
 | Desde | Qué ha cambiado |
 | --- | --- |
 | Después de 6.0 | `jods/react` necesita React 18 o posterior. Usa `useSyncExternalStore` desde `"react"`. React 16.8 y 17 ya no están soportados. El `useJods(store, selector, isEqual)` opcional evita renders cuando el valor seleccionado no cambia. |
-| Después de 6.0 | `subscribe()` y `onUpdate()` devuelven una función con `Symbol.dispose`, así que `using stop = store.subscribe(...)` cancela la suscripción al salir del bloque. |
+| Después de 6.0 | `onUpdate()` devuelve una función con `Symbol.dispose`, así que `using stop = onUpdate(store, …)` cancela la suscripción al salir del bloque. |
 | Después de 6.0 | Sin selector, `useJods(store)` solo vuelve a renderizar cuando cambia un valor que el componente leyó. |
 | 6.1 | `ancestor()` lanza un error cuando no hay un padre que coincida. Pasa `{ optional: true }` para obtener `null`. Prefiere `const { tabs } = ancestor(this, XTabs);`. |
 | Después de 6.1 | Las lecturas anidadas en `useJods()` siguen la misma regla que `computed()` y `onUpdate()`. Leer `user.name` del valor que devuelve no vuelve a renderizar cuando cambia `user.age`. `useJods` de `jods/preact` sigue la misma regla, así que ya no se renderiza tras cada cambio del store. |
-| 6.2 | Los datos guardados que tu app no puede usar se conservan siempre, no solo la primera vez. Una copia posterior va a `<key>.backup2`, y `clearPersisted()` borra las dos. Si tu app tiene una clave propia con ese nombre, renómbrala. |
 
 ## Desde la versión 4 {#from-version-4}
 
@@ -110,19 +435,19 @@ Busca lo que usas:
 | Usas | Qué ha cambiado |
 | --- | --- |
 | `onUpdate(cart, (state, previous) => …)`, o lo mismo con `cart.subscribe()` | La función no recibe argumentos. Lee del store: `onUpdate(cart, () => show(cart.total))`. Para comparar con el estado anterior, mira [más abajo](#compare). |
-| `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Para una sola ejecución de `onUpdate()`, ponlo dentro de [`batch()`](./batch). Un turno ya es un paso de deshacer; en varios turnos usa `history(store, { throttleMs })`. Deja fuera las claves `computed()`: escribir una lanza un error. |
+| `cart.setState({ … })` | Ya no existe. Escribe las claves, `cart.note = "Gift"`, o varias con `Object.assign(cart, { … })`. Un turno ya es un paso de deshacer; en varios turnos usa `history(store, { throttleMs })`. Deja fuera las claves `computed()`: escribir una lanza un error. |
 | `jods/remix` o `jods/react-router` | Ya no existen. Usa los loaders y las actions de tu framework, y un `store()` normal con `jods/react`: [qué usar ahora](./guides/remix-react-router#from-version-4). |
 | `back()`, `forward()`, `canBack` o `canForward` de `history()` | Ya no existen. `undo()`, `redo()`, `canUndo` y `canRedo` hacen lo mismo. |
-| La misma función pasada dos veces a `onUpdate()` o `subscribe()` | Ahora se ejecuta dos veces, y cada llamada devuelve su propia función para detenerla. Antes, la segunda llamada no añadía nada. |
+| La misma función pasada dos veces a `onUpdate()` | Ahora se ejecuta dos veces, y cada llamada devuelve su propia función para detenerla. Antes, la segunda llamada no añadía nada. |
 | `key=${…}` en un elemento dentro de otro HTML | Con una clave nueva, jods crea ahora de nuevo ese elemento, así que el texto escrito en él desaparece. Antes era solo un atributo. Si necesitas el atributo, llámalo `data-key`. |
-| `json(store)` o `store.getState()` en `render()` | El elemento sigue ahora al store y se renderiza tras cada cambio. [Qué hacer en su lugar](./guides/performance-best-practices) |
-| Un store dentro de otro store | Lo que escucha al store exterior, como `history` y `jods/persist/local`, nota ahora también los cambios que haces a través del interior. |
+| `json(store)` en `render()` | El elemento sigue ahora al store y se renderiza tras cada cambio. [Qué hacer en su lugar](./guides/performance-best-practices) |
+| Un store dentro de otro store | Lo que escucha al store exterior, como `history`, nota ahora también los cambios que haces a través del interior. |
 
 TypeScript muestra los cuatro primeros como errores, pero no una función cuyo parámetro es opcional. En JavaScript, busca `jods/remix`, `jods/react-router`, `setState(`, `onUpdate(`, `subscribe(`, `.back(`, `.forward(`, `canBack` y `canForward`.
 
 :::warning Una función que solo pasa el estado a otra no lanza ningún error
 
-`cart.subscribe(state => localStorage.setItem("cart", JSON.stringify(state)))` guarda ahora la palabra `undefined` en lugar de los datos, sin ningún error. Escribe `JSON.stringify(json(cart))`, o usa [`persist`](./state-persistence). En desarrollo, la consola nombra el fallo. Una función que lee `state.count` lanza un error cuando se ejecuta.
+`onUpdate(cart, state => localStorage.setItem("cart", JSON.stringify(state)))` guarda ahora la palabra `undefined` en lugar de los datos, sin ningún error. Escribe `JSON.stringify(json(cart))`, o usa [`persist`](./guides/save-and-share). En desarrollo, la consola nombra el fallo. Una función que lee `state.count` lanza un error cuando se ejecuta.
 
 :::
 
@@ -144,10 +469,10 @@ onUpdate(cart, () => {
 
 **Mejor en la 5.0, sin cambiar nada:**
 
-- Un objeto en dos sitios, como tras `list.selected = list.rows[0]`: un cambio en uno se ve en el otro, también en `json()`, `persist` y `sync`. Tras recargar o deshacer siguen siendo dos objetos, así que [guarda el id](./faq#selected-item).
+- Un objeto en dos sitios, como tras `list.selected = list.rows[0]`: un cambio en uno se ve en el otro, también en `json()`. En un store que se guarda o se comparte son dos objetos, así que [guarda el id](./faq#selected-item).
 - `value=${…}` funciona en un `<textarea>` y en un `<select>`. En un `<select>` dentro de un formulario con `reset()`, usa [`?selected=`](./faq#forms) en las opciones.
 - Un `onUpdate()` que solo lee un `computed()` se ejecuta solo cuando cambia su valor.
-- Un getter en un store, `get total() { … }`, está siempre al día. Antes conservaba su primer valor. `json(cart)` tiene su valor, y `JSON.stringify(cart)` lo omite, como con `computed()`. En un objeto más adentro, como una fila, se convierte en un valor normal tras recargar o deshacer, así que usa ahí una función.
+- Un getter en un store, `get total() { … }`, está siempre al día. Antes conservaba su primer valor. `json(cart)` tiene su valor, y `JSON.stringify(cart)` lo omite, como con `computed()`. En un objeto más adentro, como una fila, se convierte en un valor normal tras recargar o deshacer, y con `jods/live` desaparece, así que usa ahí una función.
 
 ## Dentro de la versión 4 {#within-4}
 
@@ -160,23 +485,16 @@ Estos cambios pequeños pueden importar si vienes de una 4.x anterior:
 | 4.4 | `static styles` es ahora el CSS del shadow root. Si el tuyo significa otra cosa, cámbiale el nombre. |
 | 4.6 | En `jods/history`, `undo()`, `redo()`, `canUndo` y `canRedo` sustituyen a `back()`, `forward()`, `canBack` y `canForward`. Los nombres antiguos funcionaron hasta la versión 5. |
 | 4.6 | `onrender()` se ejecuta después de cada render. Si tu componente ya tiene un método o una prop con ese nombre, cámbialo. |
-| 4.6 | En `jods/sync`, los mensajes y `patch()` ya no pueden cambiar la longitud de una lista. Para vaciarla, escribe `list: []`. |
 | 4.7 | En `jods/history`, lo que alguien escribe en un campo es un solo paso, no uno por letra. `throttleMs` funciona como antes. Para un paso por letra, llama a `flush()` después de cada escritura. |
 | 4.8 | `diff()` devuelve `{ __old, __new }` cuando una lista se convierte en un objeto, o un objeto en una lista. Antes enumeraba las claves de los dos. |
-| 4.8 | En `jods/sync`, `sync(new BroadcastChannel("board"), board)` también envía cambios. Antes solo los recibía. Si es lo que quieres, pon `receiveOnly: true`. |
-| 4.9 | Con `jods/persist/session` y `jods/persist/indexeddb`, el primer guardado que falla sale en la consola, y también los datos guardados que no se pueden cargar. Antes no decían nada. Para tratarlo tú, usa [`onError`](./state-persistence#error-handling). |
-| 4.9 | Con `jods/persist/local`, guardar tarda más cuando otra pestaña acaba de cambiar la misma lista. En una medición: 11 ms en vez de 1,3 con 1.000 elementos, y 150 ms en vez de 13 con 10.000. |
 | 4.9 | Con `moduleResolution: node10`, ya no funciona importar un tipo desde un archivo dentro de `dist`, como `jods/dist/element/index`. Impórtalo desde `jods/element`. |
-| 4.9.1 | Un store guardado con `jods/persist/session` o `jods/persist/indexeddb` sigue en memoria hasta que llamas a la función que devuelve `persist()`: unos 8 kB si es pequeño. Solo importa si tu aplicación crea muchos stores así. En TypeScript, dos casos raros ya no compilan: una interfaz que extiende un elemento y otro tipo con `remove(this: …)`, y una prueba de tipos que compara también el `this` de `remove`. |
-| 4.10 | `aria-expanded=${false}` en `jods/html` y `jods/h` escribe `aria-expanded="false"`, y `true` escribe `"true"`. Antes, `false` quitaba el atributo. Un CSS como `[aria-expanded]` ahora necesita el valor: `[aria-expanded="true"]`. Vale para todos los atributos `aria-`: `aria-current=${here && "page"}` ahora también escribe `"false"`. Para quitarlo, escribe `here ? "page" : null`. |
-| 4.10 | En React, `usePersist()` dice `isLoading: true` también en el servidor. Por eso, con `if (isLoading) return <p>Cargando…</p>`, el HTML del servidor es ese texto, y no tus valores iniciales. |
+| 4.9.1 | En TypeScript, dos casos raros ya no compilan: una interfaz que extiende un elemento y otro tipo con `remove(this: …)`, y una prueba de tipos que compara también el `this` de `remove`. |
+| 4.10 | `aria-expanded=${false}` en `jods/html` y `jods/h` escribe `aria-expanded="false"`, y `true` escribe `"true"`. Antes, `false` quitaba el atributo. Un CSS como `[aria-expanded]` ahora necesita el valor: `[aria-expanded="true"]`. Vale para todos los atributos `aria-`. `aria-current=${here && "page"}` ahora también escribe `"false"`. Para quitarlo, escribe `here ? "page" : null`. |
 
 **Mejor en la 4.9, sin cambiar nada:**
 
-- Con `jods/persist/local`, dos pestañas pueden cambiar elementos distintos de una misma lista, y los dos cambios se quedan. Todavía se puede perder un cambio si las dos cambian el mismo elemento o añaden uno, si una añade, quita o mueve un elemento delante del que cambia la otra, o si las dos guardan en el mismo momento. [Detalles](./state-persistence#two-tabs-with-jodspersistlocal)
-- En desarrollo, `persist(storage, [a, b], { key })` avisa cuando dos de sus stores tienen [la misma clave](./state-persistence#multiple-stores) con valores distintos. Solo se guarda uno de los dos.
 - El paquete tiene 41 archivos de tipos en vez de 263. Los tipos son los mismos.
-- Desde la 4.9.1, una página que se vuelve a mostrar tras el botón Atrás toma lo que guardó la página siguiente, también con `jods/persist/session`, `jods/persist/indexeddb` y el `jods/persist` completo. Desde la 6.2.8, esas tres miran otra vez 200 ms después, así que un Atrás en unos 100 ms tras un cambio sigue viendo ese guardado. En `jods/persist/session` un cambio que no se guardó antes de salir de la página todavía puede sustituirlo. Un cambio escrito durante esos 200 ms espera a esa mirada, y luego se guarda. Desde la 6.3.1, salir durante esos 200 ms mira primero, y luego guarda, y un cambio posterior de la misma clave se queda. Parar y luego borrar el almacenamiento no vuelve a escribir los datos. Un guardado después de parar todavía llega, salvo que se haya borrado una clave que estaba guardada. [Detalles](./state-persistence#what-is-saved). `batch()` es más rápido, y también cada escritura posterior al primer `batch()`.
+- `batch()` es más rápido, y también cada escritura posterior al primer `batch()`.
 
 ## Desde la versión 3 {#from-version-3}
 
@@ -186,14 +504,9 @@ Haz las partes de la versión 4 de arriba, y busca lo que usas:
 
 | Usas | Qué ha cambiado |
 | --- | --- |
-| `persist` | No se guarda nada hasta que la aplicación cambia el store. La primera carga ya no escribe los valores por defecto. |
-| `persist` con almacenamiento asíncrono | Lo que la aplicación escribe durante la carga se combina con el valor guardado. Si muestras valores provisionales, haz antes `await persist()`. |
-| `persist` con `allowList`, `denyList`, `sensitiveKeys` o `persistenceFilter` | También se aplican dentro de los arrays. Un filtro que enumera las claves que conserva debe comprobar también `path`. |
-| `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage` | Una lectura que falla lanza un error y ya no devuelve `null`. `persist()` pasa el error a `onError`. |
 | `jods/zod` | Ahora sí valida los datos en módulos ES, así que puede rechazar datos que antes pasaban. Zod debe estar instalado. |
 | `JodsElement` con un `signal` propio | Cámbiale el nombre. `this.signal` es ahora un `AbortSignal` que termina cuando el elemento sale de la página. |
 | Tus propios elementos en una plantilla de `jods/html` | Reciben sus props antes de que se ejecute `connectedCallback()`, no después. |
-| `sync` con `throttleMs` | Ahora funciona. Antes se ignoraba. |
 | `isBatchActive` desde `jods` | Impórtalo desde `jods/batch`. |
 | Un nombre como último argumento de `batch()` o `beginBatch()` | Quítalo. No hacía nada. |
 
@@ -213,14 +526,14 @@ cart.batch(() => {
 // Ahora
 import { batch } from "jods/batch";
 
-batch(cart, () => {
+batch(() => {
   cart.items = [];
   cart.coupon = "";
 });
 ```
 
-`cart.beginBatch()` y `cart.commitBatch()` pasan a ser `beginBatch(cart)` y `commitBatch()`, desde el mismo sitio.
+`cart.beginBatch()` y `cart.commitBatch()` pasan a ser `beginBatch()` y `commitBatch()`, desde el mismo sitio. En 7.0, `batch()` y `beginBatch()` no toman un store.
 
 ## Desde la versión 1 {#from-version-1}
 
-`history`, `persist` y `sync` se movieron a `jods/history`, `jods/persist` y `jods/sync`. Consulta [la página antigua sobre la versión 2](./migration-2.0.md) y después sigue los pasos anteriores.
+`history` se movió a `jods/history`. Consulta [la página antigua sobre la versión 2](./migration-2.0.md) y después sigue los pasos anteriores.

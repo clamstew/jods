@@ -8,7 +8,7 @@ description: Breaking import-path changes and new features in jods 2.0
 
 :::note
 
-This page is about an old version. To update an app today, see [Upgrading to version 6](./upgrading.md).
+This page is about an old version. To update an app today, see [Upgrading to version 7](./upgrading.md). Saving and sharing are in `jods/live` there: [Save and share](./guides/save-and-share).
 
 :::
 

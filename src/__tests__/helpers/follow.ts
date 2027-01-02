@@ -1,5 +1,5 @@
 import { isComputed } from "../../index";
-import { untracked } from "../../core/store/engine";
+import { stateOf, storeOf, subscribe, untracked } from "../../core/store/engine";
 
 /**
  * A subscriber that hears of every change, with the state after and before it. That is what
@@ -7,7 +7,7 @@ import { untracked } from "../../core/store/engine";
  */
 export function follow(s: any, fn: (state: any, previous: any) => unknown, options?: { skipInitialCall?: boolean }): () => void {
   const look = () => {
-    const state = s.getState();
+    const state: any = stateOf(storeOf(s)!);
     untracked(() => {
       for (const k in state)
         if (isComputed(state[k]))
@@ -20,9 +20,9 @@ export function follow(s: any, fn: (state: any, previous: any) => unknown, optio
     return state;
   };
   let was = untracked(look);
-  return s.subscribe(() => {
+  return subscribe(storeOf(s), () => {
     const now = look(), before = was;
     was = now;
     fn(now, before);
-  }, options);
+  }, options?.skipInitialCall);
 }

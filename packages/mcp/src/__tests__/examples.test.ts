@@ -14,15 +14,14 @@ describe("get_jods_example", () => {
     const { code, notes } = getJodsExample();
     const text = `${code}\n${notes.join("\n")}`;
     for (const point of [
-      "class TodoApp extends JodsElement",
-      'from "jods/element"',
-      'from "jods/html"',
+      'from "jods/h"',
+      'TodoApp.define("todo-app")',
       'persist(todos, "todos"',
       "without () or .value",
-      "@click=${todosHistory.undo}",
+      "todosHistory.undo()",
       "todos.items.push(",
-      "key=${",
-      "no preventDefault()",
+      "crypto.randomUUID()",
+      'define("todo-app"',
     ]) {
       expect(text).toContain(point);
     }
@@ -31,18 +30,16 @@ describe("get_jods_example", () => {
   it("shows the short forms in its first answer, with the traps", () => {
     const { notes } = getJodsExample();
     const text = notes.join("\n");
-    for (const point of ["${badge(user)}", "${user.note && html`...`}", "count > 0 && ...", "FormData"]) {
+    for (const point of ["jods/web", "define(\"todo-app\"", "FormData"]) {
       expect(text).toContain(point);
     }
     for (const [, topic] of text.matchAll(/\(topic (\w+)\)/g)) expect(EXAMPLE_TOPICS).toContain(topic);
   });
 
-  it.each(["app", "persist", "session", "indexeddb", "adapters"] as const)(
-    "says in %s how an app hears that a save failed",
-    (topic) => {
-      expect(getJodsExample({ topic }).notes.join("\n")).toContain("onError");
-    }
-  );
+  it.each(["app", "persist"] as const)("says in %s how an app hears that nothing can be saved", (topic) => {
+    const { code, notes } = getJodsExample({ topic });
+    expect(`${code}\n${notes.join("\n")}`).toMatch(/!device\.open/);
+  });
 
   it("makes the page for agents from the first answer", () => {
     const page = agentPage();
@@ -51,7 +48,7 @@ describe("get_jods_example", () => {
     expect(page).not.toMatch(/\.back\(|\.forward\(|canBack|canForward|e: any|jods@?\s?\d/);
     for (const subpath of SUBPATHS) expect(page).toContain(subpath);
     // Every session pays for it: about 1,000 tokens.
-    expect(page.length).toBeLessThan(4400);
+    expect(page.length).toBeLessThan(4450);
     expect(
       readFileSync("../../USAGE.md", "utf8"),
       "run: pnpm build && node scripts/write-page.mjs"
@@ -64,9 +61,11 @@ describe("get_jods_example", () => {
     expect(getJodsExample({ subpath }).code).toBe(code);
   });
 
-  it("shows jods/persist/local for saved state", () => {
-    expect(getJodsExample({ topic: "persist" }).subpath).toBe("jods/persist/local");
-    expect(getJodsExample({ topic: "jods/persist" }).subpath).toBe("jods/persist");
+  it("gives for the entries of jods 6 what does the same now", () => {
+    for (const old of ["jods/persist", "jods/persist/local", "jods/persist/session", "jods/persist/indexeddb"])
+      expect(getJodsExample({ topic: old }).topic).toBe("persist");
+    for (const old of ["jods/sync", "sync"]) expect(getJodsExample({ topic: old }).topic).toBe("live");
+    expect(getJodsExample({ topic: "jods/sync/protect" }).topic).toBe("live-server");
   });
 
   it("never needs preventDefault(), or a define() inside the class", () => {
@@ -94,7 +93,8 @@ describe("get_jods_example", () => {
     expect(notes("html")).toContain("aria-expanded=${open}");
     expect(notes("subscribe")).toContain("once at the start");
     expect(notes("edit")).toContain("typed text stays with its item");
-    expect(getJodsExample({ topic: "persist" }).code).toMatch(/version: 2,\n {2}migrate: old =>/);
+    expect(notes("persist")).toContain("From the first change on, each change is saved");
+    expect(notes("live")).toContain("nobody else can make");
   });
 
   it("points hydrate at the opt-in jods/html/hydrate entry", () => {

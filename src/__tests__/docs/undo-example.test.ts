@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { JodsElement } from "../../element";
 import { history } from "../../history";
 import { html } from "../../html";
-import { store } from "../../index";
+import { store, flush } from "../../index";
 
 it("the undo example in the docs works as written", async () => {
   vi.useFakeTimers();
@@ -16,6 +16,7 @@ it("the undo example in the docs works as written", async () => {
   document.body.append(el);
   const text = el.querySelector("textarea")!;
   const [undo, redo] = Array.from(el.querySelectorAll("button"));
+  flush();
   expect([undo.disabled, redo.disabled]).toEqual([true, true]);
   for (const value of ["h", "he", "hello"]) {
     text.value = value;

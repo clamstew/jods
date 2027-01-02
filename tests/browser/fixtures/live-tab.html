@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>jods live tab</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "jods": "/dist/index.js",
+          "jods/element": "/dist/element.js",
+          "jods/history": "/dist/history.js",
+          "jods/html": "/dist/html.js",
+          "jods/live": "/dist/live.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <todo-list></todo-list>
+    <script type="module">
+      import { store } from "jods";
+      import { define, JodsElement } from "jods/element";
+      import { history } from "jods/history";
+      import { html } from "jods/html";
+      import * as live from "jods/live";
+
+      const todos = store({ items: [] });
+      const past = history(todos);
+      const { key, channel, leave } = Object.fromEntries(new URLSearchParams(location.search));
+      const saved = key && live.persist(todos, key);
+      if (channel) live.sync(todos, new BroadcastChannel(channel));
+      // The line of the guide: signing out in one tab signs out here too
+      if (leave) addEventListener("storage", e => e.key === null && location.reload());
+
+      class TodoList extends JodsElement {
+        render() {
+          return html`${todos.items.map((item) => html`<input .value=${item.text} @input=${(e) => (item.text = e.target.value)} />`)}`;
+        }
+      }
+      define("todo-list", TodoList);
+      window.__live = { todos, past, saved, ready: true };
+    </script>
+  </body>
+</html>

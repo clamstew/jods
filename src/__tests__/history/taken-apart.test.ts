@@ -1,6 +1,6 @@
 /** The methods work without their history in front: `const { undo } = h` and `@click=${h.undo}`. */
 import { describe, expect, it, vi } from "vitest";
-import { store } from "../../index";
+import { store, flush as jodsFlush } from "../../index";
 import { JodsElement } from "../../element";
 import { html } from "../../html";
 import { history } from "../../history";
@@ -60,10 +60,13 @@ describe("history methods taken apart", () => {
     document.body.append(el);
     const [undo, redo] = Array.from(el.querySelectorAll("button"));
     undo.click();
+    jodsFlush();
     expect(counter.count).toBe(1);
     undo.click();
+    jodsFlush();
     expect(counter.count).toBe(0);
     redo.click();
+    jodsFlush();
     expect(counter.count).toBe(1);
     el.remove();
   });
@@ -74,6 +77,7 @@ describe("history methods taken apart", () => {
     const mine = vi.fn();
     counterHistory.undo = mine;
     counterHistory.undo();
+    jodsFlush();
     expect(mine).toHaveBeenCalledTimes(1);
   });
 

@@ -1,10 +1,10 @@
 /** What someone types into a field is one undo step (#470). */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, onUpdate, store } from "../../index";
+import { computed, onUpdate, store, flush } from "../../index";
 import { batch } from "../../batch";
 import { history } from "../../history";
-import { sync } from "../../sync";
-import { persist } from "../../persist/local";
+import { sync, type Link } from "../../live";
+import { closeAll, device, open } from "../helpers/device";
 import type { HistoryOptions } from "../../history";
 type Item = { name: string; price: number; done: boolean };
 
@@ -23,8 +23,10 @@ function setup(options?: HistoryOptions) {
 function fire(change: () => void, event: Event = new InputEvent("input", { inputType: "insertText", bubbles: true })) {
   const input = document.createElement("input");
   document.body.append(input);
+  flush();
   input.addEventListener(event.type, change);
   input.dispatchEvent(event);
+  flush();
   input.remove();
 }
 
@@ -66,8 +68,10 @@ describe("typing and undo", () => {
       });
       await tick();
     }
+    flush();
     expect(h.currentIndex).toBe(1);
     h.undo();
+    flush();
     expect(form).toMatchObject({ values: { name: "" }, state: { dirty: false } });
   });
 
@@ -226,6 +230,7 @@ describe("typing and undo", () => {
       h.undo();
       back.push(seen());
     }
+    flush();
     expect(back).toEqual(["cd [ab]", " [ab]", "ab []", " []"]);
   });
 
@@ -233,8 +238,11 @@ describe("typing and undo", () => {
   function key(field: HTMLInputElement, value: string, inputType: string, isComposing = false) {
     const init = { inputType, isComposing, bubbles: true, composed: true };
     field.dispatchEvent(new InputEvent("beforeinput", init));
+    flush();
     field.value = value;
+    flush();
     field.dispatchEvent(new InputEvent("input", init));
+    flush();
   }
 
   it.each([
@@ -262,8 +270,10 @@ describe("typing and undo", () => {
       key(field, value, value === values[0] ? inputType : "insertText");
       await tick();
     }
+    flush();
     expect(list.items[0].name).toBe(values.at(-1));
     h.undo();
+    flush();
     expect(list.items[0].name).toBe("one two");
     field.remove();
   });
@@ -277,6 +287,7 @@ describe("typing and undo", () => {
       key(field, value, "insertCompositionText", true);
       await tick();
     }
+    flush();
     expect(h.currentIndex + 1).toBe(2);
     key(field, "<b>\u4f60</b>", "formatBold");
     await tick();
@@ -297,9 +308,11 @@ describe("typing and undo", () => {
       fire(() => (form.values[12] = text)); // an id
       await tick();
     }
+    flush();
     expect((h.currentIndex + 1)).toBe(3);
     h.undo();
     h.undo();
+    flush();
     expect(form.values).toEqual({});
   });
 
@@ -340,6 +353,7 @@ describe("typing and undo", () => {
       h.undo();
       seen.push(`${form.text}|${form.tags}`);
     }
+    flush();
     expect(seen).toEqual([`cd|${start}ab`, `|${start}ab`, `${start}ab|`, `${start}|`]);
   });
 
@@ -378,6 +392,7 @@ describe("typing and undo", () => {
       back();
       await tick();
     }
+    flush();
     expect(form.text).toBe("");
     // What is typed after the deleting belongs to it, also when a letter is corrected
     for (const letter of "xy") {
@@ -390,8 +405,10 @@ describe("typing and undo", () => {
     await tick();
     expect(form.text).toBe("xz");
     h.undo();
+    flush();
     expect(form.text).toBe("abc");
     h.redo();
+    flush();
     expect(form.text).toBe("xz");
   });
 
@@ -403,61 +420,33 @@ describe("typing and undo", () => {
     list.changed = 4;
     h.clear();
     for (const letter of "abc") {
-      fire(() => batch(list, () => {
+      fire(() => batch(() => {
         list.items[0].name += letter;
         list.items[0].price++;
       }));
       await tick();
     }
+    flush();
     expect(list.changed).toBe(7);
     h.undo();
+    flush();
     expect(list.items[0]).toMatchObject({ name: "Tent", price: 1 });
     expect(h.canUndo).toBe(false);
     stop();
   });
 
-  it("what another tab saved ends the step, and its own step is not mixed with the text", async () => {
-    localStorage.clear();
-    const { list, h } = setup();
-    const stop = persist(list, "typing");
+  it("somebody else types into the same field in between: undo() goes back to what they wrote, and not before it", async () => {
+    const { list, h } = setup(), x = new EventTarget() as EventTarget & Link, y = new EventTarget() as EventTarget & Link;
+    x.postMessage = (data) => y.dispatchEvent(new MessageEvent("message", { data }));
+    y.postMessage = (data) => x.dispatchEvent(new MessageEvent("message", { data }));
+    const other = store(JSON.parse(JSON.stringify(list))), stops = [sync(list, x), sync(other, y)];
     await type(list.items[0], "ab");
     await tick();
     vi.advanceTimersByTime(200);
-    const saved = JSON.parse(localStorage.getItem("typing")!);
-    saved.items[0].name += "!"; // the same field
-    localStorage.setItem("typing", JSON.stringify(saved));
-    window.dispatchEvent(new StorageEvent("storage", { key: "typing" }));
-    expect(list.items[0].name).toBe("Tentab!");
-    await tick();
-    await type(list.items[0], "cd");
-    const seen = [list.items[0].name];
-    while (h.canUndo) {
-      h.undo();
-      seen.push(list.items[0].name);
-    }
-    expect(seen).toEqual(["Tentab!cd", "Tentab!", "Tentab", "Tent"]);
-    stop();
-  });
-
-  it("what sync brings in ends the step", async () => {
-    const { list, h } = setup();
-    const on: Record<string, (e: any) => void> = {};
-    const sent: string[] = [];
-    const wire = (out: (data: string) => void): any => ({
-      readyState: 1, send: out, close() {}, removeEventListener() {},
-      addEventListener: (name: string, run: any) => (on[name] = run),
-    });
-    const other = store({ items: [{ name: "Tent", price: 1, done: false }, { name: "Soap", price: 2, done: false }], changed: 0 });
-    const stops = [
-      sync(wire((data) => sent.push(data)), other, { autoReconnect: false }),
-      sync(wire(() => {}), list, { autoReconnect: false }), // `on` is this one
-    ];
+    other.items[0].name += "!"; // the same field
     other.changed = 5;
-    await vi.advanceTimersByTimeAsync(500);
-    await type(list.items[0], "ab");
-    await tick();
-    for (const data of sent) on.message({ data });
-    expect(list.changed).toBe(5);
+    flush();
+    expect([list.items[0].name, list.changed]).toEqual(["Tentab!", 5]);
     await tick();
     await type(list.items[0], "cd");
     const seen = [[list.items[0].name, list.changed]];
@@ -465,10 +454,29 @@ describe("typing and undo", () => {
       h.undo();
       seen.push([list.items[0].name, list.changed]);
     }
-    expect(seen).toEqual([
-      ["Tentabcd", 5], ["Tentab", 5], ["Tentab", 0], ["Tent", 0],
-    ]);
+    flush();
+    expect(seen).toEqual([["Tentab!cd", 5], ["Tentab!", 5]]);
+    expect(other.items[0].name).toBe("Tentab!");
+    h.redo();
+    flush();
+    expect([list.items[0].name, other.items[0].name]).toEqual(["Tentab!cd", "Tentab!cd"]);
     stops.forEach((stop) => stop());
+  });
+
+  it("what somebody else changes elsewhere does not end the step", async () => {
+    const d = device(), start = () => ({ items: [{ id: 1, name: "Tent" }], changed: 0 });
+    const { s: list, hear } = open(d, start()), other = open(d, start()), h = history(list);
+    await type(list.items[0], "ab");
+    await tick();
+    other.s.changed = 5;
+    flush();
+    hear();
+    await type(list.items[0], "cd");
+    expect([list.items[0].name, list.changed]).toEqual(["Tentabcd", 5]);
+    h.undo();
+    expect([list.items[0].name, list.changed, h.canUndo]).toEqual(["Tent", 5, false]);
+    h.destroy();
+    closeAll();
   });
 
   it("maxEntries counts steps, not letters", async () => {
@@ -492,6 +500,7 @@ describe("typing and undo", () => {
       input.dispatchEvent(new InputEvent("input", { inputType: "insertText", bubbles: true, composed: true }));
       await tick();
     }
+    flush();
     expect((h.currentIndex + 1)).toBe(2);
     host.remove();
   });

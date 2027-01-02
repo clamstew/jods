@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { batch } from "../../batch";
-import { computed, store } from "../..";
+import { computed, store, flush, onUpdate } from "../..";
 import { JodsElement } from "../../element";
 
 // After 32 writes, a component that read more than 33 keys and has not drawn again looks them up, instead of going through all of them.
@@ -25,7 +25,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe.each([
   ["one by one", (_: any, fn: () => void) => fn()],
-  ["in a batch", (s: any, fn: () => void) => batch(s, fn)],
+  ["in a batch", (s: any, fn: () => void) => batch(fn)],
 ])("many writes %s", (_, write) => {
   it("to keys that it does not read draw nothing, and the first one to a key that it reads does", async () => {
     const s = make(50), { el, drawn, done } = show(() => s.rows.reduce((sum, r) => sum + r.price, 0));
@@ -77,7 +77,7 @@ it("a key that a getter reads only later is found too", () => {
   const b = store({ o: { late: false, first: 1, second: 1, other: 0, get value(): number { return this.late ? this.second : this.first; } } });
   let runs = 0;
   // Later runs read nothing, so what the first one read still counts.
-  a.subscribe(() => {
+  onUpdate(a, () => {
     if (runs++) return;
     many.rows.forEach((r) => r.price);
     void b.o.value;
@@ -86,6 +86,7 @@ it("a key that a getter reads only later is found too", () => {
   b.o.late = true;
   const before = runs;
   b.o.second = 5;
+  flush();
   expect(runs).toBe(before + 1);
 });
 
