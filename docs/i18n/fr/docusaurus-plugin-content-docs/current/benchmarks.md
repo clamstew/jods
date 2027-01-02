@@ -7,7 +7,7 @@ sidebar_position: 3
 Quelle est la vitesse de jods à côté de Preact, Lit, Valtio et Zustand ?
 
 - **Sur la page,** jods dessine 1 000 lignes en 36 ms, Preact en 37 ms et Lit en 36 ms. À la main, cela prend 34 ms. Pour les petits changements, jods prend au plus 0.9 ms de plus que le plus rapide des autres. Quand une ligne sur dix change, il prend 1 ms de plus, et 2 ms de plus pour ajouter 1 000 lignes. Inverser l'ordre prend 38 ms avec jods, et 36 ms avec Preact `memo`, Preact signals et Lit.
-- **Dans le store,** mesuré le 2027-01-01 face à jods 6.2.6, la 7.0 est plus rapide pour créer un store, pour un batch, pour copier, pour les valeurs calculées et avec 100 abonnés. Elle est plus lente pour un changement simple et pour un changement en profondeur dans `bench/store.mjs` : de 3,06 millions à 2,49 millions, et de 1,38 million à 1,23 million. Dans `pnpm bench:runtime` des mêmes exécutions, un changement superficiel est passé de 1,31 million à 1,44 million, un changement en profondeur de 727 000 à 770 000, et la diffusion de 66 000 à 213 000. `store()` est passé de 150 000 à 148 000. Les colonnes Valtio, Zustand et Preact signals du tableau du store restent la mesure précédente.
+- **Dans le store,** mesuré le 2027-01-01 face à jods 6.2.6, la 7.0 est plus rapide pour créer un store, pour un batch, pour copier, pour les valeurs calculées et avec 100 abonnés. Elle est plus lente pour créer un store et lire tout son contenu, pour un changement simple et pour un changement en profondeur dans `bench/store.mjs` : de 5 636 à 5 468, de 3,06 millions à 2,49 millions, et de 1,38 million à 1,23 million. Dans une exécution séparée de `pnpm bench:runtime`, un changement superficiel est passé de 1,31 million à 1,44 million, un changement en profondeur de 727 000 à 770 000, et la diffusion de 66 000 à 213 000. `store()` est passé de 150 000 à 148 000. Les colonnes Valtio, Zustand et Preact signals du tableau du store restent la mesure précédente.
 - **Zustand et Preact signals** sont encore plus rapides pour les changements simples. Ils en font moins : ils ne suivent pas ce que vous changez dans un objet.
 - **En taille et en mémoire,** le tableau ci-dessous demande 7.48 kB de code avec jods. Preact et signals demandent 8.56 kB. Preact seul demande 5.84 kB et Lit 7.07 kB. Quand il est ouvert, jods prend 0.7 MB et Lit 0.8 MB, le moins de mémoire des bibliothèques.
 
@@ -73,6 +73,7 @@ Mesuré le 2027-01-01 avec `bench/store.mjs` adapté à la 7.0, sur `claude/seve
 |  | 6.2.6 | 7.0 |
 | --- | ---: | ---: |
 | Créer un store | 146 000 | 152 000 |
+| Créer un store et lire tout son contenu | 5 636 | 5 468 |
 | Changer une valeur | 3,06 M | 2,49 M |
 | Changer une valeur à quatre niveaux | 1,38 M | 1,23 M |
 | Changer une valeur 1 000 fois dans un batch | 5 600 | 7 400 |
@@ -80,14 +81,14 @@ Mesuré le 2027-01-01 avec `bench/store.mjs` adapté à la 7.0, sur `claude/seve
 | Changer une valeur et lire une valeur calculée | 1,45 M | 2,23 M |
 | Changer une valeur avec 100 abonnés | 81 000 | 237 000 |
 
-La 7.0 est plus rapide pour créer un store, pour un batch, pour copier, pour les valeurs calculées et avec 100 abonnés. Elle est plus lente pour un changement simple et pour un changement en profondeur dans ce micro-banc. `pnpm bench:runtime` des mêmes exécutions : un changement superficiel est passé de 1,31 M à 1,44 M, un changement en profondeur de 727 000 à 770 000, la diffusion de 66 000 à 213 000, et `store()` de 150 000 à 148 000. Les changements du banc runtime sont donc au même niveau ou plus rapides, et `store()` est un peu plus lent.
+La 7.0 est plus rapide pour créer un store, pour un batch, pour copier, pour les valeurs calculées et avec 100 abonnés. Elle est plus lente pour créer un store et lire tout son contenu, pour un changement simple et pour un changement en profondeur dans ce micro-banc. Une exécution séparée de `pnpm bench:runtime` : un changement superficiel est passé de 1,31 M à 1,44 M, un changement en profondeur de 727 000 à 770 000, la diffusion de 66 000 à 213 000, et `store()` de 150 000 à 148 000. Les changements du banc runtime sont donc au même niveau ou plus rapides, et `store()` est un peu plus lent.
 
 Le tableau ci-dessous garde la comparaison précédente avec d'autres bibliothèques. Seule la colonne jods est mise à jour, et seulement là où cette exécution a un nombre de la 7.0. Les nombres de Valtio, Zustand et Preact signals restent la mesure précédente : ne lisez donc pas un gagnant dans une ligne qui mélange les deux.
 
 |  | jods | Valtio | Zustand | Preact signals |
 | --- | ---: | ---: | ---: | ---: |
 | Créer un store | 152 000 | 2 700 | 340 000 | 370 000 |
-| Créer un store et lire tout son contenu | pas de données 7.0 | 2 300 | 110 000 | 160 000 |
+| Créer un store et lire tout son contenu | 5 468 | 2 300 | 110 000 | 160 000 |
 | Changer une valeur | 2,49 M | 2,7 M | 5,9 M | 11 M |
 | Changer une valeur à quatre niveaux | 1,23 M | 1,6 M | 4,6 M | 4,7 M |
 | Changer une valeur 1 000 fois dans un batch | 7 400 | 2 900 | 6 200 | 31 000 |
@@ -97,7 +98,7 @@ Le tableau ci-dessous garde la comparaison précédente avec d'autres bibliothè
 
 - **Valtio** est le plus proche parent : dans les deux, vous changez les valeurs directement, même en profondeur.
 - **Zustand et Preact signals** gardent ici des objets simples. Vous remplacez ce qui a changé et copiez chaque niveau au passage. Preact signals peut aussi avoir un signal par valeur, ce qui serait encore plus rapide.
-- **Créer :** jods prépare les valeurs intérieures au premier usage du store, et Valtio les prépare toutes d'un coup. La ligne qui crée un store et lit tout n'a pas de données 7.0. Dans la mesure précédente, Zustand et Preact signals étaient 13 à 18 fois plus rapides que jods sur cette ligne.
+- **Créer :** jods prépare les valeurs intérieures au premier usage du store, et Valtio les prépare toutes d'un coup. Créer un store et lire tout son contenu donne 5 468 par seconde en 7.0, un peu plus lent que 5 636 pour la 6.2.6 dans la même exécution. Les nombres de Valtio, Zustand et Preact signals sur cette ligne restent la mesure précédente.
 - **Copier**, c'est `json()` dans jods et `snapshot()` dans Valtio. Les deux autres n'en ont pas besoin : leur état est remplacé, jamais modifié, c'est donc déjà une copie.
 - **Les valeurs calculées** de Valtio viennent de son paquet supplémentaire `valtio-reactive`. Zustand n'en a pas.
 - **Les abonnés** sont prévenus tout de suite dans chaque bibliothèque. Pour Valtio, il a fallu le demander : normalement, il les prévient un instant plus tard, une fois pour tous les changements. Le test du batch utilise cette façon normale. Zustand n'a pas de batch et les prévient 1 000 fois.
@@ -118,7 +119,7 @@ Les lignes de la page ci-dessous restent la mesure précédente, pas le tableau 
 | Retirer une ligne (ms) | 23 | 6,1 | 6,8 | 4,9 | pas de données de cette exécution | pas de données de cette exécution |
 | Mémoire JavaScript avec 1 000 lignes | 2,2 Mo | 2,3 Mo | 2,3 Mo | 0,8 Mo | pas de données de cette exécution | pas de données de cette exécution |
 | Créer un store (par seconde) | 220 000 | 170 000 | 270 000 | 230 000 | 146 000 | 152 000 |
-| Créer un store et lire tout son contenu (par seconde) | 10 000 | 5 900 | 7 800 | 8 700 | pas de données 7.0 | pas de données 7.0 |
+| Créer un store et lire tout son contenu (par seconde) | 10 000 | 5 900 | 7 800 | 8 700 | 5 636 | 5 468 |
 | Changer une valeur (par seconde) | 1,2 M | 1,9 M | 2,0 M | 2,7 M | 3,06 M | 2,49 M |
 | Changer une valeur à quatre niveaux (par seconde) | 530 000 | 1,1 M | 1,1 M | 1,1 M | 1,38 M | 1,23 M |
 | Changer une valeur 1 000 fois dans un batch (par seconde) | 4 300 | 6 200 | 6 800 | 5 200 | 5 600 | 7 400 |
@@ -158,7 +159,7 @@ Ce que vous importez pour créer un store de la façon habituelle (2027-01-02), 
 
 | | |
 | --- | --- |
-| Date | 2027-01-01 pour les vitesses de page de la 7.0, les vitesses du store de la 7.0 et les tailles de code de la 7.0. 2026-12-25 pour les vitesses précédentes du store |
+| Date | 2027-01-01 pour les vitesses de page de la 7.0 et les vitesses du store de la 7.0. 2027-01-02 pour les tailles de code de la 7.0. 2026-12-25 pour les vitesses précédentes du store |
 | Versions | jods `e579cf771` pour les vitesses de page de la 7.0. jods 6.2.6, et `claude/seven` à `ac1f113da` plus `2a8b56923`, `27d2e7e01` et `e8d079af3`, pour les vitesses du store de la 7.0. jods `5.0.1`, `4.10.0`, `4.0.1` et `3.4.0` pour les vitesses précédentes du store. La compilation 7.0 de cette branche pour les tailles de code. Preact `11.3.0`, `@preact/signals` `2.12.0`, Lit `3.3.3`, Valtio `2.3.2`, `valtio-reactive` `0.2.1`, Zustand `5.1.1`, `@preact/signals-core` `1.15.0` |
 | Machine | L'exécution de page de la 7.0 : Linux x64 avec 8 vCPU. L'exécution du store de la 7.0 : Linux x64. L'exécution précédente du store : un serveur cloud avec 4 cœurs à 2,3 GHz |
 | Logiciels | L'exécution de page de la 7.0 : Node 24.24.0, Chrome 157.0.8103.78. L'exécution du store de la 7.0 : Node 24.24.0. L'exécution précédente du store : Node 22.24.0, Chrome 159 |
