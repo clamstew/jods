@@ -19,7 +19,7 @@ Un bundler solo toma lo que importas. Así que empieza con `store` y suma lo que
 | `jods/element` | +1,16 kB | Web Components | `JodsElement` |
 | `jods/html` | +3,67 kB | Plantillas HTML para ellos | `html` |
 | `jods/history` | +2,10 kB | Deshacer y viajar en el tiempo | `history` |
-| `jods/live` | +7,74 kB | Compartir con todos, y guardar | `persist`, `sync` |
+| `jods/live` | +7,75 kB | Compartir con todos, y guardar | `persist`, `sync` |
 
 Tu framework y Zod no se cuentan, porque tu aplicación ya los tiene.
 
@@ -34,7 +34,7 @@ Todo lo demás:
 | `jods/list` | +705 B | Listas que conservan sus filas | `reconcileList` |
 | `jods/batch` | +119 B | Cuando termina, la página ya está al día | `batch` |
 | `jods/stream` | +1,60 kB | Eventos de un servidor a un store | `stream` |
-| `jods/i18n` | +744 B | Traducciones | `i18n` |
+| `jods/i18n` | +832 B | Traducciones | `i18n` |
 | `jods/zod` | +26 B | Un nombre corto para Zod | `j` |
 
 `computed`, `json` y `onUpdate` vienen de `jods`, igual que `store`. `diff` viene de `jods/diff`.
@@ -49,8 +49,8 @@ Las funciones comparten código, así que juntas pueden costar un poco menos que
 | `store` + `jods/element` + `jods/h` | 3,77 kB |
 | `store` + `jods/element` + `jods/html` | 7,13 kB |
 | `store` + `jods/react` | 3,67 kB |
-| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,79 kB |
-| `store` + `jods/react` + `jods/live` + `jods/history` | 13,38 kB |
+| `store` + `jods/element` + `jods/html` + `jods/live` + `jods/history` | 16,81 kB |
+| `store` + `jods/react` + `jods/live` + `jods/history` | 13,40 kB |
 
 ## ¿Es pequeño? {#compared}
 
@@ -82,10 +82,10 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 | `jods/list` | 831 B | 840 B |
 | `jods/history` | 3,04 kB | 3,05 kB |
 | `jods/batch` | 855 B | 871 B |
-| `jods/live` | 10,12 kB | 10,13 kB |
+| `jods/live` | 10,13 kB | 10,14 kB |
 | `jods/live/server` | 8,94 kB | 8,95 kB |
 | `jods/stream` | 2,54 kB | 2,58 kB |
-| `jods/i18n` | 907 B | 920 B |
+| `jods/i18n` | 1,00 kB | 1020 B |
 | `jods/diff` | 1,61 kB | 1,65 kB |
 | `jods/zod` | 100 B | ninguno |
 
@@ -93,7 +93,7 @@ La CI falla cuando una entrada supera su límite en [`.size-limit.json`](https:/
 
 ## Cómo medimos {#how}
 
-Todos los tamaños de esta página vienen de una sola medición (jods 6.2.7, 2027-01-01). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
+Todos los tamaños de esta página vienen de una sola medición (jods 6.2.7, 2027-01-02). [size-limit](https://github.com/ai/size-limit) empaqueta y minifica la importación con esbuild y luego la comprime con gzip. Resta los 46 B de un paquete vacío, lo mismo para cada biblioteca. Tu bundler puede dar números ligeramente distintos.
 
 Para medir de nuevo y escribir los números nuevos en la documentación:
 
