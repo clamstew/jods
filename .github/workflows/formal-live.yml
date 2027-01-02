@@ -1,57 +1,64 @@
-name: Formal live protocol
+name: Formal live
 
+# The jods/live model is checked by formal/live/run.mjs. It is not a replay of the build.
 on:
   push:
-    branches: [main, next, claude/seven]
+    branches: [main, claude/seven]
     paths:
-      - 'src/live/**'
-      - 'formal/live/**'
-      - '.github/workflows/formal-live.yml'
+      - "src/live/**"
+      - "formal/live/**"
+      - ".github/workflows/formal-live.yml"
   pull_request:
-    branches: [main, next, claude/seven]
+    branches: [main, next]
     paths:
-      - 'src/live/**'
-      - 'formal/live/**'
-      - '.github/workflows/formal-live.yml'
-  workflow_dispatch:
+      - "src/live/**"
+      - "formal/live/**"
+      - ".github/workflows/formal-live.yml"
 
+# One group per workflow and ref. Cancel an older run only when a newer
+# push lands on claude/seven, so a burst of commits builds the newest one.
+# main, next, and pull requests keep running.
 concurrency:
-  group: formal-live-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/claude/seven' }}
+
+permissions:
+  contents: read
 
 jobs:
   live:
-    name: TLA+ live protocol model checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
-      - name: Cache TLC (tla2tools 1.7.4)
-        id: cache-tlc
+      - name: Cache TLC
         uses: actions/cache@v4
         with:
-          path: /tmp/tla2tools.jar
+          path: formal/tools/tla2tools.jar
           key: tla2tools-v1.7.4-936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
 
-      - name: Fetch TLC (tla2tools 1.7.4)
-        if: steps.cache-tlc.outputs.cache-hit != 'true'
+      - name: Fetch TLC
         run: |
-          curl -fsSL -o /tmp/tla2tools.jar \
-            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  /tmp/tla2tools.jar" | sha256sum -c -
+          mkdir -p formal/tools
+          # v1.7.4 never changes. The file under v1.8.0 is rebuilt after every commit.
+          if [ ! -f formal/tools/tla2tools.jar ]; then
+            curl -sSL -o formal/tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          fi
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  formal/tools/tla2tools.jar" | sha256sum -c -
 
-      - name: Run live protocol TLC checks
+      - name: Check the jods/live model
         env:
-          TLA2TOOLS_JAR: /tmp/tla2tools.jar
-          TLC_WORKERS: 2
+          TLC_WORKERS: "2"
         run: node formal/live/run.mjs
