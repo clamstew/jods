@@ -47,18 +47,21 @@ const readAll = (value) => {
 
 const libraries = {
   async jods(name) {
-    const { store, json, computed } = await load(name);
+    const { store, json, computed, onUpdate, flush } = await load(name);
+    const current = typeof flush === "function";
+    const listen = (s) => current ? onUpdate(s, subscriber()) : s.subscribe(subscriber());
+    const notified = (test) => current ? (n) => { test(n); flush(); } : test;
     const { batch } = await load(`${name}/batch`);
     const made = (subscribers, state = start()) => {
       const s = store(state);
-      for (let i = 0; i < subscribers; i++) s.subscribe(subscriber());
+      for (let i = 0; i < subscribers; i++) listen(s);
       return s;
     };
     const [a, b, c, d, e] = [made(1), made(1), made(1), made(0), made(100)];
     const derived = (subscribers) => {
       const s = store({ count: 1 });
       s.double = computed(() => s.count * 2);
-      for (let i = 0; i < subscribers; i++) s.subscribe(subscriber());
+      for (let i = 0; i < subscribers; i++) listen(s);
       return s;
     };
     const f = derived(0);
@@ -66,12 +69,14 @@ const libraries = {
     return {
       create: () => store(start()),
       open: () => readAll(store(start())),
-      write: (n) => (a.count = n),
-      deep: (n) => (b.profile.prefs.nested.meta.version = n),
-      batch: (n) => batch(() => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; }),
+      write: notified((n) => (a.count = n)),
+      deep: notified((n) => (b.profile.prefs.nested.meta.version = n)),
+      batch: notified(batch.length === 1
+        ? (n) => batch(() => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; })
+        : (n) => batch(c, () => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; })),
       copy: (n) => { d.count = n; return json(d); },
       computed: (n) => { f.count = n; return value(f); },
-      many: (n) => (e.count = n),
+      many: notified((n) => (e.count = n)),
     };
   },
   async valtio() {
