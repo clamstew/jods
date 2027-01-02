@@ -191,21 +191,42 @@ export function persist<T extends Record<string, any>>(
   // The page came back through the Back button. Another page may have saved.
   // `was` is from before the read: this page can change and save something meanwhile.
   let stopped = 0; // stopped: dispose ran. A save after that must not undo a clear
-  const look = (was = !failed && last): void | Promise<void> => {
+  const readKey = (miss: string | null | undefined) => {
     try {
       const got = storage.getItem(key);
-      return after(
-        (got as any)?.catch?.((err: Error) => (handleError(err, "load"), null)) ?? got,
-        (stored) => {
-          // dispose empties the listeners before an async read finishes. Still take a late save
-          // when a write is waiting, or that write would put the old keys back.
-          if (stored && stored !== was && (unsubscribes[0] || scheduleSave.p))
-            take(stored, was);
-        }
-      );
+      return (got as any)?.catch?.((err: Error) => (handleError(err, "load"), miss)) ?? got;
     } catch (err) {
       handleError(err as Error, "load");
+      return miss;
     }
+  };
+  const look = (was = !failed && last): void | Promise<void> =>
+    after(readKey(null), (stored) => {
+      // dispose empties the listeners before an async read finishes. Still take a late save
+      // when a write is waiting, or that write would put the old keys back.
+      if (stored && stored !== was && (unsubscribes[0] || scheduleSave.p))
+        take(stored, was);
+    });
+  const finish = () => {
+    (scheduleSave.k as any).c();
+    scheduleSave.h = false;
+    // Only a waiting write is saved. Saving the store again would put it
+    // back after dispose, and after clearPersisted() on logout.
+    if (!scheduleSave.p) return scheduleSave.flush(stopped);
+    if (!stopped) {
+      scheduleSave(current() as any);
+      return scheduleSave.flush();
+    }
+    // A save after dispose lands, unless a key that was stored got cleared
+    return after(readKey(last), (stored) => {
+      if (!last || stored) {
+        scheduleSave(current() as any);
+        scheduleSave.flush(1);
+      } else {
+        scheduleSave.p = false;
+        scheduleSave.flush();
+      }
+    });
   };
 
   const start = (stored: string | null): (() => void) => {
@@ -228,39 +249,9 @@ export function persist<T extends Record<string, any>>(
           onBack(
             (scheduleSave.k = (end) => {
               scheduleSave.h = true;
-              if (!end) scheduleSave.arm?.("addEventListener");
+              if (!end) scheduleSave.a?.(true);
               return after(look(), () => {
-                if (!end) return;
-                (scheduleSave.k as any).cancel();
-                scheduleSave.h = false;
-                // Only a waiting write is saved. Saving the store again would put it
-                // back after dispose, and after clearPersisted() on logout.
-                if (!scheduleSave.p)
-                  return void (stopped
-                    ? scheduleSave.flush(1)
-                    : scheduleSave.arm?.("removeEventListener"));
-                if (!stopped) {
-                  scheduleSave(current() as any);
-                  scheduleSave.flush();
-                  return;
-                }
-                // A save after dispose lands, unless a key that was stored got cleared
-                try {
-                  const got = storage.getItem(key);
-                  return after(
-                    (got as any)?.catch?.((err: Error) => (handleError(err, "load"), last)) ?? got,
-                    (stored) => {
-                      if (!last || stored) {
-                        scheduleSave(current() as any);
-                        scheduleSave.flush(1);
-                      } else scheduleSave.p = false;
-                    }
-                  );
-                } catch (err) {
-                  handleError(err as Error, "load");
-                  scheduleSave(current() as any);
-                  scheduleSave.flush(1);
-                }
+                if (end) return finish();
               });
             })
           )

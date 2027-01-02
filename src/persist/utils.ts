@@ -315,7 +315,7 @@ export function createDebouncedSave<T>(
   k?: (end?: boolean) => void; // short: look
   h?: boolean; // short: hold
   p?: boolean; // short: pending
-  arm?: (call: "addEventListener" | "removeEventListener") => void;
+  a?: (on?: boolean) => void; // a: arm
 } {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingState: VersionedState<T> | null = null;
@@ -356,7 +356,8 @@ export function createDebouncedSave<T>(
   // has hidden without `pagehide`, so save when it is hidden too. Not when it is shown
   // again: after the Back button it first looks at the storage, or it would save old values.
   const hide = (event?: any) => document.hidden && flush(event);
-  const onLeave = (call: "addEventListener" | "removeEventListener"): void => {
+  const onLeave = (on?: boolean): void => {
+    const call = on ? "addEventListener" : "removeEventListener";
     globalThis[call]?.("pagehide", flush);
     globalThis[call]?.("visibilitychange", hide);
   };
@@ -370,7 +371,7 @@ export function createDebouncedSave<T>(
     }
     clearTimeout(saveTimer);
     saveTimer = undefined;
-    onLeave("removeEventListener");
+    onLeave();
     if (!pendingState || !schedule.p) return;
     schedule.p = false;
 
@@ -388,7 +389,7 @@ export function createDebouncedSave<T>(
     k?: (end?: boolean) => void; // short: look
     h?: boolean; // short: hold
     p?: boolean; // short: pending
-    arm?: (call: "addEventListener" | "removeEventListener") => void;
+    a?: (on?: boolean) => void; // a: arm
   } = (state: VersionedState<T>): void => {
     pendingState = state;
     schedule.p = true;
@@ -397,11 +398,11 @@ export function createDebouncedSave<T>(
     if (saveTimer && options.throttleMs === debounceMs) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, debounceMs);
-    onLeave("addEventListener");
+    onLeave(true);
   };
 
   schedule.flush = flush;
-  schedule.arm = onLeave;
+  schedule.a = onLeave;
   return schedule;
 }
 

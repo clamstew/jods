@@ -649,6 +649,31 @@ it.each([
   if (how != "stop") expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
 });
 
+it("async stop() during the second look, then a clear, removes the save timer and leave listeners", async () => {
+  const s: any = store({ name: "", address: "" });
+  const stop = (await lateStart.async(s, { debounceMs: 80 })) as () => void;
+  s.name = "Ann";
+  await hide();
+  await show();
+  localStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  const add = vi.spyOn(window, "addEventListener");
+  const remove = vi.spyOn(window, "removeEventListener");
+  const calls = (spy: { mock: { calls: any[][] } }, type: string) =>
+    spy.mock.calls.filter(([name]) => name === type).length;
+  const set = vi.spyOn(globalThis, "setTimeout");
+  s.name = "Anna";
+  const saveTimer = set.mock.results.at(-1)?.value;
+  const clear = vi.spyOn(globalThis, "clearTimeout");
+  stop();
+  await clearPersisted(late, "k");
+  await wait(30);
+  expect(saveTimer).toBeTruthy();
+  expect(clear).toHaveBeenCalledWith(saveTimer);
+  expect(calls(remove, "pagehide")).toBe(calls(add, "pagehide"));
+  expect(calls(remove, "visibilitychange")).toBe(calls(add, "visibilitychange"));
+  expect(localStorage.getItem("k")).toBeFalsy();
+});
+
 it.each(["full", "async", "idb"] as const)(
   "%s stop() during the second look, then a clear, stays cleared",
   async (kind) => {

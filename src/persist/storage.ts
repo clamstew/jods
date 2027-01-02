@@ -186,7 +186,7 @@ export function onBack(look: (end?: boolean) => void): () => void {
     later = 0;
   };
   // The save path calls look(true) when the page leaves, and that ends the wait
-  (look as any).cancel = stopLook;
+  (look as any).c = stopLook; // c: cancel
   const back = (event: any) => {
     if (event.persisted) {
       ref.deref()?.();
