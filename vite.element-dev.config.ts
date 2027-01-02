@@ -12,7 +12,7 @@ function isEngine(id: string): boolean {
   return /\/(store\/engine|computed-value)(\.ts)?$/.test(id.replace(/\\/g, "/"));
 }
 
-/** What src/index.dev.ts, src/live.dev.ts and src/web.dev.ts are a layer over. `jods/element` and `jods/html` have a build of their own here. */
+/** What src/index.dev.ts, src/live.dev.ts and src/web.dev.ts are a layer over. `jods/element`, `jods/html` and `jods/batch` have a build of their own here. */
 function isPublished(id: string): boolean {
   return /(^|\/)(index|(live|html)\/index)$/.test(id) && !/element\/index$/.test(id);
 }
@@ -25,7 +25,7 @@ function isPublished(id: string): boolean {
 //
 // `jods` gets dist/index.dev.js the same way, but as a thin layer over
 // dist/index.js: the core stays one copy, whichever build an entry comes from.
-// So does `jods/live`. `jods/html` is built here with NODE_ENV=development, the same way as `jods/element`. `jods/html/hydrate` in development uses that runtime, plus the miss() hint. `jods/web` passes on `jods`, `jods/element` and `jods/html` of this build.
+// So does `jods/live`. `jods/html` and `jods/batch` are built here with NODE_ENV=development, the same way as `jods/element`. `jods/html/hydrate` in development uses that runtime, plus the miss() hint. `jods/web` passes on `jods`, `jods/element` and `jods/html` of this build.
 export default defineConfig({
   define: {
     "process.env.NODE_ENV": JSON.stringify("development"),
@@ -39,6 +39,7 @@ export default defineConfig({
       entry: {
         "element.dev": resolve(__dirname, "src/element/index.ts"),
         "html.dev": resolve(__dirname, "src/html/index.ts"),
+        "batch.dev": resolve(__dirname, "src/batch/index.ts"),
         "index.dev": resolve(__dirname, "src/index.dev.ts"),
         "live.dev": resolve(__dirname, "src/live.dev.ts"),
         "web.dev": resolve(__dirname, "src/web.dev.ts"),
