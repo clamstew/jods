@@ -89,7 +89,7 @@ flush();
 | `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`. Vous pouvez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
 | `store()` avec un Proxy imbriqué dont les pièges lèvent une erreur | Dans la compilation de production, `store()` revient. L'erreur vient du premier usage du store |
 
-`store()` copie les propriétés de la racine tout de suite. Il inspecte l'état imbriqué au premier usage : une lecture, une écriture, la liste des clés, `in`, `onUpdate()`, `json()` ou `batch()` sur le store. Les erreurs de lecture des propriétés de la racine lèvent encore une erreur dans `store()`.
+`store()` copie les propriétés de la racine tout de suite. Il inspecte l'état imbriqué au premier usage : une lecture, une écriture, la liste des clés, `in`, `onUpdate()`, `json()`, ou une lecture ou une écriture dans `batch()`. Les erreurs de lecture des propriétés de la racine lèvent encore une erreur dans `store()`.
 
 Si l'inspection lève une erreur, chaque interaction suivante lève cette erreur jusqu'à ce que l'état puisse être inspecté. Le store ne fonctionne jamais à moitié initialisé. Les compilations de développement et de production montrent toutes deux l'erreur à la première interaction.
 

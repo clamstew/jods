@@ -89,7 +89,7 @@ flush();
 | `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`. Puedes cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
 | `store()` con un Proxy anidado cuyas trampas lanzan un error | En la compilación de producción, `store()` vuelve. El error sale del primer uso del store |
 
-`store()` copia las propiedades de la raíz enseguida. Inspecciona el estado anidado en el primer uso: una lectura, una escritura, listar las claves, `in`, `onUpdate()`, `json()` o `batch()` sobre el store. Los errores al leer las propiedades de la raíz siguen lanzando un error en `store()`.
+`store()` copia las propiedades de la raíz enseguida. Inspecciona el estado anidado en el primer uso: una lectura, una escritura, listar las claves, `in`, `onUpdate()`, `json()`, o una lectura o una escritura dentro de `batch()`. Los errores al leer las propiedades de la raíz siguen lanzando un error en `store()`.
 
 Si la inspección lanza un error, cada interacción posterior lanza ese error hasta que el estado se puede inspeccionar. El store nunca funciona a medio inicializar. Las compilaciones de desarrollo y las de producción muestran el error en la primera interacción.
 
