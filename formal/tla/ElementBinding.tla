@@ -12,7 +12,7 @@
  *     triggering paints on S2 writes until stale deps are cleared; in jods@5.0.0
  *     relink() detaches sources no longer read in the latest _paint().
  *
- * Maps to (clamstew/jods @ f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4, jods@6.2.7):
+ * Maps to (clamstew/jods @ de73658a3aab2b8273f622ab2929c1a42d1112e2, jods@6.3.0):
  *   - src/element/index.ts (static define 167-218, setAttribute 240-243,
  *       disconnectedCallback 244-252, connectedCallback 263-342, update 343-355,
  *       _paint 356-405; note: static props/dev deep-freeze, static hydrate SSR
@@ -23,7 +23,7 @@
 EXTENDS Integers, FiniteSets
 
 CONSTANTS
-    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ f2ed94d8c), or "fixed_pr108"
+    Mode,       \* "main_e857da1", "main_a2af28f", "main" (= main @ de73658a3), or "fixed_pr108"
     MaxSteps    \* e.g. 5
 
 VARIABLES

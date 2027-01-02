@@ -1,5 +1,11 @@
 # jods
 
+## 6.3.1
+
+### Patch Changes
+
+- [#755](https://github.com/clamstew/jods/pull/755) [`72ecb12`](https://github.com/clamstew/jods/commit/72ecb12ce25e19af6e1492d173d22c136394af5b) Thanks [@clamstew](https://github.com/clamstew)! - After the Back button, leaving the page during the 200 ms look now loads a late save before a waiting write is saved. A later edit of the same key stays, and `debounceMs: 0` calls `onSave` once after that look. `jods/persist/indexeddb` and the full `jods/persist` keep a late save when someone types during those 200 ms. Stopping and then clearing storage does not write the data back, including when another persist on the same key has also stopped. A save after stop still lands, unless a key that was stored got cleared. Leaving during the look with nothing typed does not block a later save.
+
 ## 6.3.0
 
 ### Minor Changes

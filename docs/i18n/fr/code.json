@@ -169,7 +169,7 @@
     "description": "Homepage headline, second sentence"
   },
   "homepage.hero.lead": {
-    "message": "Des Web Components avec un store JSON. Le même store depuis React et Preact.",
+    "message": "Un framework JavaScript pour vous et vos agents de code. Créez des Web Components avec un store JSON partagé, utilisable aussi depuis React et Preact.",
     "description": "Line under the homepage headline"
   },
   "homepage.hero.button.getStarted": {
@@ -938,5 +938,57 @@
   "homepage.comparison.not_included": {
     "message": "Non inclus",
     "description": "Value in the comparison table when a library does not have a feature"
+  },
+  "homepage.hero.agents": {
+    "message": "Conçu pour les agents",
+    "description": "Homepage agents: badge"
+  },
+  "homepage.agents.title": {
+    "message": "Un framework que votre agent de code comprend",
+    "description": "Homepage agents: title"
+  },
+  "homepage.agents.intro": {
+    "message": "Jods fournit aux agents de code une documentation concise, des types clairs et des outils pour vérifier leur travail. Pour créer des composants, les agents doivent commencer avec {h}.",
+    "description": "Homepage agents: intro"
+  },
+  "homepage.agents.writes.title": {
+    "message": "Modifiez l'état directement",
+    "description": "Homepage agents: writes.title"
+  },
+  "homepage.agents.writes.text": {
+    "message": "Vous et votre agent modifiez l'état par de simples affectations, comme {write}. Pas besoin de sélecteurs, de reducers ni de {value}.",
+    "description": "Homepage agents: writes.text"
+  },
+  "homepage.agents.package.title": {
+    "message": "Une documentation installée avec Jods",
+    "description": "Homepage agents: package.title"
+  },
+  "homepage.agents.package.text": {
+    "message": "Le paquet npm {jods} contient une petite application complète dans {usage} et toute l'API sur une page dans {types}. Votre agent dispose aussi des déclarations TypeScript.",
+    "description": "Homepage agents: package.text"
+  },
+  "homepage.agents.mcp.title": {
+    "message": "Connectez le serveur MCP",
+    "description": "Homepage agents: mcp.title"
+  },
+  "homepage.agents.mcp.text": {
+    "message": "Le serveur MCP local fournit à votre agent des exemples et des détails sur l'API, et recherche les erreurs courantes dans son code. Compilez {mcp} depuis le dépôt, puis connectez-le à votre client MCP. Il n'est pas encore sur npm.",
+    "description": "Homepage agents: mcp.text"
+  },
+  "homepage.agents.mcp.link": {
+    "message": "Configurer le serveur MCP",
+    "description": "Homepage agents: mcp.link"
+  },
+  "homepage.agents.docs.title": {
+    "message": "De la documentation pour votre agent",
+    "description": "Homepage agents: docs.title"
+  },
+  "homepage.agents.docs.text": {
+    "message": "Indiquez à votre agent {llms} pour consulter l'index de la documentation, ou {full} pour lire toute la documentation dans un seul fichier. La FAQ explique comment démarrer avec votre agent de code.",
+    "description": "Homepage agents: docs.text"
+  },
+  "homepage.agents.docs.link": {
+    "message": "Lire la documentation pour les agents",
+    "description": "Homepage agents: docs.link"
   }
 }

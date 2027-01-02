@@ -42,9 +42,14 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
 
   return (
     <div className={styles.copy}>
-      <p className={styles.celebrate} aria-label={`jods version ${sizes.version}`}>
-        <span aria-hidden="true">🎉</span> jods@{sizes.version}
-      </p>
+      <div className={styles.badges}>
+        <p className={styles.celebrate} aria-label={`jods version ${sizes.version}`}>
+          <span aria-hidden="true">🎉</span> jods@{sizes.version}
+        </p>
+        <a href="#agents" className={`${styles.celebrate} ${styles.agentBadge}`}>
+          <span aria-hidden="true">🤖</span>{" "}<Translate id="homepage.hero.agents" description="Homepage agents: badge">Built for agents</Translate>
+        </a>
+      </div>
       <h1 id="hero-title" className={styles.title}>
         <Translate id="homepage.hero.title.change" description="Homepage headline, first sentence">
           Native Web Components.
@@ -57,7 +62,7 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
       </h1>
       <p className={styles.lead}>
         <Translate id="homepage.hero.lead" description="Line under the homepage headline">
-          Web Components with a shared JSON store. The same store works from React and Preact.
+          A JavaScript framework for you and your coding agents. Build Web Components on a shared JSON store that also works from React and Preact.
         </Translate>
       </p>
 
