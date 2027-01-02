@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/light/favicon-light-32.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/dark/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
 <script src="/js/favicon-switch.js" async></script><link rel="stylesheet" href="/assets/css/styles.d730cc77.css">
-<script src="/assets/js/runtime~main.96dd125b.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.b9b2ee40.js" defer="defer"></script>
 <script src="/assets/js/main.935c0c1d.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
@@ -85,7 +85,7 @@
 <li>With <code>jods/persist/local</code>, two tabs can change different items of one list, and both changes stay. One change can still be lost if both change the same item or both add one, if one tab adds, removes or moves an item in front of the one that the other changes, or if both save at the same moment. <a href="/state-persistence#two-tabs-with-jodspersistlocal">Details</a></li>
 <li>In development, <code>persist(storage, [a, b], { key })</code> says when two of its stores have <a href="/state-persistence#multiple-stores">the same key</a> with different values. Only one of the two is saved.</li>
 <li>The package has 41 type files instead of 263. The types are the same.</li>
-<li>From 4.9.1 on, a page shown again after the Back button takes what the next page saved, also with <code>jods/persist/session</code>, <code>jods/persist/indexeddb</code> and the full <code>jods/persist</code>. From 6.2.8 on, those three look once more 200 ms later, so a Back within about 100 ms after a change still sees that save. In <code>jods/persist/session</code> a change that was not saved before the page went away can still replace it. A change typed during those 200 ms waits until the look, then is saved. <a href="/state-persistence#what-is-saved">Details</a>. <code>batch()</code> is faster, and so is each write after the first <code>batch()</code>.</li>
+<li>From 4.9.1 on, a page shown again after the Back button takes what the next page saved, also with <code>jods/persist/session</code>, <code>jods/persist/indexeddb</code> and the full <code>jods/persist</code>. From 6.2.8 on, those three look once more 200 ms later, so a Back within about 100 ms after a change still sees that save. In <code>jods/persist/session</code> a change that was not saved before the page went away can still replace it. A change typed during those 200 ms waits until the look, then is saved. From 6.3.1 on, leaving during those 200 ms looks first, then saves, and a later edit of the same key stays. Stopping and then clearing storage does not write the data back. A save after stop still lands, unless a key that was stored got cleared. <a href="/state-persistence#what-is-saved">Details</a>. <code>batch()</code> is faster, and so is each write after the first <code>batch()</code>.</li>
 </ul>
 <h2 class="anchor anchorWithStickyNavbar_gDIi" id="from-version-3">From version 3<a href="#from-version-3" class="hash-link" aria-label="Direct link to From version 3" title="Direct link to From version 3">​</a></h2>
 <p><strong>Did you use <code>sync</code> with <code>sensitiveKeys</code>, <code>allowPaths</code> or <code>validateSchema</code>?</strong> Before version 4 they were ignored, so private keys may have been sent. If a password or token was in such a store, change it. <a href="https://github.com/clamstew/jods/issues/340" target="_blank" rel="noopener noreferrer">Details</a></p>

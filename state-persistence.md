@@ -38,7 +38,7 @@ Start with `jods/persist/local`. Use the full `jods/persist` for what only it ca
 - **A key that is deleted or `undefined` is not saved,** so after a reload it has its start value again. Use `null` for "nothing".
 - **Changes are saved together,** after 100 ms without a change. `debounceMs` sets another time.
 - **When the page is closed or hidden,** a waiting change is saved at once. That is certain only for `localStorage` and `sessionStorage`. `jods/persist/indexeddb` also copies a waiting change to `sessionStorage` on `pagehide`, so the next page of the same tab can recover it if IndexedDB did not finish. That copy is dropped when another tab saved something since. Closing the tab still depends on IndexedDB finishing in time.
-- **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. From 6.2.8 on, `jods/persist/session`, `jods/persist/indexeddb` and the full `jods/persist` look once more 200 ms later, so a Back within about 100 ms after a change still sees what the next page saved. In `jods/persist/session` a change that was not saved before the page went away is saved first, and can still replace what the next page saved. A change typed during those 200 ms waits until the look, then is saved. `jods/persist/local` follows other pages all the time.
+- **After the Back button,** the browser can show a page again just as you left it, with its old values. From 4.9.1 on, that page then takes each top-level key that another page saved since, and leaves the others alone. From 6.2.8 on, `jods/persist/session`, `jods/persist/indexeddb` and the full `jods/persist` look once more 200 ms later, so a Back within about 100 ms after a change still sees what the next page saved. In `jods/persist/session` a change that was not saved before the page went away is saved first, and can still replace what the next page saved. A change typed during those 200 ms waits until the look, then is saved. From 6.3.1 on, leaving the page during those 200 ms looks first, then saves. A later edit of the same key stays. Stopping and then clearing storage does not write the data back. A save after stop still lands, unless a key that was stored got cleared. `jods/persist/indexeddb` and the full `jods/persist` also wait with a change typed during those 200 ms. `jods/persist/local` follows other pages all the time.
 - **The keys `__proto__`, `constructor` and `prototype`** are skipped when loading.
 - **Symbol keys are not saved,** including a key named like `Symbol(jods.neverPersist)`.
 - **Do not save passwords or tokens.** Every script on the page can read them.
@@ -244,7 +244,7 @@ clearPersisted(localStorage, "app-state"); // removes it, and its backups
 isPersisted(settings); // is this store being saved?
 ```
 
-To sign someone out, first call the function that `persist()` returned, then `clearPersisted()`. In that order nothing is written again.
+To sign someone out, first call the function that each `persist()` on that key returned, then `clearPersisted()`. In that order nothing is written again.
 
 ## When something goes wrong {#error-handling}
 
