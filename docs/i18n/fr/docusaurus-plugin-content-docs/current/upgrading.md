@@ -86,6 +86,26 @@ flush();
 | `batch()`, pour que les abonnés s'exécutent une fois | Plus nécessaire pour cela. Nouveau : quand il a fini, la page est dessinée aussi. Utilisez-le là où la ligne suivante a besoin de la nouvelle page, par exemple pour mettre le focus sur un nouveau champ |
 | `useJods()` ou `onUpdate()` qui lit un élément d'une liste | Il s'exécute quand n'importe quelle place de cette liste change, donc un peu plus souvent |
 | `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`. Vous pouvez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
+| `store()` avec un objet imbriqué qui lève une erreur quand on l'inspecte, un objet imbriqué gelé, ou un store imbriqué | Dans la compilation de production, `store()` copie les clés de la racine et revient. Ces trois choses arrivent maintenant au premier usage du store, pas dans `store()`. Après ce premier usage, le store se comporte comme avant |
+
+`store()` inspecte maintenant l'état initial au premier usage. Le premier usage comprend la lecture ou l'écriture d'une propriété, `onUpdate()`, `json()`, `storeOf()`, et `beginBatch()` ou `batch()`. Un piège de proxy qui lève une erreur pendant cette inspection la lève alors. Cette inspection n'exécute pas un getter imbriqué. En développement, `store()` regarde le nouveau store pour un indice, et ce regard commence la même inspection. Si elle lève une erreur, ce contrôle de développement ne la relève pas. L'avertissement de sérialisation vient toujours de `store()` en développement.
+
+Avant, dans la version 6, `store()` inspectait l'état imbriqué tout de suite :
+
+```js
+const frozen = Object.freeze({ count: 1 });
+const todos = store({ box: frozen });
+todos.box.count = 2;
+```
+
+En 7.0, la compilation de production attend le premier usage :
+
+```js
+const frozen = Object.freeze({ count: 1 });
+const todos = store({ box: frozen });
+todos.box.count = 2; // copie ici l'objet gelé
+```
+
 
 Une exécution qui ne lit rien suit tout le store.
 En version 6, une exécution plus tardive qui revenait tôt gardait les clés de l'exécution d'avant :

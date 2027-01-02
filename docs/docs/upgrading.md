@@ -86,6 +86,25 @@ flush();
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
 | `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
+| `store()` with a nested object that throws when it is inspected, a frozen nested object, or a nested store | In the production build, `store()` copies the root keys and returns. Those three things now happen at the first use of the store, not inside `store()`. After that first use, the store behaves as before |
+
+`store()` now inspects the initial state on first use. First use includes reading or writing a property, `onUpdate()`, `json()`, `storeOf()`, and `beginBatch()` or `batch()`. A proxy trap that throws while that state is inspected throws then. A nested getter is not run by that inspection. In development, `store()` looks at the new store for a hint, and that look starts the same inspection. If it throws, that development check does not throw it on. The serializability warning still comes from `store()` in development.
+
+Before, in version 6, `store()` inspected the nested state at once:
+
+```js
+const frozen = Object.freeze({ count: 1 });
+const todos = store({ box: frozen });
+todos.box.count = 2;
+```
+
+In 7.0, the production build waits until the first use:
+
+```js
+const frozen = Object.freeze({ count: 1 });
+const todos = store({ box: frozen });
+todos.box.count = 2; // copies the frozen object here
+```
 
 A run that reads nothing follows the whole store.
 In version 6 a later run that returned early kept the keys from the run before:

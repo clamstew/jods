@@ -86,6 +86,26 @@ flush();
 | `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
 | `useJods()` u `onUpdate()` que lee un elemento de una lista | Se ejecuta cuando cambia cualquier lugar de esa lista, así que algo más a menudo |
 | `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`. Puedes cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
+| `store()` con un objeto anidado que lanza un error al inspeccionarlo, un objeto anidado congelado o un store anidado | En la compilación de producción, `store()` copia las claves de la raíz y vuelve. Esas tres cosas ocurren ahora en el primer uso del store, no dentro de `store()`. Después de ese primer uso, el store se comporta como antes |
+
+`store()` ahora inspecciona el estado inicial en el primer uso. El primer uso incluye leer o escribir una propiedad, `onUpdate()`, `json()`, `storeOf()` y `beginBatch()` o `batch()`. Una trampa de proxy que lanza un error mientras se inspecciona ese estado lo lanza entonces. Esa inspección no ejecuta un getter anidado. En desarrollo, `store()` mira el store nuevo para dar una pista, y esa mirada empieza la misma inspección. Si lanza un error, esa comprobación de desarrollo no lo vuelve a lanzar. El aviso de serialización sigue saliendo de `store()` en desarrollo.
+
+Antes, en la versión 6, `store()` inspeccionaba el estado anidado al momento:
+
+```js
+const frozen = Object.freeze({ count: 1 });
+const todos = store({ box: frozen });
+todos.box.count = 2;
+```
+
+En la 7.0, la compilación de producción espera al primer uso:
+
+```js
+const frozen = Object.freeze({ count: 1 });
+const todos = store({ box: frozen });
+todos.box.count = 2; // copia aquí el objeto congelado
+```
+
 
 Una ejecución que no lee nada sigue el store entero.
 En la versión 6 una ejecución posterior que volvía pronto conservaba las claves de la ejecución anterior:
