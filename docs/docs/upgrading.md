@@ -89,6 +89,26 @@ flush();
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
 | `store()` with a nested Proxy whose traps throw | In the production build, `store()` returns. The error comes from the first use of the store |
 
+### `batch()` and `beginBatch()` take no store {#batch-no-store}
+
+In version 6, `batch()` and `beginBatch()` took a store. That argument was only checked. It had to be a store root. One batch already covered every store written in it. Leaving the argument out changes nothing at runtime. The TypeError `batch expects a jods store root` is gone. `commitBatch()` never took a store.
+
+```js
+// version 6
+batch(cart, () => {
+  cart.items = [];
+});
+beginBatch(cart);
+```
+
+```js
+// 7.0
+batch(() => {
+  cart.items = [];
+});
+beginBatch();
+```
+
 In production, `store()` copies the root properties and waits for the first use, such as a read, a write, `onUpdate()`, or `json()`, to inspect the nested state as it exists then. First use copies frozen or sealed objects and links nested stores, and this is when errors from inspecting nested proxies surface, while errors from reading the root properties still occur in `store()`. Getters on array indexes, and on frozen or sealed objects, run at first use. Getters on other objects don't. In a build that keeps development checks, the serializability check runs inside `store()`, and a nested trap or an array getter that it reads can throw there. The published builds leave that check out.
 
 In the development build, `store()` looks at the new store, and that look is the first use. If the inspection throws, that look does not throw it on.

@@ -89,6 +89,26 @@ flush();
 | `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`. Puedes cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
 | `store()` con un Proxy anidado cuyas trampas lanzan un error | En la compilación de producción, `store()` vuelve. El error sale del primer uso del store |
 
+### `batch()` y `beginBatch()` no toman un store {#batch-no-store}
+
+En la versión 6, `batch()` y `beginBatch()` tomaban un store. Ese argumento solo se comprobaba. Tenía que ser la raíz de un store. Un lote ya cubría todos los stores escritos en él. Quitar el argumento no cambia nada al ejecutar. El TypeError `batch expects a jods store root` ya no está. `commitBatch()` nunca tomó un store.
+
+```js
+// versión 6
+batch(cart, () => {
+  cart.items = [];
+});
+beginBatch(cart);
+```
+
+```js
+// 7.0
+batch(() => {
+  cart.items = [];
+});
+beginBatch();
+```
+
 En producción, `store()` copia las propiedades de la raíz y espera al primer uso, como una lectura, una escritura, `onUpdate()` o `json()`, para inspeccionar el estado anidado tal como está entonces. El primer uso copia los objetos congelados o sellados y enlaza los stores anidados, y entonces salen los errores de inspeccionar proxies anidados, mientras que los errores al leer las propiedades de la raíz siguen ocurriendo en `store()`. Los getters de los índices de un array, y de los objetos congelados o sellados, se ejecutan en el primer uso. Los getters de los demás objetos no. En una compilación que conserva las comprobaciones de desarrollo, la comprobación de serialización se ejecuta dentro de `store()`, y una trampa anidada o un getter de array que lea puede lanzar un error ahí. Las compilaciones publicadas no incluyen esa comprobación.
 
 En la compilación de desarrollo, `store()` mira el store nuevo, y esa mirada es el primer uso. Si la inspección lanza un error, esa mirada no lo vuelve a lanzar.
