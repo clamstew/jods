@@ -17,15 +17,20 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 // expect is "pass" or the name of the invariant that must be violated.
 const CHECKS = [
+  // Current fixed protocol (c8287b6a2, #740, #741, #742, #752)
   { id: "no-refusal", module: "LiveProtocolNoRefusal", cfg: "LiveProtocolNoRefusal.cfg", expect: "pass" },
-  { id: "v700", module: "LiveProtocol", cfg: "LiveProtocol_v700.cfg", expect: "RefusedGoneEverywhere" }, // #740
-  { id: "fixed-attempt", module: "LiveProtocol", cfg: "LiveProtocol_fixed-attempt.cfg", expect: "RefusedGoneEverywhere" }, // #741
-  { id: "v700-done", module: "LiveProtocol", cfg: "LiveProtocol_v700_done.cfg", expect: "AllowedWritesSettled" }, // #742
-  { id: "v700-lost", module: "LiveProtocol", cfg: "LiveProtocol_v700_lost.cfg", expect: "ConcurrentAllowedWriteNeverLost" }, // #741
-  { id: "fixed-attempt-lost", module: "LiveProtocol", cfg: "LiveProtocol_fixed-attempt_lost.cfg", expect: "ConcurrentAllowedWriteNeverLost" }, // #741
-  { id: "v700-lost-general", module: "LiveProtocol", cfg: "LiveProtocol_v700_lost_general.cfg", expect: "AllowedWriteNeverLost" },
-  // After the fixes for #740, #741 and #742 land, add a row for the mode that
-  // models the actual fix here, with expect: "pass". See README.md.
+  { id: "fixed", module: "LiveProtocol", cfg: "LiveProtocol_fixed.cfg", expect: "pass" },
+  { id: "fixed-key", module: "LiveProtocol", cfg: "LiveProtocol_fixed_key.cfg", expect: "pass" },
+  { id: "fixed-disk5", module: "LiveProtocol", cfg: "LiveProtocol_fixed_disk5.cfg", expect: "pass" },
+  { id: "fixed-ts3", module: "LiveProtocol", cfg: "LiveProtocol_fixed_ts3.cfg", expect: "pass" },
+  { id: "fixed-ts3-reach", module: "LiveProtocol", cfg: "LiveProtocol_fixed_ts3_reach.cfg", expect: "NoQuiescentTs3WithThreeWrites" },
+  // Historical pre-fix expectations (3ffd2113e, kept as regression checks on the model)
+  { id: "v700", module: "LiveProtocol", cfg: "LiveProtocol_v700.cfg", expect: "RefusedGoneEverywhere" }, // pre-fix #740
+  { id: "fixed-attempt", module: "LiveProtocol", cfg: "LiveProtocol_fixed-attempt.cfg", expect: "RefusedGoneEverywhere" }, // pre-fix #741
+  { id: "v700-done", module: "LiveProtocol", cfg: "LiveProtocol_v700_done.cfg", expect: "AllowedWritesSettled" }, // pre-fix #742
+  { id: "v700-lost", module: "LiveProtocol", cfg: "LiveProtocol_v700_lost.cfg", expect: "ConcurrentAllowedWriteNeverLost" }, // pre-fix #741
+  { id: "fixed-attempt-lost", module: "LiveProtocol", cfg: "LiveProtocol_fixed-attempt_lost.cfg", expect: "ConcurrentAllowedWriteNeverLost" }, // pre-fix #741
+  { id: "v700-lost-general", module: "LiveProtocol", cfg: "LiveProtocol_v700_lost_general.cfg", expect: "AllowedWriteNeverLost" }, // pre-fix #741 / #752
 ];
 
 function fail(message) {

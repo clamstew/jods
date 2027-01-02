@@ -48,7 +48,10 @@
       "require": { "types": "./dist/live.d.cts", "development": "./dist/live.dev.cjs", "default": "./dist/live.cjs" }
     },
     "./live/server": { "import": "./dist/live-server.js", "require": "./dist/live-server.cjs" },
-    "./stream": { "import": "./dist/stream.js", "require": "./dist/stream.cjs" },
+    "./stream": {
+      "import": { "types": "./dist/stream.d.ts", "development": "./dist/stream.dev.js", "default": "./dist/stream.js" },
+      "require": { "types": "./dist/stream.d.cts", "development": "./dist/stream.dev.cjs", "default": "./dist/stream.cjs" }
+    },
     "./h": { "import": "./dist/h.js", "require": "./dist/h.cjs" },
     "./list": { "import": "./dist/list.js", "require": "./dist/list.cjs" },
     "./i18n": { "import": "./dist/i18n.js", "require": "./dist/i18n.cjs" }
