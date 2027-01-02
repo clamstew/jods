@@ -47,11 +47,12 @@ for (const version of pair || (wanted.length ? wanted : [...allVersions, ...proo
     execFileSync("tar", ["xzf", packed, "-C", jods, "--strip-components=1"]);
   }
   // jods 8 is on no registry: JODS_EIGHT is the file that `pnpm pack` made
-  if (version === "jods-eight") {
+  if (version === "jods-eight" || version === "jods-one") {
     rmSync(jods, { recursive: true });
     mkdirSync(jods);
     execFileSync("tar", ["xzf", resolve(process.env.JODS_EIGHT), "-C", jods, "--strip-components=1"]);
   }
+  if (version === "jods-one") execFileSync(process.execPath, [join(here, "../../experiments/eight/one/one.mjs"), jods]);
   // jods 7.0.0 with more text in the types, and the same code
   if (version === "jods-told") {
     const tell = (file, from, to) => {

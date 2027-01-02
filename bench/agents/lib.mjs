@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 export const here = import.meta.dirname;
 export const versions = ["jods", "preact", "lit-html", "react"];
 /** A side question: is jods better with a second, shorter way to write a component? */
-export const allVersions = [...versions, "jods-both", "svelte", "vue", "angular", "solid", "jods-seven", "jods-seven-h", "jods-eight", "jods-told"];
+export const allVersions = [...versions, "jods-both", "svelte", "vue", "angular", "solid", "jods-seven", "jods-seven-h", "jods-eight", "jods-told", "jods-one"];
 /** Another one: do agents need fewer tokens when the package has AGENTS.d.ts? Both are jods 4.7.0. */
 export const pageVersions = ["jods-npm", "jods-page"];
 export const tasks = ["packing", "orders", "timers"];
