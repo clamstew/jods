@@ -71,7 +71,7 @@ TodoApp.define("todo-app");
       "Props: static props = { todo: null as any }, render({ todo }: typeof TodoRow.props), and <todo-row .todo=${todo}>.",
       "Own UI: state = store({ open: false }). Plain fields not reactive (_x/#x). Share: import, prop, ancestor().",
       // Without this server, that page has no other topics: page.ts leaves these two notes out.
-      'To tell people that a save failed, for example because the storage is full: persist(todos, "todos", { onError: () => (page.warning = "Not saved") }), with page as a store that is not saved. Without it, only the console says so. Also in jods/persist/session and jods/persist/indexeddb. More: get_jods_example with topic persist.',
+      'To tell people that a save failed, for example because the storage is full: persist(todos, "todos", { onError: () => (page.warning = "Not saved"), onSave: () => (page.warning = "") }), with page as a store that is not saved. Without onError, only the console says so. Also in jods/persist/session and jods/persist/indexeddb. More: get_jods_example with topic persist.',
       'Short forms. A part without its own state can be a function: const badge = user => html`<b>${user.name}</b>`, used as ${badge(user)}. Only if it is there: ${user.note && html`...`}, but count > 0 && ... for a number, because 0 shows. A form with several fields: Object.assign with FormData (topic edit). Several pages: one object with a view for each (topic pages). More: get_jods_example with a topic.',
     ],
   },
@@ -624,7 +624,7 @@ persist(todos, "todos", {
       "When validate returns false, nothing is loaded, and the old data goes to todos.backup.",
       'Open tabs share the data. Leave out what belongs to one tab: exclude: ["openId"], or another store.',
       "Saved as JSON: a Date comes back as text.",
-      'When a save fails, for example because the storage is full (from jods 4.8 on): onError: () => (page.warning = "Not saved").',
+      'When a save fails, for example because the storage is full (from jods 4.8 on): onError: () => (page.warning = "Not saved"). After a save that worked, onSave: () => (page.warning = "").',
       "Until the tab closes: jods/persist/session. Much data: jods/persist/indexeddb. Server or encrypted: jods/persist.",
     ],
   },

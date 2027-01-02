@@ -126,6 +126,7 @@ export function persist(
   // values from other tabs (#430).
   // Positive `==` (not early-return `!=`) keeps the minified gate small.
   const save = (event?: any): void => {
+    let saved: any; // saved: this call wrote the store
     // NODE.y: sync() refcount on the store node
     if ((event?.key ?? key) == key && !(store[NODE].y && event?.type))
       try {
@@ -200,6 +201,7 @@ export function persist(
           }
           s.setItem(key, text(now));
           last = seen = now;
+          saved = 1;
         }
       } catch (err) {
         // Blocked storage at the start says nothing: `s` is not set yet
@@ -208,6 +210,13 @@ export function persist(
           say = o.onError!;
           if (!event) timer ||= o; // after onError, which can call stop()
         }
+      }
+    // A throw from onSave is not a failed save: the value is already stored
+    if (saved)
+      try {
+        o.onSave?.();
+      } catch (err) {
+        console.error(err);
       }
   };
 

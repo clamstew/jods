@@ -268,6 +268,7 @@ persist(settings, "app-settings");
 | `debounceMs` | `number` | Wait this long after the last change. 100 by default, 0 saves at once |
 | `validate` | `(saved) => boolean` | Only `jods/persist/local`: `false` or an error [loads nothing](/state-persistence#validate-local) |
 | `onError` | `(error) => void` | A save failed, for example because the storage is [full](/state-persistence#error-handling), or `migrate` threw. `jods/persist/local` from 4.8 on, the other two from 4.9 on |
+| `onSave` | `() => void` | A save worked. See [Error handling](/state-persistence#error-handling) |
 
 Saved objects are [merged into your start value](/state-persistence#merge). Without storage, for example on a server, it does nothing.
 

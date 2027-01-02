@@ -105,6 +105,56 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
   const stored = async () => JSON.parse((await box.get())!);
   const form = () => ({ name: "", address: "" });
 
+  it("does not start the second look on pagehide with persisted true", async () => {
+    const s = await page(form());
+    s.name = "Ann";
+    await wait();
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    hidden(true);
+    await wait();
+    await box.put('{"name":"Ann","address":"Main Street 1"}');
+    await wait(250);
+    expect(s.address).toBe("");
+  });
+
+  it("clears the second look on pagehide and on stop()", async () => {
+    const s = await page(form());
+    s.name = "Ann";
+    await hide();
+    await show();
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    hidden(true);
+    await box.put('{"name":"Ann","address":"Main Street 1"}');
+    await wait(250);
+    expect(s.address).toBe("");
+
+    await box.put('{"name":"","address":""}');
+    const again = await page(form());
+    again.name = "Ann";
+    await hide();
+    await show();
+    stops.pop()!();
+    await box.put('{"name":"Ann","address":"Oak Street 2"}');
+    await wait(250);
+    expect(again.address).toBe("");
+  });
+
+  it("looks again when the next page saved just after Back (#517)", async () => {
+    const s = await page(form());
+    s.name = "Ann";
+    await hide();
+    await show();
+    await box.put('{"name":"Ann","address":"Main Street 1"}');
+    await wait(250);
+    // local follows other pages through the storage event, which this put does not send
+    if (name.endsWith("/local")) expect(s.address).toBe("");
+    else expect(s.address).toBe("Main Street 1");
+    s.name = "Anna";
+    await wait(name === "jods/persist/session" ? 250 : 30);
+    if (!name.endsWith("/local"))
+      expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
+  });
+
   it("shows what the next page saved, and keeps it at the next change", async () => {
     const s = await page(form());
     s.name = "Ann";
@@ -114,7 +164,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(s.address).toBe("Main Street 1");
     s.name = "Anna";
-    await wait();
+    await wait(name === "jods/persist/session" ? 250 : 30);
     expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
 
@@ -125,7 +175,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(s.address).toBe("Main Street 1");
     s.name = "Ann";
-    await wait();
+    await wait(name === "jods/persist/session" ? 250 : 30);
     expect(await stored()).toEqual({ name: "Ann", address: "Main Street 1" });
   });
 
@@ -141,7 +191,7 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     const shown = show();
     s.name = "Anna";
     await shown;
-    await wait();
+    await wait(name === "jods/persist/session" ? 250 : 30);
     expect({ ...s }).toEqual({ name: "Anna", address: "Main Street 1" });
     expect(await stored()).toEqual({ name: "Anna", address: "Main Street 1" });
   });
@@ -346,9 +396,25 @@ describe.each(kinds)("%s after the Back button", (name, start, box) => {
     await show();
     expect(migrate).not.toHaveBeenCalled();
     s.name = "Anna";
-    await wait();
+    await wait(name === "jods/persist/session" ? 250 : 30);
     expect(await stored()).toEqual({ name: "Anna", address: "", version: 1 });
     expect(await box.get("k.backup")).toBe('{"names":["Ann"],"version":2}');
+  });
+});
+
+it("jods/persist/session keeps a late save when someone types during the second look", async () => {
+  const s: any = store({ name: "", address: "" });
+  stops.push(persistSession(s, "k", { debounceMs: 5 }));
+  s.name = "Ann";
+  await hide();
+  await show();
+  sessionStorage.setItem("k", '{"name":"Ann","address":"Main Street 1"}');
+  s.name = "Anna";
+  await wait(250);
+  expect(s).toMatchObject({ name: "Anna", address: "Main Street 1" });
+  expect(JSON.parse(sessionStorage.getItem("k")!)).toEqual({
+    name: "Anna",
+    address: "Main Street 1",
   });
 });
 

@@ -105,15 +105,26 @@ export function persist<T extends Record<string, any>>(
       // Another tab may have saved since: don't put the old value back
       if (same) return;
       const state = current();
+      let wrote: any; // wrote: this save stored the value
       const write = () => {
         failed = false;
         return after(storage.setItem(k, value), () => {
           last = value;
           base = state;
+          wrote = 1;
         });
       };
       const report = (err: unknown) => handleError(err as Error, "save");
+      // A throw from onSave is not a failed save: the value is already stored
+      const told = () => {
+        try {
+          options.onSave?.();
+        } catch (err) {
+          console.error(err);
+        }
+      };
       enqueueSave(storage, k, () => {
+        wrote = 0;
         try {
           const saved = failed ? backUp(storage, k) : undefined;
           // During an outage nothing can be backed up. A store that has seen the
@@ -122,10 +133,14 @@ export function persist<T extends Record<string, any>>(
             saved instanceof Promise
               ? saved.then(write, seen ? write : undefined)
               : write();
-          if (work instanceof Promise) return work.catch(report);
+          if (work instanceof Promise)
+            return work.then(() => {
+              if (wrote) told();
+            }, report);
         } catch (err) {
           report(err);
         }
+        if (wrote) told();
       });
     },
   } as PersistStorage;

@@ -180,9 +180,26 @@ export function enqueueSave(
  */
 export function onBack(look: () => void): () => void {
   const ref = new WeakRef(look);
-  const back = (event: any) => event.persisted && ref.deref()?.();
+  let later: any; // later: second look, in case the next page saved after pageshow
+  const stopLook = () => {
+    clearTimeout(later);
+    later = 0;
+    globalThis.removeEventListener?.("pagehide", stopLook);
+  };
+  const back = (event: any) => {
+    if (event.persisted) {
+      ref.deref()?.();
+      stopLook();
+      later = setTimeout(() => (stopLook(), ref.deref()?.()), 200);
+      // Only while the look waits: a pagehide listener all the time would keep the store
+      globalThis.addEventListener?.("pagehide", stopLook);
+    }
+  };
   globalThis.addEventListener?.("pageshow", back);
-  return () => globalThis.removeEventListener?.("pageshow", back);
+  return () => {
+    stopLook();
+    globalThis.removeEventListener?.("pageshow", back);
+  };
 }
 
 /** Run `fn` on a value now, or once its promise settles. */

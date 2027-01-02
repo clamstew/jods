@@ -30,6 +30,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 | `version`, `migrate` | sí | sí | sí | sí |
 | `validate` | sí | no | no | sí |
 | `onError` | sí | desde la 4.9 | desde la 4.9 | sí |
+| `onSave` | sí | sí | sí | sí |
 | Varios stores en una clave | no | no | no | sí |
 
 **Cuidado con el orden:** las pequeñas reciben primero el store. La completa recibe primero el almacenamiento. Mira [cuánto añade cada una a tu app](./bundle-size#adds).
@@ -41,7 +42,7 @@ Empieza con `jods/persist/local`. Usa el `jods/persist` completo para lo que sol
 - **Una clave borrada o `undefined` no se guarda,** así que tras recargar vuelve a tener su valor inicial. Usa `null` para "nada".
 - **Los cambios se guardan juntos,** tras 100 ms sin cambios. Con `debounceMs` eliges otro tiempo.
 - **Cuando la página se cierra o se oculta,** un cambio pendiente se guarda enseguida. Eso solo es seguro con `localStorage` y `sessionStorage`. `jods/persist/indexeddb` también copia un cambio en espera a `sessionStorage` en `pagehide`, para que la página siguiente de la misma pestaña pueda recuperarlo si IndexedDB no terminó. Esa copia se descarta si otra pestaña guardó algo desde entonces. Cerrar la pestaña sigue dependiendo de que IndexedDB termine a tiempo.
-- **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Si alguien vuelve atrás en unos 100 ms tras un cambio, la página puede mirar demasiado pronto: se queda con el valor antiguo, y su siguiente cambio lo guarda. En `jods/persist/session` pasa lo mismo cuando la página tiene un cambio que no se guardó antes de salir de ella. `jods/persist/local` sigue a las otras páginas todo el tiempo.
+- **Tras el botón Atrás,** el navegador puede mostrar una página tal como la dejaste, con sus valores antiguos. Desde la 4.9.1, esa página toma entonces cada clave de primer nivel que otra página guardó mientras tanto, y no toca las demás. Desde la 6.2.8, `jods/persist/session`, `jods/persist/indexeddb` y el `jods/persist` completo miran otra vez 200 ms después, así que un Atrás en unos 100 ms tras un cambio sigue viendo lo que guardó la página siguiente. En `jods/persist/session` un cambio que no se guardó antes de salir de la página se guarda primero, y todavía puede sustituir lo que guardó la página siguiente. Un cambio escrito durante esos 200 ms espera a esa mirada, y luego se guarda. `jods/persist/local` sigue a las otras páginas todo el tiempo.
 - **Las claves `__proto__`, `constructor` y `prototype`** se saltan al cargar.
 - **Las claves symbol no se guardan,** tampoco una clave llamada como `Symbol(jods.neverPersist)`.
 - **No guardes contraseñas ni tokens.** Cualquier script de la página puede leerlos.
@@ -80,6 +81,7 @@ persist(settings, "app-settings", {
 | `debounceMs` | Cuánto esperar antes de guardar. 100 por defecto, 0 guarda enseguida |
 | `validate` | Solo en `jods/persist/local`: mira más abajo |
 | `onError` | `(error) => void`. Falló un guardado, por ejemplo porque el almacenamiento está lleno, o `migrate` lanzó un error. Ver [Cuando algo falla](#error-handling) |
+| `onSave` | `() => void`. Un guardado funcionó. Úsalo para quitar un aviso que mostró `onError`. Escribe en otro store: `onSave: () => (settings.savedAt = Date.now())` en el store que se guarda guardaría para siempre |
 | `dbName`, `storeName` | Solo en `jods/persist/indexeddb`. Por defecto `"jods"` y `"persist"` |
 
 `persist()` devuelve una función que guarda un cambio pendiente y después se detiene. Llámala cuando desaparezca un elemento o una vista que creó su propio store. Si no, el store se queda en memoria: unos 2 a 3 kB si es pequeño con `jods/persist/local`, unos 8 kB con `jods/persist/session` o `jods/persist/indexeddb`. La versión completa, `jods/persist`, no lo retiene. Si el navegador bloquea el almacenamiento, `persist()` no hace nada y tu app funciona como siempre.
@@ -169,6 +171,7 @@ El primer argumento puede ser `localStorage`, `sessionStorage` o un [adaptador d
 | `throttleMs` | Guarda con este intervalo, también mientras siguen llegando cambios |
 | `loadOnlyMode` | Carga, pero nunca guarda |
 | `onError` | `(error, operation) => void`, con `"load"` o `"save"` |
+| `onSave` | `() => void`. Un guardado funcionó |
 | `serialize`, `deserialize` | Tu propio formato en vez de JSON |
 
 ### Elegir claves anidadas {#selective-persistence}
@@ -251,6 +254,7 @@ Para cerrar la sesión de alguien, llama primero a la función que devolvió `pe
 
 - **Los datos que no se pueden cargar se conservan.** Si están cortados, o falla `migrate` o `validate`, se quedan en el almacenamiento. El primer cambio de la app los copia a `<key>.backup` antes de guardar. La primera copia nunca se reemplaza. Desde la 6.2, una posterior va a `<key>.backup2`, que guarda la más reciente. Las versiones pequeñas hacen lo mismo, solo `jods/persist/session` guarda únicamente la primera. En ellas, una `version` nueva sin `migrate` empieza de cero y no hace copia.
 - **Si falla un guardado,** por ejemplo porque el almacenamiento está lleno, tu app sigue funcionando y el siguiente cambio lo intenta otra vez. La versión completa llama a `onError(error, "save")` y las pequeñas llaman a `onError(error)`: `jods/persist/local` desde la 4.8, `jods/persist/session` y `jods/persist/indexeddb` desde la 4.9. Sin `onError`, el primer error va a la consola. La versión completa, `session` e `indexeddb` hacen lo mismo cuando falla la carga. Si el navegador bloquea el almacenamiento, las versiones pequeñas no hacen ni dicen nada.
+- **Si un guardado funciona,** se llama a `onSave()`. Úsalo con `onError` para que un texto como "No guardado" pueda irse: `persist(todos, "todos", { onError: () => (page.warning = "No guardado"), onSave: () => (page.warning = "") })`, con `page` como un store que no se guarda. Si `onSave` lanza, el guardado sigue contando como hecho: el error va a la consola, y no se llama a `onError`.
 - **Si el almacenamiento no se puede leer,** por ejemplo porque un servidor está caído, `jods/persist` no guarda nada hasta que una lectura funcione. Un store que ya leyó esta clave sigue guardando.
 - **No se escribe nada hasta que la app cambia el store,** o hasta que un filtro o `migrate` cambia lo que se cargó.
 

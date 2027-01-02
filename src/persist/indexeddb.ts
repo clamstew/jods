@@ -93,6 +93,7 @@ export async function persist<T extends object>(
   let seen: any = "{}"; // seen: the values in it, as text. 0 when they could not be loaded
   let timer: any; // timer: debounce handle, set as long as a change is not saved
   let busy: any; // busy: looking what is stored. A save now could remove what another page saved
+  let later: any; // later: second look after Back, in case the next page saved late
 
   // snap: JSON text a save writes. Date and similar values become what JSON already stores
   const snap = (): string => {
@@ -158,6 +159,7 @@ export async function persist<T extends object>(
   let pending: Promise<void> | 0 = 0; // pending: in-flight save
   const save = (): Promise<void> =>
     (pending = (async () => {
+      let wrote: any; // wrote: this save stored the snapshot
       try {
         const raw = snap();
         // d: connection for this save. No await when it is open: the page may be closing.
@@ -183,10 +185,18 @@ export async function persist<T extends object>(
         } catch {
           /* no sessionStorage */
         }
+        wrote = 1;
       } catch (err) {
         say?.(err);
         say = o.onError!; // the console only once
       }
+      // A throw from onSave is not a failed save: the value is already stored
+      if (wrote)
+        try {
+          o.onSave?.();
+        } catch (err) {
+          console.error(err);
+        }
     })());
 
   // flush: save a waiting write now
@@ -200,6 +210,8 @@ export async function persist<T extends object>(
   // leave: spill a waiting write with what was stored before it, then flush. WebKit can drop
   // the IndexedDB commit. Not over a text that could not be loaded: that needs its backup
   const leave = (): void => {
+    clearTimeout(later);
+    later = 0;
     try {
       if (timer && seen) sessionStorage[sk] = text(["" + last + id, snap()]);
     } catch {
@@ -223,9 +235,14 @@ export async function persist<T extends object>(
   });
   // Save early when the page closes, or when it is hidden: a phone can end a hidden page
   // without "pagehide". These hold the store in memory until the app stops saving.
+  // Back can show this page before the next page has saved. Look again a moment later.
+  const shown = (event?: any) => (
+    load(event),
+    event?.persisted && (clearTimeout(later), (later = setTimeout(() => on && load(event), 200)))
+  );
   const listen = (call: string): void => {
     const g: any = globalThis;
-    g[call]?.("pageshow", load);
+    g[call]?.("pageshow", shown);
     g[call]?.("pagehide", leave);
     g[call]?.("visibilitychange", hide);
   };
@@ -238,6 +255,9 @@ export async function persist<T extends object>(
 
   return () => {
     listen("removeEventListener");
+    clearTimeout(later);
+    later = 0;
+    on = 0;
     unsub();
     busy = 0;
     flush();

@@ -30,6 +30,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 | `version`, `migrate` | oui | oui | oui | oui |
 | `validate` | oui | non | non | oui |
 | `onError` | oui | à partir de la 4.9 | à partir de la 4.9 | oui |
+| `onSave` | oui | oui | oui | oui |
 | Plusieurs stores dans une clé | non | non | non | oui |
 
 **Attention à l'ordre :** les petites versions prennent d'abord le store. La version complète prend d'abord le stockage. Voir [ce que chacune ajoute à votre app](./bundle-size#adds).
@@ -41,7 +42,7 @@ Commencez par `jods/persist/local`. Prenez le `jods/persist` complet pour ce que
 - **Une clé supprimée ou `undefined` n'est pas enregistrée :** après un rechargement, elle a de nouveau sa valeur de départ. Utilisez `null` pour « rien ».
 - **Les changements sont enregistrés ensemble,** après 100 ms sans changement. `debounceMs` fixe une autre durée.
 - **Quand la page est fermée ou masquée,** un changement en attente est enregistré tout de suite. Ce n'est certain qu'avec `localStorage` et `sessionStorage`. `jods/persist/indexeddb` copie aussi un changement en attente dans `sessionStorage` lors de `pagehide`, pour que la page suivante du même onglet puisse le récupérer si IndexedDB n'a pas fini. Cette copie est abandonnée si un autre onglet a enregistré quelque chose depuis. Fermer l'onglet dépend encore de ce qu'IndexedDB finisse à temps.
-- **Après le bouton Retour,** le navigateur peut réafficher une page telle que vous l'avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu'une autre page a enregistrée entre-temps, et ne touche pas aux autres. Si l'on revient en arrière dans les 100 ms environ après un changement, la page peut regarder trop tôt : elle garde l'ancienne valeur, et son prochain changement l'enregistre. Avec `jods/persist/session`, il se passe la même chose quand la page a un changement qui n'a pas été enregistré avant qu'on la quitte. `jods/persist/local` suit les autres pages en permanence.
+- **Après le bouton Retour,** le navigateur peut réafficher une page telle que vous l'avez laissée, avec ses anciennes valeurs. À partir de la 4.9.1, cette page prend alors chaque clé de premier niveau qu'une autre page a enregistrée entre-temps, et ne touche pas aux autres. À partir de la 6.2.8, `jods/persist/session`, `jods/persist/indexeddb` et le `jods/persist` complet regardent encore 200 ms plus tard, pour qu'un Retour dans les 100 ms environ après un changement voie encore ce que la page suivante a enregistré. Avec `jods/persist/session`, un changement qui n'a pas été enregistré avant de quitter la page est enregistré d'abord, et peut encore remplacer ce que la page suivante a enregistré. Un changement tapé pendant ces 200 ms attend ce regard, puis est enregistré. `jods/persist/local` suit les autres pages en permanence.
 - **Les clés `__proto__`, `constructor` et `prototype`** sont ignorées au chargement.
 - **Les clés symbol ne sont pas enregistrées,** y compris une clé nommée comme `Symbol(jods.neverPersist)`.
 - **N'enregistrez pas de mots de passe ni de tokens.** Tout script de la page peut les lire.
@@ -80,6 +81,7 @@ persist(settings, "app-settings", {
 | `debounceMs` | Combien de temps attendre avant d'enregistrer. 100 par défaut, 0 enregistre tout de suite |
 | `validate` | Seulement dans `jods/persist/local` : voir plus bas |
 | `onError` | `(error) => void`. Un enregistrement a échoué, par exemple parce que le stockage est plein, ou que `migrate` a levé une erreur. Voir [Quand quelque chose échoue](#error-handling) |
+| `onSave` | `() => void`. Un enregistrement a réussi. Servez-vous-en pour retirer un avertissement que `onError` a montré. Écrivez dans un autre store : `onSave: () => (settings.savedAt = Date.now())` sur le store enregistré enregistrerait sans fin |
 | `dbName`, `storeName` | Seulement dans `jods/persist/indexeddb`. `"jods"` et `"persist"` par défaut |
 
 `persist()` retourne une fonction qui enregistre un changement en attente, puis s'arrête. Appelez-la quand un élément ou une vue qui a créé son propre store disparaît. Sinon, le store reste en mémoire : environ 2 à 3 ko s'il est petit avec `jods/persist/local`, environ 8 ko avec `jods/persist/session` ou `jods/persist/indexeddb`. La version complète, `jods/persist`, ne le retient pas. Si le navigateur bloque le stockage, `persist()` ne fait rien et votre app marche comme d'habitude.
@@ -169,6 +171,7 @@ Le premier argument peut être `localStorage`, `sessionStorage` ou un [adaptateu
 | `throttleMs` | Enregistre à cet intervalle, même pendant que des changements continuent d'arriver |
 | `loadOnlyMode` | Charge, mais n'enregistre jamais |
 | `onError` | `(error, operation) => void`, avec `"load"` ou `"save"` |
+| `onSave` | `() => void`. Un enregistrement a réussi |
 | `serialize`, `deserialize` | Votre propre format au lieu de JSON |
 
 ### Choisir des clés imbriquées {#selective-persistence}
@@ -251,6 +254,7 @@ Pour déconnecter quelqu'un, appelez d'abord la fonction que `persist()` a retou
 
 - **Les données impossibles à charger sont conservées.** Si elles sont tronquées, ou si `migrate` ou `validate` échoue, elles restent dans le stockage. Le premier changement dans l'app les copie dans `<key>.backup` avant d'enregistrer. La première copie n'est jamais remplacée. À partir de la 6.2, une copie suivante va dans `<key>.backup2`, qui contient la plus récente. Les petites versions font la même chose, seul `jods/persist/session` ne garde que la première. Chez elles, une nouvelle `version` sans `migrate` repart de zéro et ne fait pas de copie.
 - **Si un enregistrement échoue,** par exemple parce que le stockage est plein, votre app continue de fonctionner et le changement suivant réessaie. La version complète appelle `onError(error, "save")` et les petites appellent `onError(error)` : `jods/persist/local` à partir de la 4.8, `jods/persist/session` et `jods/persist/indexeddb` à partir de la 4.9. Sans `onError`, la première erreur va dans la console. La version complète, `session` et `indexeddb` font de même quand le chargement échoue. Si le navigateur bloque le stockage, les petites versions ne font rien et ne disent rien.
+- **Si un enregistrement réussit,** `onSave()` est appelé. Utilisez-le avec `onError` pour qu'une ligne comme « Non enregistré » puisse disparaître : `persist(todos, "todos", { onError: () => (page.warning = "Non enregistré"), onSave: () => (page.warning = "") })`, avec `page` comme store qui n'est pas enregistré. Si `onSave` lève une erreur, l'enregistrement compte quand même : l'erreur va dans la console, et `onError` n'est pas appelé.
 - **Si le stockage est illisible,** par exemple parce qu'un serveur est en panne, `jods/persist` n'enregistre rien jusqu'à ce qu'une lecture réussisse. Un store qui a déjà lu cette clé continue d'enregistrer.
 - **Rien n'est écrit avant que l'app modifie le store,** ou qu'un filtre ou `migrate` change ce qui a été chargé.
 
