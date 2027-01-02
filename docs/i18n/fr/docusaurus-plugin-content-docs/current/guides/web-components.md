@@ -485,10 +485,10 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **7,34 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/html` | **7,35 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
 | `jods/h` | **4,00 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
 | `jods/element` | **3,73 ko** | Vous modifiez la page vous-même. |
-| `jods/list` | **+712 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
+| `jods/list` | **+711 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
 
@@ -578,7 +578,7 @@ Les tailles ci-dessous sont minifiées + gzip, prises dans [Comparaison](../comp
 
 | Bibliothèque | Modèle de programmation | Rendu | Store partagé | Syntaxe d'état | Taille |
 | --- | --- | --- | --- | --- | --- |
-| jods | classe + `render()` | pas de VDOM avec `jods/html` | `store()` de premier plan | objet ordinaire | 7,34 ko avec `jods/html` |
+| jods | classe + `render()` | pas de VDOM avec `jods/html` | `store()` de premier plan | objet ordinaire | 7,35 ko avec `jods/html` |
 | [Lit](https://lit.dev) | classe + `render()` | pas de VDOM | apportez le vôtre, ou `@lit/context` | props de l'élément | 5,75 ko |
 | [FAST Element](https://www.fast.design) | classe + template | pas de VDOM | observables | champs de l'élément | 14,98 ko |
 | [Hybrids](https://hybrids.js.org) | objet ordinaire + `define` | pas de VDOM | `store` intégré | descripteurs | 10,10 ko |
