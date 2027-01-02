@@ -85,7 +85,7 @@ describe("a store of one copy of jods and a helper of another one", () => {
     const double = B.computed(() => s.a * 2);
     const seen: unknown[] = [];
     onUpdate(other, () => void seen.push([other.n, s.a, double()]));
-    parts.batch.batch(s, () => {
+    parts.batch.batch(() => {
       s.a = 2;
       s.a = 3;
     });

@@ -7,7 +7,7 @@ const { diff } = await import(JODS_DIFF_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 /** Several keys in one step. */
-const assign = (s, part) => batch(s, () => Object.assign(s, part));
+const assign = (s, part) => batch(() => Object.assign(s, part));
 
 const COMMIT = "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4";
 const NUM_RUNS = 200;
@@ -83,7 +83,7 @@ runProperty(
 
     for (const op of ops) {
       if (op.type === "write") s[op.key] = op.val;
-      else if (op.type === "batch") batch(s, () => { s[op.key] = op.val; });
+      else if (op.type === "batch") batch(() => { s[op.key] = op.val; });
       else if (op.type === "assign") assign(s, { [op.key]: op.val });
       else if (op.type === "unsub") {
         if (unsubs[op.idx]) {
@@ -143,7 +143,7 @@ runProperty(
       calls++;
     });
     const before = calls;
-    batch(s, () => {});
+    batch(() => {});
     if (calls !== before) {
       throw new Error(`Empty batch triggered ${calls - before} spurious notification(s)`);
     }
@@ -169,7 +169,7 @@ runProperty(
     s.subscribe(() => {
       if (inBatch) notifiedInBatch = true;
     });
-    batch(s, () => {
+    batch(() => {
       inBatch = true;
       for (const op of innerOps) {
         if (op.type === "set") s[op.key] = op.val;
@@ -216,7 +216,7 @@ runProperty(
         const exp = (s.x + 1) * 2;
         if (got !== exp) throw new Error(`Stale c2 outside batch: got ${got}, expected ${exp} (x=${s.x})`);
       } else if (op.type === "batch") {
-        batch(s, () => {
+        batch(() => {
           for (const v of op.writes) {
             s.x = v;
             if (op.readMidBatch) {
@@ -259,9 +259,9 @@ runProperty(
       if (op.type === "write") {
         stores[op.target].v = op.val;
       } else if (op.type === "batch") {
-        batch(stores[op.owner], () => {
+        batch(() => {
           if (op.nestedBatch) {
-            batch(stores[op.innerTarget], () => {
+            batch(() => {
               stores[op.innerTarget].v = op.val;
             });
           } else {
@@ -400,7 +400,7 @@ async function runHistory(ops, maxEntries, checkComputed) {
       }
     } else if (op.type === "def") {
       const c = computed(() => s.count * op.m);
-      if (op.batch) batch(s, () => { s.dbl = c; }); else s.dbl = c;
+      if (op.batch) batch(() => { s.dbl = c; }); else s.dbl = c;
       live = op.m;
       glog.push({ idx: cur, def: op.m });
     } else if (op.type === "del") {
@@ -609,7 +609,7 @@ runProperty(
         if (v === s.x) continue;
         const prevLen = snaps.length;
         if (useBatch) {
-          batch(s, () => { s.x = v; });
+          batch(() => { s.x = v; });
         } else {
           s.x = v;
         }
@@ -1129,7 +1129,7 @@ runProperty(
       const unsub = s.subscribe(() => {
         seen.push(s.x);
       });
-      batch(s, () => {
+      batch(() => {
         s.x = vals[0];
         s.y = vals[0];
       });
@@ -1227,10 +1227,10 @@ runProperty(
   31
 );
 
-// PBT-17: FV-500-1 - throwing batch(A, fn) after beginBatch(B) must not leak B on G.batches.
+// PBT-17: FV-500-1 - throwing batch(fn) after beginBatch() must not leak B on G.batches.
 runProperty(
   "PBT-17",
-  "Throwing batch(A, fn) after beginBatch(B) must not leave store B stuck in an open batch (FV-500-1)",
+  "Throwing batch(fn) after beginBatch() must not leave store B stuck in an open batch (FV-500-1)",
   "MultiStoreBatch.NoLeakedCrossStoreBatch; src/batch/index.ts:31-48",
   fc.property(
     fc.integer({ min: 1, max: 50 }),
@@ -1241,9 +1241,9 @@ runProperty(
       const seenB = [];
       const unsub = b.subscribe(() => seenB.push(b.y));
       try {
-        batch(a, () => {
+        batch(() => {
           a.x = v1;
-          beginBatch(b);
+          beginBatch();
           b.y = v1;
           throw new Error("boom");
         });

@@ -85,7 +85,7 @@ it("batch() names one store, and everybody has heard when it returns", () => {
   const seen: number[] = [];
   onUpdate(a, () => void seen.push(a.x));
   onUpdate(b, () => void (b.double = b.y * 2));
-  batch(a, () => {
+  batch(() => {
     a.x = 1;
     b.y = 5;
     a.x = 2;
@@ -102,7 +102,7 @@ it("what changed, also deep inside and in a batch: compare with the last json()"
     change = diff(before, now);
     before = now;
   });
-  batch(s, () => (s.rows[0].n = 2));
+  batch(() => (s.rows[0].n = 2));
   flush();
   expect(change).toEqual({ rows: { 0: { n: { __old: 1, __new: 2 } } } });
 });

@@ -135,7 +135,7 @@ for (let id = +first, end = performance.now() + seconds * 1000; performance.now(
       if (r(3)) go();
       else {
         log.push("batch(");
-        batch(s, () => go(true));
+        batch(() => go(true));
         log.push(")");
         readers("after a batch()");
       }

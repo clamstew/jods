@@ -136,7 +136,7 @@ describe("deleted keys", () => {
 
   it("keys deleted in a batch are gone", () => {
     const s = store<Record<string, number>>({ a: 1, b: 2 });
-    batch(s, () => {
+    batch(() => {
       delete s.a;
       delete s.b;
     });
@@ -148,7 +148,7 @@ describe("deleted keys", () => {
     const c = computed(() => ("a" in s ? s.a : -1));
     expect(c()).toBe(1);
 
-    batch(s, () => {
+    batch(() => {
       delete s.a;
     });
     expect(c()).toBe(-1);
@@ -242,7 +242,7 @@ async function exerciseBoundReadd(
   expect(el.textContent).toBe("on:a");
 
   if (mode === "batch") {
-    batch(s, () => {
+    batch(() => {
       delete s.temp;
       flush();
     });

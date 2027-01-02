@@ -25,7 +25,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe.each([
   ["one by one", (_: any, fn: () => void) => fn()],
-  ["in a batch", (s: any, fn: () => void) => batch(s, fn)],
+  ["in a batch", (s: any, fn: () => void) => batch(fn)],
 ])("many writes %s", (_, write) => {
   it("to keys that it does not read draw nothing, and the first one to a key that it reads does", async () => {
     const s = make(50), { el, drawn, done } = show(() => s.rows.reduce((sum, r) => sum + r.price, 0));

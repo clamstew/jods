@@ -94,7 +94,7 @@ it("an element shows a computed value that a subscriber read before", async () =
   s.n = 4;
   await new Promise((r) => setTimeout(r, 5));
   expect(el.textContent).toBe("8");
-  batch(s, () => (s.n = 5));
+  batch(() => (s.n = 5));
   await new Promise((r) => setTimeout(r, 5));
   expect(el.textContent).toBe("10");
 });

@@ -13,7 +13,7 @@ it("only readers are told, and batch() makes one call", () => {
   user.first = "Ash";
   user.clicks++;
   flush();
-  batch(user, () => {
+  batch(() => {
     user.first = "Pip";
     user.last = "Oak";
   });

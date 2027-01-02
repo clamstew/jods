@@ -15,7 +15,7 @@
  *   jods iteration that writes and expects subscribers to run calls `flush()`
  *   (also from `jods`) at the end. That counts the notify work in the same
  *   turn, the same way the other libraries' sync subscribers do.
- * - "1,000 writes in a batch": jods uses `batch(store, fn)` from `jods/batch`; Valtio has no batch
+ * - "1,000 writes in a batch": jods uses `batch(fn)` from `jods/batch`; Valtio has no batch
  *   API, so we apply 1,000 sync mutations (default async subscribe coalesces
  *   notifications, we measure the mutation loop with a sync subscriber to
  *   show notification cost honestly); Zustand uses one `setState` that applies
@@ -188,8 +188,8 @@ describe("1,000 writes in a batch", () => {
   const preactSig = signal(createNestedState());
   preactSig.subscribe(noop);
 
-  bench("jods batch(store, fn) (1000 writes → 1 notify)", () => {
-    batch(jodsStore, () => {
+  bench("jods batch(fn) (1000 writes → 1 notify)", () => {
+    batch(() => {
       for (let i = 0; i < 1000; i++) {
         jodsStore.count = i;
       }

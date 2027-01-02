@@ -43,7 +43,7 @@ it("flush() inside a batch records what subscribers saw, not a half-finished bat
   const s = store({ a: 0, b: 0 });
   const h = history(s, { throttleMs: 300 });
   s.a = 1;
-  batch(s, () => {
+  batch(() => {
     s.a = 2;
     s.b = 2;
     h.flush();

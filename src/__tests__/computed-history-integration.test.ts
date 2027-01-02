@@ -356,7 +356,7 @@ describe("Computed Properties + History Integration", () => {
     const s: any = store({ count: 1 });
     const h = history(s);
     const set = () => void (s.total = computed(() => s.count * 3));
-    if (inBatch) batch(s, set);
+    if (inBatch) batch(set);
     else set();
     s.count = 2;
     h.flush();

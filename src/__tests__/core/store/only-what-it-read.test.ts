@@ -83,7 +83,7 @@ describe("a subscriber follows only what it read", () => {
     flush();
     s.rows[1].in.v = 2;
     flush();
-    batch(s, () => (s.rows[1].in.v++, s.rows[0].in.v++));
+    batch(() => (s.rows[1].in.v++, s.rows[0].in.v++));
     flush();
     expect(seen.runs).toBe(4);
   });
@@ -167,7 +167,7 @@ describe("a subscriber follows only what it read", () => {
       calls++;
     });
     calls = 0;
-    batch(s, () => {
+    batch(() => {
       s.n = 1;
       s.n = 0;
     });

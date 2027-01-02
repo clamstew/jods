@@ -20,7 +20,7 @@ while (Date.now() < end) {
     else if (o === 0) s.n++; else if (o === 1 && r) r.v = rnd(9); else if (o === 2 && r) r.sub.t = rnd(9); else if (o === 3) s.rows.push(R()); else if (o === 4) s.rows.splice(i, 1); else if (o === 5) s.sel = r || null; else if (o === 6 && s.sel) s.sel.sub.t = rnd(9);
     else if (o === 7) s.map["k" + i] = r || R(); else if (o === 8) delete s.map["k" + i]; else if (o === 9) inner.m++; else if (o === 10 && inner.list[0]) inner.list[0].sub.t = rnd(9); else if (o === 11) inner.list.push(R()); else if (o === 12) other.q.v = rnd(9); else if (o === 13) other.k = rnd(9); else if (o === 14) s.rows.reverse(); else if (o === 15) { const q = rnd(4); if (q === 0) json(s.rows); else if (q === 1 && r) json(r); else if (q === 2) json(inner); else other.q = { v: rnd(9) }; } };
   for (let i = 0; i < 14; i++) {
-    if (rnd(5) === 0) batch(s, () => { step(); if (rnd(2)) json(s); step(); }); else step();
+    if (rnd(5) === 0) batch(() => { step(); if (rnd(2)) json(s); step(); }); else step();
     flush();
     const want = T(plain(s, inner, other));
     if (rnd(3)) { const c = json(s), got = T(c); if (got !== want) { note("json(s) is wrong", start + " " + log + "\n" + got + "\n" + want); break; } }

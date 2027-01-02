@@ -272,7 +272,7 @@ describe("history", () => {
     });
     const h = history(board);
 
-    batch(board, () => {
+    batch(() => {
       board.cards[0].title = "t1";
       board.cards.push({ id: "2", title: "t2" });
     });
@@ -295,7 +295,7 @@ describe("history", () => {
 
     const batched = store({ items: [1, 2] as number[] });
     const batchedHistory = history(batched);
-    batch(batched, () => {
+    batch(() => {
       batched.items.push(3);
       batched.items.push(3);
     });

@@ -84,11 +84,12 @@ flush();
 | Un attribut composé dans `jods/html`, comme `class="row ${names}"` | Les objets, tableaux et Dates de cet attribut gardent leur dernier texte. Une Date changée sur place met maintenant l'attribut à jour. Si quelque chose hors de jods change `class` et que le tableau lié n'a pas changé, jods ne remet plus la classe |
 | Un Symbol utilisé comme texte dans `jods/html` | Il s'affiche comme `Symbol(description)` au lieu de lever une erreur |
 | `batch()`, pour que les abonnés s'exécutent une fois | Plus nécessaire pour cela. Nouveau : quand il a fini, la page est dessinée aussi. Utilisez-le là où la ligne suivante a besoin de la nouvelle page, par exemple pour mettre le focus sur un nouveau champ |
+| `batch(store, fn)` et `beginBatch(store)` | `batch(fn)` et `beginBatch()`. L'argument du store a disparu |
 | `useJods()` ou `onUpdate()` qui lit un élément d'une liste | Il s'exécute quand n'importe quelle place de cette liste change, donc un peu plus souvent |
 | `jobs.shift() === job`, ou `structuredClone(jobs.shift())` | Ce que renvoient `shift()`, `pop()` et `splice()` fait toujours partie du store, comme `jobs[0]`. Vous pouvez le modifier et le remettre. Comparez un `id`, et prenez `json(row)` pour une copie |
 | `store()` avec un Proxy imbriqué dont les pièges lèvent une erreur | Dans la compilation de production, `store()` revient. L'erreur vient du premier usage du store |
 
-En production, `store()` copie les propriétés de la racine et attend le premier usage, comme une lecture, une écriture, `onUpdate()`, `json()`, `beginBatch()` ou `batch()`, pour inspecter l'état imbriqué tel qu'il est alors. Le premier usage copie les objets gelés ou scellés et lie les stores imbriqués, et c'est alors que sortent les erreurs d'inspection des proxies imbriqués, tandis que les erreurs de lecture des propriétés de la racine se produisent encore dans `store()`. Un getter d'un objet imbriqué mutable ne s'exécute que lorsque cette propriété est lue. L'inspection exécute bien un getter d'un index d'un tableau imbriqué, et un getter d'un objet gelé ou scellé. Dans une compilation qui garde les contrôles de développement, le contrôle de sérialisation s'exécute dans `store()`, et un piège imbriqué ou un getter de tableau qu'il lit peut y lever une erreur. Les compilations publiées n'incluent pas ce contrôle.
+En production, `store()` copie les propriétés de la racine et attend le premier usage, comme une lecture, une écriture, `onUpdate()` ou `json()`, pour inspecter l'état imbriqué tel qu'il est alors. Le premier usage copie les objets gelés ou scellés et lie les stores imbriqués, et c'est alors que sortent les erreurs d'inspection des proxies imbriqués, tandis que les erreurs de lecture des propriétés de la racine se produisent encore dans `store()`. Un getter d'un objet imbriqué mutable ne s'exécute que lorsque cette propriété est lue. L'inspection exécute bien un getter d'un index d'un tableau imbriqué, et un getter d'un objet gelé ou scellé. Dans une compilation qui garde les contrôles de développement, le contrôle de sérialisation s'exécute dans `store()`, et un piège imbriqué ou un getter de tableau qu'il lit peut y lever une erreur. Les compilations publiées n'incluent pas ce contrôle.
 
 Dans la compilation de développement, `store()` regarde le nouveau store, et ce regard est le premier usage. Si l'inspection lève une erreur, ce regard ne la relève pas.
 
@@ -499,13 +500,13 @@ cart.batch(() => {
 // Maintenant
 import { batch } from "jods/batch";
 
-batch(cart, () => {
+batch(() => {
   cart.items = [];
   cart.coupon = "";
 });
 ```
 
-`cart.beginBatch()` et `cart.commitBatch()` deviennent `beginBatch(cart)` et `commitBatch()`, depuis le même endroit.
+`cart.beginBatch()` et `cart.commitBatch()` deviennent `beginBatch()` et `commitBatch()`, depuis le même endroit. En 7.0, `batch()` et `beginBatch()` ne prennent pas de store.
 
 ## Depuis la version 1 {#from-version-1}
 

@@ -102,7 +102,7 @@ describe("a (state) subscriber keeps being called for its own store", () => {
     const seen: number[] = [];
     follow(s, (st: any) => {
       seen.push(st.a);
-      batch(t, () => (t.x = st.a));
+      batch(() => (t.x = st.a));
     }, quiet);
     for (let i = 1; i <= 4; i++) {
       s.a = i;

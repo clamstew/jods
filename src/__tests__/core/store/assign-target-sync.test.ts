@@ -142,7 +142,7 @@ describe("assign proxy target sync (#246)", () => {
     follow(s, sub);
     sub.mockClear();
 
-    batch(s as any, () => {
+    batch(() => {
       assign(s, { a: 10 });
       assign(s, { b: 20, c: 30 });
     });

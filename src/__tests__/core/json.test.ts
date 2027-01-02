@@ -160,7 +160,7 @@ describe("json", () => {
         user: { name: "a" },
       });
       json(batched);
-      batch(batched, () => {
+      batch(() => {
         batched.items.push(3);
         batched.user.name = "b";
       });

@@ -63,7 +63,7 @@ it("a computed value of the other store is no reason either, when json() reads i
   const fn = vi.fn(() => void json(b));
   onUpdate(a, fn);
   b.savedAt = 1;
-  batch(b, () => (b.savedAt = 2));
+  batch(() => (b.savedAt = 2));
   flush();
   expect(fn).toHaveBeenCalledTimes(1);
 });

@@ -24,7 +24,7 @@ describe("batch performance semantics (#90)", () => {
     onUpdate(s, sub);
     sub.mockClear();
 
-    batch(s, () => {
+    batch(() => {
       for (let i = 0; i < 1000; i++) {
         s.count = i;
       }
@@ -38,7 +38,7 @@ describe("batch performance semantics (#90)", () => {
   it("json() inside a batch sees live values after each write", () => {
     const s = store({ count: 0, name: "a" });
 
-    batch(s, () => {
+    batch(() => {
       s.count = 1;
       expect(json(s).count).toBe(1);
       expect(json(s).name).toBe("a");
@@ -60,7 +60,7 @@ describe("batch performance semantics (#90)", () => {
       profile: { prefs: { theme: "light" } },
     });
 
-    batch(s, () => {
+    batch(() => {
       s.profile.prefs.theme = "dark";
       expect(json(s).profile.prefs.theme).toBe("dark");
       s.profile.prefs.theme = "system";
@@ -78,7 +78,7 @@ describe("batch performance semantics (#90)", () => {
     onUpdate(s, sub);
     sub.mockClear();
 
-    batch(s, () => {
+    batch(() => {
       s.user.profile.age = 2;
       s.user.profile.age = 3;
     });
@@ -103,7 +103,7 @@ describe("batch performance semantics (#90)", () => {
     onUpdate(s, sub);
     sub.mockClear();
 
-    batch(s, () => {
+    batch(() => {
       (s as any).sum = 20;
       // As for every other write. In 4.7 the setter waited, so these still were the old values.
       expect([s.a, s.b, (s as any).sum]).toEqual([10, 10, 20]);
@@ -122,7 +122,7 @@ describe("batch performance semantics (#90)", () => {
     onUpdate(s, sub);
     sub.mockClear();
 
-    beginBatch(s);
+    beginBatch();
     s.x = 1;
     expect(json(s).x).toBe(1);
     s.y = 2;
@@ -139,7 +139,7 @@ describe("batch performance semantics (#90)", () => {
     const x = computed(() => s.a + 100);
     x();
     const y = computed(() => s.a * 2);
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
       y();
       s.a = 2;
@@ -157,8 +157,8 @@ describe("batch performance semantics (#90)", () => {
     onUpdate(s, () => {
       void s.x;
     });
-    batch(s, () => {
-      batch(s, () => {
+    batch(() => {
+      batch(() => {
         s.x = 2;
       });
       s.x = 3;
@@ -168,7 +168,6 @@ describe("batch performance semantics (#90)", () => {
   });
 
   it("writes to another store inside batch still notify that store", () => {
-    const s1 = store({ a: 0 });
     const s2 = store({ b: 0 });
     let calls = 0;
     onUpdate(s2, () => {
@@ -177,7 +176,7 @@ describe("batch performance semantics (#90)", () => {
     });
     s2.b = 1;
     calls = 0;
-    batch(s1, () => {
+    batch(() => {
       s2.b = 2;
     });
     flush();
@@ -200,7 +199,7 @@ describe("batch performance semantics (#90)", () => {
     };
 
     const s = store({ a: 1, b: 2, sum: c1 });
-    batch(s, () => {
+    batch(() => {
       (s as any).sum = c2;
       (s as any).sum = 10;
     });

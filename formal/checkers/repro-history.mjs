@@ -244,10 +244,10 @@ await test("HIST-8", "[Fixed in PR #116 / jods@2.4.0] options.throttleMs > 0 doe
 });
 
 // HIST-9: computed assigned inside a batch is tracked and restored when replaced
-await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside batch(store, fn) is not registered for history; replacing it and travelling back does not restore it", "src/history/core.ts:13,148-166", async () => {
+await test("HIST-9", "[Fixed in PR #530 / jods@5.0.0] Computed assigned inside batch(fn) is not registered for history; replacing it and travelling back does not restore it", "src/history/core.ts:13,148-166", async () => {
   const s = store({ count: 1 });
   const h = history(s);
-  batch(s, () => { s.dbl = computed(() => s.count * 3); });
+  batch(() => { s.dbl = computed(() => s.count * 3); });
   h.flush();
   const assigned = D(s);
   s.count = 2; h.flush();
@@ -314,7 +314,7 @@ await test("HIST-10", "[Fixed in PR #198 / jods@3.1.0] Nested writes, nested del
   {
     const s = store({ o: { x: 0 } });
     const h = history(s);
-    batch(s, () => { s.o.x = 1; });
+    batch(() => { s.o.x = 1; });
     await sleep(20);
     stepsOf.nestedOnlyBatch = h.length;
     obs.nestedOnlyBatch = E(s, h);

@@ -65,14 +65,14 @@ describe("a write to a key that a subscriber did not read", () => {
     onUpdate(s, () => void (s.c, runs.c++));
     onUpdate(s, () => void (Object.keys(s), runs.keys++));
     onUpdate(s, () => void (s.list.length, runs.list++));
-    batch(s, () => {
+    batch(() => {
       s.a = 2;
       s.b = 2;
     });
     flush();
     expect(runs).toMatchObject({ a: 2, c: 1, list: 1 });
     runs.keys = 1;
-    batch(s, () => {
+    batch(() => {
       s.d = 1;
       s.list[2] = 3;
     });

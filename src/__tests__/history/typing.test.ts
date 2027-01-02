@@ -420,7 +420,7 @@ describe("typing and undo", () => {
     list.changed = 4;
     h.clear();
     for (const letter of "abc") {
-      fire(() => batch(list, () => {
+      fire(() => batch(() => {
         list.items[0].name += letter;
         list.items[0].price++;
       }));

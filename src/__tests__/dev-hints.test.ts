@@ -563,7 +563,7 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
         let calls = -1;
         onUpdate(s, () => (JSON.stringify(s), calls++));
         json(s);
-        batch(s, () => { s.a.b = 2; s.a.b = 3; });
+        batch(() => { s.a.b = 2; s.a.b = 3; });
         console.log(calls, JSON.stringify(json(s)), JSON.stringify(cjs.json(s)));
       }`], { cwd: root, encoding: "utf8" }).trim().split("\n");
   const works = Array(2).fill('1 {"a":{"b":3}} {"a":{"b":3}}');

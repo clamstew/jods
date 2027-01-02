@@ -127,7 +127,7 @@ flush(); // logs "Grace 40", once
 `,
     notes: [
       "Several writes are one update and one undo step already: write them one after the other. onUpdate, components and undo hear once, when your code is done.",
-      "flush() is for code whose next line needs the result, for example to focus a field that is only drawn now. batch(user, () => { ... }) from jods/batch does the same: when it returns, the page is drawn.",
+      "flush() is for code whose next line needs the result, for example to focus a field that is only drawn now. batch(() => { ... }) from jods/batch does the same: when it returns, the page is drawn.",
     ],
   },
   diff: {

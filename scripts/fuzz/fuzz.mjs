@@ -887,7 +887,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
           [pendingSubs.length ? 1 : 0.3, () => (pendingSubs.length ? subStmt(pendingSubs.shift()) : `${R.pick(subPlan).u}?.()`)],
           [0.5, () => `log(() => isBatchActive())`],
           [depth < 2 ? 0.9 : 0, () => ({ k: "try", body: [{ k: "batch", store: R.chance(0.7) ? s : otherStore(s), body: batchBody(t, depth + 1) }] })],
-          [0.25, () => `beginBatch(${t})`],
+          [0.25, () => `beginBatch()`],
           [0.3, () => `commitBatch()`],
           [histNames.length ? 0.6 : 0, () => `${R.pick(histNames)}?.${R.pick(UNDO)}()`],
         ])()
@@ -908,7 +908,7 @@ export function genProgram(seed, index, forceProfile, gopts = {}) {
       [0.8, () => { const sp = R.pick(subPlan); return subStmt({ ...sp, store: R.chance(0.7) ? sp.store : anyStore() }); }],
       [useBatch ? (is("batch") ? 12 : 4) : 0, () => ({ k: "batch", store: s, body: batchBody(s, 0), ret: R.chance(0.15) })],
       [useBatch ? 0.8 : 0, () => ({ k: "try", body: [{ k: "batch", store: s, body: batchBody(s, 0) }, writeStmt(s, false)] })],
-      [useBatch ? 1 : 0, () => `beginBatch(${s})`],
+      [useBatch ? 1 : 0, () => `beginBatch()`],
       [useBatch ? 1.2 : 0, () => `commitBatch()`],
       [histNames.length ? (is("history") ? 9 : 4) : 0, () => { const h = R.pick(histNames); return R.w([[5, `${h}?.${R.pick(UNDO)}()`], [3, `${h}?.${R.pick(REDO)}()`], [2, `${h}?.travelTo(${R.int(4)})`], [2, `log(() => [${h}?.currentIndex, ${h}?.${R.pick(CAN_UNDO)}, ${h}?.${R.pick(CAN_REDO)}])`], [0.5, `${h}?.clear()`], [0.4, `${h}?.destroy()`]]); }],
       [liveElems.length ? (is("element") ? 8 : 3) : 0, () => { const e = R.pick(liveElems); return R.w([[6, `tick()`], [1, `${e}.update()`], [1, `${e}.disconnectedCallback()`], [1, `${e}.connectedCallback()`]]); }],
@@ -975,8 +975,8 @@ function emitStmts(list, ind) {
     } else if (s.k === "try") {
       out += `${ind}try {\n${emitStmts(s.body, ind + "  ")}${ind}} catch (e) {\n${ind}  log(() => "caught " + e.message);\n${ind}}\n`;
     } else if (s.k === "batch") {
-      if (s.ret) out += `${ind}log(() => batch(${s.store}, () => {\n${emitStmts(s.body, ind + "  ")}${ind}  return "ret";\n${ind}}));\n`;
-      else out += `${ind}batch(${s.store}, () => {\n${emitStmts(s.body, ind + "  ")}${ind}});\n`;
+      if (s.ret) out += `${ind}log(() => batch(() => {\n${emitStmts(s.body, ind + "  ")}${ind}  return "ret";\n${ind}}));\n`;
+      else out += `${ind}batch(() => {\n${emitStmts(s.body, ind + "  ")}${ind}});\n`;
     }
   }
   return out;
@@ -1470,7 +1470,7 @@ async function isolationCheck(oldB, newB) {
   // functional check: leave a batch open in realm a; realms b and c must not see it
   if (a.M["batch.js"] && b.M["batch.js"]) {
     const sa = a.M["index.js"].store(vm.runInContext("({x:1})", a.ctx));
-    a.M["batch.js"].beginBatch(sa);
+    a.M["batch.js"].beginBatch();
     if (!a.M["batch.js"].isBatchActive()) problems.push("beginBatch did not open a batch (probe broken)");
     for (const r of [b, c]) {
       if (r.M["batch.js"].isBatchActive()) problems.push("open batch leaked across realms");

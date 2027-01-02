@@ -55,7 +55,7 @@ describe("JodsElement zero-config auto-track", () => {
     expect(el.textContent).toBe("9:12");
     expect(renders).toBe(3);
 
-    batch(s, () => {
+    batch(() => {
       s.a = 3;
       s.b = 4;
       s.count++;

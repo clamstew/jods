@@ -7,7 +7,7 @@ const { store, computed } = await import(JODS_INDEX_URL());
 const { history } = await import(JODS_HISTORY_URL());
 const { batch, beginBatch, commitBatch } = await import(JODS_BATCH_URL());
 /** Several keys in one step. */
-const assign = (s, part) => batch(s, () => Object.assign(s, part));
+const assign = (s, part) => batch(() => Object.assign(s, part));
 /** The state of now. The subscriber that asks does not follow it: the inner one does, and stops. */
 const look = (s) => {
   let state;
@@ -178,7 +178,7 @@ function runStoreScenario(name, ops) {
     } else if (op.type === "delete") {
       delete s[op.key];
     } else if (op.type === "beginBatch") {
-      beginBatch(s);
+      beginBatch();
       batchDepth++;
     } else if (op.type === "commitBatch") {
       commitBatch();
@@ -211,7 +211,7 @@ function runComputedScenario(name, ops) {
     if (op.type === "readC1") lastReadC1 = s.c1;
     else if (op.type === "readC2") lastReadC2 = s.c2;
     else if (op.type === "writeX") s.x = op.val;
-    else if (op.type === "beginBatch") { beginBatch(s); inBatch = true; }
+    else if (op.type === "beginBatch") { beginBatch(); inBatch = true; }
     else if (op.type === "commitBatch") { commitBatch(); inBatch = false; }
     trace.push(snap());
   }
@@ -241,7 +241,7 @@ function runMultiStoreScenario(name, ops) {
 
   for (const op of ops) {
     if (op.type === "startBatch") {
-      beginBatch(stores[op.store]);
+      beginBatch();
       stack.push(op.store);
     } else if (op.type === "endBatch") {
       const top = stack.pop();
@@ -249,15 +249,15 @@ function runMultiStoreScenario(name, ops) {
     } else if (op.type === "write") {
       stores[op.store].v = op.val;
     } else if (op.type === "throwOuterBatch") {
-      // Runs batch(op.store, () => { beginBatch(op.inner); inner.v = op.val; throw err; })
+      // Runs batch(() => { beginBatch(); inner.v = op.val; throw err; })
       // and records each atomic transition matching MultiStoreBatch.tla:
       // StartBatch(outer), StartBatch(inner), WriteStore(inner, val), ThrowOuterBatch(outer).
       const savedLen = stack.length;
       try {
-        batch(stores[op.store], () => {
+        batch(() => {
           stack.push(op.store);
           trace.push(snap());
-          beginBatch(stores[op.inner]);
+          beginBatch();
           stack.push(op.inner);
           trace.push(snap());
           stores[op.inner].v = op.val;
@@ -421,7 +421,7 @@ const multiStoreScenarios = [
     { type: "write", store: "B", val: 1 },
     { type: "endBatch" },
   ]],
-  ["M5: throwing batch(A) after beginBatch(B) unwinds B from G.batches (FV-500-1 fixed in jods@5.0.2)", [
+  ["M5: throwing batch(A) after beginBatch() unwinds B from G.batches (FV-500-1 fixed in jods@5.0.2)", [
     { type: "throwOuterBatch", store: "A", inner: "B", val: 1 },
   ]],
 ];
@@ -469,7 +469,7 @@ async function runHistoryScenario(name, opts, ops, mode = "v610") {
     if (op.type === "write") s.count = op.val;
     else if (op.type === "def") {
       const c = computed(() => s.count * op.m);
-      if (op.batch) batch(s, () => { s.dbl = c; }); else s.dbl = c;
+      if (op.batch) batch(() => { s.dbl = c; }); else s.dbl = c;
     } else if (op.type === "del") delete s.dbl;
     else if (op.type === "back") h.undo();
     else if (op.type === "forward") h.redo();

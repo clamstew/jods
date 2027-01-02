@@ -187,4 +187,4 @@ todosHistory.redo();
 todosHistory.canUndo; // also canRedo, both can be read in render()
 ```
 
-Several changes in `batch(todos, () => { ... })` from `jods/batch` are one step. Both work on the whole store, so keep other state in a store of its own.
+Several changes in `batch(() => { ... })` from `jods/batch` are one step. Both work on the whole store, so keep other state in a store of its own.

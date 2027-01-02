@@ -68,7 +68,7 @@ const libraries = {
       open: () => readAll(store(start())),
       write: (n) => (a.count = n),
       deep: (n) => (b.profile.prefs.nested.meta.version = n),
-      batch: (n) => batch(c, () => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; }),
+      batch: (n) => batch(() => { for (let i = 0; i < 1000; i++) c.count = n * 1000 + i; }),
       copy: (n) => { d.count = n; return json(d); },
       computed: (n) => { f.count = n; return value(f); },
       many: (n) => (e.count = n),

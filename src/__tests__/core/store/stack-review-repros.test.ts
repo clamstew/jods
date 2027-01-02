@@ -22,7 +22,7 @@ describe("stack review repros", () => {
     s.b = 2;
     flush();
     expect(n).toBe(0);
-    batch(s, () => {
+    batch(() => {
       s.b = 3;
     });
     flush();
@@ -48,7 +48,7 @@ describe("stack review repros", () => {
     expect(n).toBe(1);
     expect(last).toBe(5);
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 4;
     });
     flush();
@@ -88,7 +88,7 @@ describe("stack review repros", () => {
     sumN = 0;
     otherN = 0;
     keyN = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 4;
     });
     flush();
@@ -113,7 +113,7 @@ describe("stack review repros", () => {
       n++;
     });
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 2;
       s.b = 6;
       s.a = 4;
@@ -162,13 +162,13 @@ describe("stack review repros", () => {
       n++;
     });
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.user.age = 2;
     });
     flush();
     expect(n).toBe(1);
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.other = 1;
     });
     flush();

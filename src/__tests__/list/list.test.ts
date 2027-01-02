@@ -327,7 +327,7 @@ describe("jods/list", () => {
               e.preventDefault();
               const text = todos.draft.trim();
               if (!text) return;
-              batch(todos, () => {
+              batch(() => {
                 todos.items.push({
                   id: todos.nextId++,
                   text,

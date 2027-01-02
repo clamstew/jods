@@ -42,7 +42,7 @@ it("a write by a reader of canUndo, while undo() runs in a batch(), keeps redo",
   const s = store({ n: 0, note: "" }), h = history(s), seen = store({ n: 0 });
   s.n = 1;
   const stop = onUpdate(seen, () => void (h.canUndo || (s.note = "at the start")));
-  batch(s, () => h.undo());
+  batch(() => h.undo());
   jodsFlush();
   expect([s.n, s.note, h.canRedo]).toEqual([0, "at the start", true]);
   stop();
@@ -55,7 +55,7 @@ it("canUndo is right after a batch() in which someone read it", () => {
   const s = store({ a: 0 }), other = store({ x: 0 }), h = history(s), seen: boolean[] = [];
   onUpdate(s, () => void seen.push(h.canUndo));
   onUpdate(other, () => void (other.x, h.canUndo));
-  batch(s, () => {
+  batch(() => {
     s.a = 1;
     other.x = 1;
     expect(h.canUndo).toBe(true);
@@ -69,7 +69,7 @@ it("canUndo is right after a batch() in which someone read it", () => {
 it("a batch() that writes only a store inside is a step of its own", () => {
   for (const flush of [false, true]) {
     const inner = store({ p: 0 }), s = store({ a: 0, inner }), h = history(s);
-    batch(s, () => {
+    batch(() => {
       s.inner.p = 1;
       s.inner.p = 2;
     });
@@ -90,9 +90,9 @@ it("what a subscriber writes from canUndo belongs to the step, also after a batc
     onUpdate(s, () => {
       void s.a;
       if (inBatch) s.can = h.canUndo;
-      else batch(s, () => void (s.can = h.canUndo));
+      else batch(() => void (s.can = h.canUndo));
     });
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
       if (inBatch) void h.canUndo;
     });
@@ -114,7 +114,7 @@ it("a reader of canUndo that throws after a batch() costs no undo step", () => {
     }
   });
   expect(printed(() =>
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
       void h.canUndo;
     })

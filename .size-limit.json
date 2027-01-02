@@ -73,7 +73,7 @@
     "path": "dist/stream.js",
     "import": "*",
     "gzip": true,
-    "limit": "2.68 kB"
+    "limit": "2590 B"
   },
   {
     "name": "the same page with one import, jods/web",
@@ -146,7 +146,7 @@
     "path": "dist/batch.js",
     "import": "*",
     "gzip": true,
-    "limit": "993 B"
+    "limit": "900 B"
   },
   {
     "name": "diff entry",

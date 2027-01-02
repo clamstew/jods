@@ -322,13 +322,12 @@ describe("subscribe dynamic dependency re-tracking", () => {
   });
 
   it("notifies peer-store subscribers when written inside another store's batch", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({ b: 1 });
     let saw: number | undefined;
     onUpdate(s2, () => {
       saw = s2.b;
     });
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
     flush();
@@ -568,7 +567,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s2.nested.x);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       s2.nested.x = 10;
     });
@@ -584,7 +583,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s3.x);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       delete s3.x;
     });
@@ -600,7 +599,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s2.items.length);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       s2.items.push(2);
     });
@@ -616,7 +615,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       seen.push(s2.nested.x);
     });
     seen.length = 0;
-    batch(s1, () => {
+    batch(() => {
       s1.a = 2;
       delete s2.nested.x;
     });
@@ -858,7 +857,7 @@ describe("subscribe dynamic dependency re-tracking", () => {
       if (s.x > 10) s.x = 10;
     });
     seen.length = 0;
-    batch(s, () => {
+    batch(() => {
       s.x = 20;
     });
     flush();

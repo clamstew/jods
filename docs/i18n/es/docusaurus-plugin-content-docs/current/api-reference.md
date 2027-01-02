@@ -212,7 +212,7 @@ noteHistory.redo(); // "Acorns"
 
 Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
 
-### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
+### 🔋 `batch(fn)` (`jods/batch`) {#batch}
 
 Ejecuta `fn`. Cuando termina, todos se han enterado de sus cambios y la página está dibujada. [`flush()`](#flush) después de los cambios hace lo mismo. No necesitas ninguno de los dos para que varias escrituras cuenten como una: ya es así. Devuelve lo que devuelve `fn`.
 
@@ -222,13 +222,13 @@ import { batch } from "jods/batch";
 
 const user = store({ first: "Pip", last: "Hazel" });
 
-batch(user, () => {
+batch(() => {
   user.first = "Ash";
   user.last = "Pond";
 });
 ```
 
-`beginBatch(store)` y `commitBatch()` hacen lo mismo en dos llamadas. Mira [Actualizaciones por lotes](/batch).
+`beginBatch()` y `commitBatch()` hacen lo mismo en dos llamadas. Mira [Actualizaciones por lotes](/batch).
 
 ### 🌍 `i18n(settings, languages)` (`jods/i18n`) {#i18n}
 

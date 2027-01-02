@@ -33,7 +33,7 @@ function told(first: "looker" | "writer", change: (s: any) => void) {
 const changes: [string, (s: any) => void][] = [
   ["a plain write", (s) => (s.a = 1)],
   ["assign()", (s) => assign(s, { a: 1 })],
-  ["batch()", (s) => batch(s, () => (s.a = 1))],
+  ["batch()", (s) => batch(() => (s.a = 1))],
 ];
 
 describe.each(changes)("a subscriber that writes during %s", (_name, change) => {
@@ -105,8 +105,8 @@ it("a write made while a batch with an open beginBatch() is delivered arrives", 
     if (s.a === 1 && s.b === 0) s.b = 5;
   });
   onUpdate(s, () => void seen.push(s.b));
-  batch(s, () => {
-    beginBatch(s);
+  batch(() => {
+    beginBatch();
     s.a = 1;
   });
   commitBatch();
@@ -140,7 +140,7 @@ describe("a subscriber that writes a key it reads, so it runs again", () => {
   const change: Array<[string, (s: any) => void]> = [
     ["a write", (s) => (s.n = 1)],
     ["assign()", (s) => assign(s, { n: 1 })],
-    ["batch()", (s) => batch(s, () => (s.n = 1))],
+    ["batch()", (s) => batch(() => (s.n = 1))],
   ];
 
   it.each(change)("%s: those still waiting get the newest state", (_n, run) => {

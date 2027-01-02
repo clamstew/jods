@@ -84,11 +84,12 @@ flush();
 | A composite attribute in `jods/html`, as in `class="row ${names}"` | Objects, arrays and Dates in that attribute cache their last string. A Date changed in place now updates the attribute. If something outside jods changes `class` and the bound array has not changed, jods no longer puts the class back |
 | A Symbol used as text in `jods/html` | It shows as `Symbol(description)` instead of throwing |
 | `batch()`, so that subscribers run once | Not needed for that any more. New: when it returns, the page is drawn too. So use it where the next line needs the new page, for example to focus a new field |
+| `batch(store, fn)` and `beginBatch(store)` | `batch(fn)` and `beginBatch()`. The store argument is gone |
 | `useJods()` or `onUpdate()` that reads one item of a list | It runs when any place of that list changes, so a little more often |
 | `jobs.shift() === job`, or `structuredClone(jobs.shift())` | What `shift()`, `pop()` and `splice()` give out is still a part of the store, as `jobs[0]` is. You can change it and put it back. Compare an `id`, and take `json(row)` for a copy |
 | `store()` with a nested Proxy whose traps throw | In the production build, `store()` returns. The error comes from the first use of the store |
 
-In production, `store()` copies the root properties and waits for the first use, such as a read, a write, `onUpdate()`, `json()`, `beginBatch()` or `batch()`, to inspect the nested state as it exists then. First use copies frozen or sealed objects and links nested stores, and this is when errors from inspecting nested proxies surface, while errors from reading the root properties still occur in `store()`. A getter on a mutable nested object runs only when that property is read. Inspection does run a getter on an index of a nested array, and a getter on a frozen or sealed object. In a build that keeps development checks, the serializability check runs inside `store()`, and a nested trap or an array getter that it reads can throw there. The published builds leave that check out.
+In production, `store()` copies the root properties and waits for the first use, such as a read, a write, `onUpdate()`, or `json()`, to inspect the nested state as it exists then. First use copies frozen or sealed objects and links nested stores, and this is when errors from inspecting nested proxies surface, while errors from reading the root properties still occur in `store()`. A getter on a mutable nested object runs only when that property is read. Inspection does run a getter on an index of a nested array, and a getter on a frozen or sealed object. In a build that keeps development checks, the serializability check runs inside `store()`, and a nested trap or an array getter that it reads can throw there. The published builds leave that check out.
 
 In the development build, `store()` looks at the new store, and that look is the first use. If the inspection throws, that look does not throw it on.
 
@@ -498,13 +499,13 @@ cart.batch(() => {
 // Now
 import { batch } from "jods/batch";
 
-batch(cart, () => {
+batch(() => {
   cart.items = [];
   cart.coupon = "";
 });
 ```
 
-`cart.beginBatch()` and `cart.commitBatch()` become `beginBatch(cart)` and `commitBatch()`, from the same place.
+`cart.beginBatch()` and `cart.commitBatch()` become `beginBatch()` and `commitBatch()`, from the same place. In 7.0, `batch()` and `beginBatch()` take no store.
 
 ## From version 1 {#from-version-1}
 

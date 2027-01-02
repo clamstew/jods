@@ -17,7 +17,7 @@ describe("notification parity with main", () => {
       if (s.x > 10) s.x = 10;
     });
     seen.length = 0;
-    batch(s, () => {
+    batch(() => {
       s.x = 20;
     });
     flush();
@@ -126,7 +126,6 @@ describe("notification parity with main", () => {
   });
 
   it("cross-store batch plain writes keep later cur/prev snapshots", () => {
-    const a = store({ x: 0 });
     const b = store({ y: 0, z: 0 });
     const seen: Array<{ cur: { y: number; z: number }; prev: { y: number; z: number } }> =
       [];
@@ -136,7 +135,7 @@ describe("notification parity with main", () => {
         prev: { y: prev!.y, z: prev!.z },
       });
     });
-    batch(a, () => {
+    batch(() => {
       b.y = 1;
       b.z = 2;
     });
@@ -147,14 +146,13 @@ describe("notification parity with main", () => {
   });
 
   it("cross-store batch plain deletes keep later cur/prev snapshots", () => {
-    const a = store({ x: 0 });
     const b = store({ y: 0, z: 0 });
     const seen: Array<{ cur: Record<string, number>; prev: Record<string, number> }> =
       [];
     follow(b, (cur, prev) => {
       seen.push({ cur: { ...cur }, prev: { ...prev } });
     });
-    batch(a, () => {
+    batch(() => {
       delete (b as { z?: number }).z;
     });
     seen.length = 0;
@@ -174,7 +172,7 @@ describe("notification parity with main", () => {
       });
       if (cur.x > 10) s.x = 10;
     });
-    batch(s, () => {
+    batch(() => {
       s.x = 20;
     });
     seen.length = 0;
@@ -200,7 +198,7 @@ describe("notification parity with main", () => {
         s.b = 1;
       }
     });
-    batch(s, () => {
+    batch(() => {
       s.x = 20;
     });
     seen.length = 0;
@@ -223,7 +221,7 @@ describe("notification parity with main", () => {
         delete (s as { z?: number }).z;
       }
     });
-    batch(s, () => {
+    batch(() => {
       s.x = 20;
     });
     seen.length = 0;
@@ -245,7 +243,7 @@ describe("notification parity with main", () => {
       });
       if (cur.x > 10) s.x = 10;
     });
-    batch(s, () => {
+    batch(() => {
       s.x = 20;
     });
     seen.length = 0;
@@ -267,7 +265,7 @@ describe("notification parity with main", () => {
       });
       if (cur.x > 10) s.x = 10;
     });
-    beginBatch(s);
+    beginBatch();
     s.x = 20;
     commitBatch();
     seen.length = 0;
@@ -276,7 +274,7 @@ describe("notification parity with main", () => {
     expect(seen).toEqual([{ cur: { x: 10, y: 1 }, prev: { x: 10, y: 0 } }]);
   });
 
-  it("notifies a computed-only subscriber once from batch(store, fn)", () => {
+  it("notifies a computed-only subscriber once from batch(fn)", () => {
     const s = store({
       a: 1,
       b: 4,
@@ -291,7 +289,7 @@ describe("notification parity with main", () => {
       n++;
     });
     n = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 4;
     });
     flush();

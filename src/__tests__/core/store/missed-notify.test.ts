@@ -24,10 +24,10 @@ describe("a subscriber that throws", () => {
     ["assign", (s) => assign(s, { n: 2, w: 1 })],
     ["assign with a computed", (s) => assign(s, { w: computed(() => 1) })],
     ["computed setter", (s) => (s.set = 5)],
-    ["batch", (s) => batch(s as any, () => void ((s.n = 2), s.l.push(1)))],
+    ["batch", (s) => batch(() => void ((s.n = 2), s.l.push(1)))],
     [
       "beginBatch",
-      (s) => (beginBatch(s as any), (s.n = 2), s.l.push(1), commitBatch()),
+      (s) => (beginBatch(), (s.n = 2), s.l.push(1), commitBatch()),
     ],
   ];
   const make = () => {
@@ -169,7 +169,7 @@ describe("batch", () => {
   it("tells readers of a computed that was replaced", () => {
     const s = bag({ n: 2, c: computed(() => 1) });
     const seen = readers(s, "c");
-    batch(s as any, () => {
+    batch(() => {
       s.c = computed(() => s.n * 2);
     });
     expect(seen).toEqual(each(4));
@@ -184,7 +184,7 @@ describe("batch", () => {
     };
     const seen = readers(s, "n");
     const fresh = readers(s, "fresh");
-    batch(s as any, () => {
+    batch(() => {
       s.c = 7;
     });
     expect([seen, fresh]).toEqual([each(7), each(7)]);
@@ -198,7 +198,7 @@ describe("batch", () => {
     const s = bag({ n: 1, c });
     const seen = readers(s, "n");
     expect(() =>
-      batch(s as any, () => {
+      batch(() => {
         s.n = 2;
         s.c = 7;
       })
@@ -217,7 +217,7 @@ describe("batch", () => {
     });
     watch("after");
     follow(s, (state: Bag) => (last.snapshot = [state.a, state.b]));
-    batch(s as any, () => {
+    batch(() => {
       s.a = 1;
       s.b = 1;
     });
@@ -234,7 +234,7 @@ describe("batch", () => {
     if (when === "before") watch();
     write();
     if (when === "after") watch();
-    batch(s as any, () => {
+    batch(() => {
       s.a = 1;
     });
     flush();
@@ -248,7 +248,7 @@ describe("batch", () => {
     let seen: unknown;
     onUpdate(s, () => void (seen = s.c));
     onUpdate(t, () => void (s.b = t.c));
-    batch(s as any, () => {
+    batch(() => {
       s.a = 1;
     });
     flush();
@@ -258,11 +258,11 @@ describe("batch", () => {
   it.each([1, 2])("%i commitBatch() inside a nested batch that throws loses no later write", (commits) => {
     const s = bag({ a: 0, b: 0 });
     const seen = readers(s, "b");
-    batch(s as any, () => {
+    batch(() => {
       s.a = 1;
       flush();
       try {
-        batch(s as any, () => {
+        batch(() => {
           for (let i = 0; i < commits; i++) commitBatch();
           throw new Error("inner");
         });
@@ -282,7 +282,7 @@ describe("batch", () => {
     const s = bag({ n: 1, c: computed(() => json(s as any).n) });
     follow(s, (state: Bag) => void state.c);
     json(s as any);
-    batch(s as any, () => {
+    batch(() => {
       s.n = 2;
     });
     flush();

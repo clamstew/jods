@@ -37,7 +37,7 @@ describe("computed() values that read a history", () => {
       () => counter.count++,
       () => counterHistory.flush(),
       () => counter.count++,
-      () => batch(counter, () => {
+      () => batch(() => {
         counter.count++;
         check();
         counter.count++;

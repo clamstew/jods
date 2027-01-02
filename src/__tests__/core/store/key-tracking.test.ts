@@ -109,7 +109,7 @@ for (const [level, at] of levels)
         it("sees a key added in a batch", () => {
           const s = make();
           const check = attach(() => read(at(s)));
-          batch(s as any, () => {
+          batch(() => {
             at(s).w = 1;
             at(s).w = 2;
           });
@@ -171,7 +171,7 @@ describe("own subscriber that lists the store's keys", () => {
     assign((s as any), { v: 3, w: 1 });
     flush();
     expect(runs).toBe(2);
-    batch(s as any, () => {
+    batch(() => {
       s.v = 4;
       s.x = 1;
       delete s.w;

@@ -25,13 +25,13 @@ function test(id, name, fn) {
 // still dropped because its STORE_QUIET stays true (batch.ts:144-145). The old predicate
 // (seenB.length === 1) only matched the e857da1 symptom and is replaced by a check of
 // the subsequent ordinary writes.
-test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner store (STORE_QUIET stuck true; later batch(storeB, ...) still flushes)", () => {
+test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner store (STORE_QUIET stuck true; later batch(...) still flushes)", () => {
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
   storeB.subscribe(() => seenB.push(storeB.b));
-  batch(storeA, () => {
-    batch(storeB, () => {
+  batch(() => {
+    batch(() => {
       storeB.b = 1;
     });
   });
@@ -39,23 +39,23 @@ test("CE-1", "Nested multi-store batch drops subsequent ordinary writes on inner
   storeB.b = 2;
   storeB.b = 3;
   const missedOrdinaryWrites = seenB[seenB.length - 1] !== 3;
-  batch(storeB, () => { storeB.b = 4; });
+  batch(() => { storeB.b = 4; });
   return {
     reproduced: missedOrdinaryWrites,
     status: missedOrdinaryWrites
       ? (afterBatch.includes(1) ? "PARTIALLY FIXED: inner batched write delivered, later ordinary writes still dropped" : "REPRODUCED as on e857da1")
       : "FIXED",
-    detail: `seenB after nested batch=${JSON.stringify(afterBatch)}, after subsequent normal writes b=2,b=3: ${JSON.stringify(seenB.slice(0, seenB.length - (seenB[seenB.length-1] === 4 ? 1 : 0)))}, after later batch(storeB, b=4): ${JSON.stringify(seenB)} (expected ...3 before the final batch)`
+    detail: `seenB after nested batch=${JSON.stringify(afterBatch)}, after subsequent normal writes b=2,b=3: ${JSON.stringify(seenB.slice(0, seenB.length - (seenB[seenB.length-1] === 4 ? 1 : 0)))}, after later batch(b=4): ${JSON.stringify(seenB)} (expected ...3 before the final batch)`
   };
 });
 
 // CE-2 (MultiStoreBatch.AllStoresNotifiedWhenIdle)
-test("CE-2", "Write to storeB inside batch(storeA, ...) drops storeB subscriber notification", () => {
+test("CE-2", "Write to storeB inside batch(...) drops storeB subscriber notification", () => {
   const storeA = store({ a: 0 });
   const storeB = store({ b: 0 });
   const seenB = [];
   storeB.subscribe(() => seenB.push(storeB.b));
-  batch(storeA, () => {
+  batch(() => {
     storeA.a = 1;
     storeB.b = 42;
   });
@@ -72,7 +72,7 @@ test("CE-3", "Chained computed (c2 -> c1 -> x) stays stale after batch commit un
   s.c2 = computed(() => s.c1 * 2);
   const initC1 = s.c1;
   const initC2 = s.c2;
-  batch(s, () => {
+  batch(() => {
     s.x = 5;
   });
   const afterC2 = s.c2;
@@ -89,7 +89,7 @@ test("CE-4", "Reading computed mid-batch after writing dependency returns stale 
   s.c1 = computed(() => s.x + 1);
   const initC1 = s.c1;
   let midBatchC1 = -1;
-  batch(s, () => {
+  batch(() => {
     s.x = 10;
     midBatchC1 = s.c1;
   });
@@ -107,7 +107,7 @@ test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscribe
   void s.c1;
   const types = [];
   s.subscribe(() => types.push(typeof s.c1));
-  batch(s, () => { s.x = 7; });
+  batch(() => { s.x = 7; });
   return {
     reproduced: types.every((t) => t === "function"),
     detail: `typeof state.c1 in snapshots=${JSON.stringify(types)} (getState returns raw computed fn; json() evaluates it)`
@@ -118,13 +118,13 @@ test("CE-5", "[Fixed for subscriber snapshots in PR #199 / jods@3.1.0] Subscribe
 // On main @ 97921d84 (#94-#101) an empty batch no longer notifies dependency-tracking
 // subscribers, but global (snapshot-only) subscribers are still notified, so the
 // case is reported as reproduced while any subscriber is notified spuriously.
-test("CE-6", "[Fixed in PR #530 / jods@5.0.0] Empty batch(store, () => {}) notifies all subscribers despite zero mutations", () => {
+test("CE-6", "[Fixed in PR #530 / jods@5.0.0] Empty batch(() => {}) notifies all subscribers despite zero mutations", () => {
   const s = store({ a: 0, b: 0 });
   let depCalls = 0;
   let globalCalls = 0;
   s.subscribe(() => { void s.a; depCalls++; });
   s.subscribe(() => { globalCalls++; });
-  batch(s, () => {});
+  batch(() => {});
   return {
     reproduced: depCalls > 1 || globalCalls > 1,
     status: depCalls > 1 && globalCalls > 1
@@ -139,13 +139,13 @@ test("CE-6", "[Fixed in PR #530 / jods@5.0.0] Empty batch(store, () => {}) notif
 });
 
 // CE-7 (Documented behavior / doc clarification per docs/docs/batch.md; not a bug)
-test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batch(store, fn) applies pre-throw writes and notifies subscribers before rethrowing", () => {
+test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batch(fn) applies pre-throw writes and notifies subscribers before rethrowing", () => {
   const s = store({ a: 0 });
   const seen = [];
   s.subscribe(() => seen.push(s.a));
   let caught = false;
   try {
-    batch(s, () => {
+    batch(() => {
       s.a = 99;
       throw new Error("boom");
     });
@@ -159,12 +159,12 @@ test("CE-7", "[Documented behavior / doc clarification, not a bug] Throwing batc
 });
 
 // CE-8 (StoreCore.NoNotifyInsideBatch): real open bug on main @ 97921d84
-test("CE-8", "[Fixed in PR #323 / jods@4.0.0] store.setState() inside batch(store, fn) notifies immediately mid-batch and again at commit", () => {
+test("CE-8", "[Fixed in PR #323 / jods@4.0.0] store.setState() inside batch(fn) notifies immediately mid-batch and again at commit", () => {
   const s = store({ a: 0, b: 0 });
   const seen = [];
   s.subscribe(() => seen.push({ a: s.a, b: s.b }));
   let countDuringBatch = 0;
-  batch(s, () => {
+  batch(() => {
     Object.assign(s, { a: 1 });
     countDuringBatch = seen.length;
     s.b = 2;
@@ -364,15 +364,15 @@ test("FV-500-PEEK", "[Fixed in PR #530 / jods@5.0.0] peek() conflates thrown vs 
 });
 
 // FV-500-1 (MultiStoreBatch.NoLeakedCrossStoreBatch; fixed in PR #559 / jods@5.0.2, src/batch/index.ts:31-48)
-test("FV-500-1", "[Fixed in PR #559 / jods@5.0.2] Throwing batch(A, fn) after beginBatch(B) leaves store B permanently leaked on G.batches", () => {
+test("FV-500-1", "[Fixed in PR #559 / jods@5.0.2] Throwing batch(fn) after beginBatch() leaves store B permanently leaked on G.batches", () => {
   const a = store({ x: 0 });
   const b = store({ y: 0 });
   const seenB = [];
   const unsub = b.subscribe(() => seenB.push(b.y));
   try {
-    batch(a, () => {
+    batch(() => {
       a.x = 1;
-      beginBatch(b);
+      beginBatch();
       b.y = 1;
       throw new Error("boom");
     });

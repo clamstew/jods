@@ -11,7 +11,7 @@ Rara vez necesitas esta página. **Varias escrituras ya son una sola actualizaci
 ```js
 import { batch } from "jods/batch";
 
-batch(form, () => {
+batch(() => {
   form.editing = true;
   form.name = "Pip";
 });
@@ -22,7 +22,7 @@ document.querySelector("input").focus(); // el campo está ahí
 
 ## Reglas
 
-- **El primer argumento es un store,** no un objeto que está dentro. Cualquier otra cosa lanza un `TypeError`.
+- **`batch()` solo toma la función.** Las escrituras de todos los stores cuentan como una actualización.
 - **`batch()` devuelve** lo que devuelve tu función.
 - **Si tu función lanza un error,** las escrituras anteriores se quedan, todos se enteran de ellas y recibes el error.
 - **Una función `async`** solo cuenta hasta su primer `await`.
@@ -33,7 +33,7 @@ document.querySelector("input").focus(); // el campo está ahí
 ```js
 import { beginBatch, commitBatch } from "jods/batch";
 
-beginBatch(cart);
+beginBatch();
 cart.items.push(apple);
 cart.items.push(pear);
 commitBatch(); // todos se han enterado

@@ -152,7 +152,7 @@ it("an element that has read nothing needs update()", () => {
 it("batch() draws the page before it returns, and flush() does too", () => {
   const s = store({ open: false });
   element(() => (s.open ? html`<input>` : null));
-  batch(s, () => void (s.open = true));
+  batch(() => void (s.open = true));
   expect(document.querySelector("input")).toBeTruthy();
   s.open = false;
   flush();
@@ -186,6 +186,6 @@ it("batch: the field is there when it returns, and in two calls everybody has he
   expect((document.activeElement as HTMLInputElement).value).toBe("Pip");
   const cart = store({ items: [] as string[] }), seen: number[] = [];
   onUpdate(cart, () => void seen.push(cart.items.length));
-  run(block("batch", "beginBatch(cart)"), { cart, apple: "a", pear: "b", beginBatch, commitBatch });
+  run(block("batch", "beginBatch()"), { cart, apple: "a", pear: "b", beginBatch, commitBatch });
   expect(seen).toEqual([0, 2]);
 });

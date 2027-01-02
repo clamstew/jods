@@ -18,7 +18,7 @@ flush(); // Only in a script such as this one. On a page it runs by itself when 
 
 console.log("--- With batch(): the update has run when it returns ---");
 // For code that goes on with what the subscribers did, for example to put the focus into a field that is new on the page
-batch(user, () => {
+batch(() => {
   user.name = "Tim Quercus";
   user.preferences.fontSize = 16;
 });

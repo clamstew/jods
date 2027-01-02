@@ -74,7 +74,7 @@ describe("json(store) while somebody listens", () => {
     s.rows[0].sub.text = "a";
     json(s.rows[0]); // this makes a new copy of the row. The copy of the list is old, all the same
     expect(text()).toBe(now());
-    batch(s, () => {
+    batch(() => {
       s.rows[1].sub.text = "b";
       expect(text()).toBe(now());
       s.n = 5;

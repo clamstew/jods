@@ -56,7 +56,7 @@ describe("every way to ask for the keys of a store gives the same ones", () => {
     const s = make();
     const off = onUpdate(s, () => void s.soon);
     check(s);
-    batch(s, () => {
+    batch(() => {
       s.soon = computed(() => s.a);
       delete s.list;
       check(s);

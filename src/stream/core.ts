@@ -171,7 +171,7 @@ export function stream<T extends StoreState>(
     };
 
     if (coalesce) {
-      runBatch(store as Store<T>, applyAll);
+      runBatch(applyAll);
     } else {
       applyAll();
     }

@@ -23,7 +23,7 @@ export function move(id: string, by: 1 | -1) {
   const from = list.items.findIndex((item) => item.id === id);
   const to = from + by;
   if (to < 0 || to >= list.items.length) return;
-  batch(list, () => {
+  batch(() => {
     const [item] = list.items.splice(from, 1);
     list.items.splice(to, 0, item);
   });

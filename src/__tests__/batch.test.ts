@@ -22,7 +22,7 @@ describe("batch operations", () => {
     mockSubscriber.mockClear();
 
     // Just perform the batch operation
-    batch(testStore, () => {
+    batch(() => {
       testStore.count = 1;
       testStore.name = "Updated";
       testStore.items = ["item1", "item2"];
@@ -49,7 +49,7 @@ describe("batch operations", () => {
     onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       for (let i = 0; i < 1000; i++) {
         testStore.count = i;
       }
@@ -71,7 +71,7 @@ describe("batch operations", () => {
     onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.user.profile.age = 2;
       testStore.user.profile.age = 3;
       testStore.user.profile.age = 4;
@@ -88,9 +88,9 @@ describe("batch operations", () => {
     onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 1;
-      batch(testStore, () => {
+      batch(() => {
         testStore.b = 2;
         testStore.c = 3;
       });
@@ -107,7 +107,7 @@ describe("batch operations", () => {
     onUpdate(testStore, mockSubscriber);
     mockSubscriber.mockClear();
 
-    beginBatch(testStore);
+    beginBatch();
     testStore.x = 1;
     testStore.y = 2;
     commitBatch();
@@ -124,11 +124,11 @@ describe("batch operations", () => {
 
     states.push({ ...json(testStore) });
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 10;
       states.push({ ...json(testStore) });
 
-      batch(testStore, () => {
+      batch(() => {
         testStore.b = 20;
         testStore.c = 30;
         states.push({ ...json(testStore) });
@@ -155,7 +155,7 @@ describe("batch operations", () => {
 
     states.push({ ...json(testStore) });
 
-    beginBatch(testStore);
+    beginBatch();
     testStore.x = 100;
     states.push({ ...json(testStore) });
 
@@ -175,7 +175,7 @@ describe("batch operations", () => {
   it("should handle property deletion in batch", () => {
     const testStore = store({ a: 1, b: 2, c: 3, d: 4 });
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 10;
       delete (testStore as any).b;
       testStore.c = 30;
@@ -191,12 +191,10 @@ describe("batch operations", () => {
   it("should properly track isBatchActive status", () => {
     expect(isBatchActive()).toBe(false);
 
-    const testStore = store({ value: 0 });
-
-    batch(testStore, () => {
+    batch(() => {
       expect(isBatchActive()).toBe(true);
 
-      batch(testStore, () => {
+      batch(() => {
         expect(isBatchActive()).toBe(true);
       });
 
@@ -215,7 +213,7 @@ describe("batch operations", () => {
 
     flush();
     expect(() => {
-      batch(testStore, () => {
+      batch(() => {
         testStore.value = 100;
         throw new Error("Test error");
       });
@@ -266,7 +264,7 @@ describe("batch operations", () => {
     expect(testStore.sum).toBe(3);
 
     // Run batch operation
-    batch(testStore, () => {
+    batch(() => {
       testStore.a = 10;
       testStore.b = 20;
 
@@ -280,14 +278,14 @@ describe("batch operations", () => {
 
   it("batches state that contains a BigInt", () => {
     const batched = store({ b: 1n, n: 1 });
-    batch(batched, () => {
+    batch(() => {
       batched.n = 2;
     });
     expect(batched.n).toBe(2);
     expect(batched.b).toBe(1n);
 
     const manual = store({ b: 1n, n: 1 });
-    beginBatch(manual);
+    beginBatch();
     manual.n = 2;
     commitBatch();
     expect(manual.n).toBe(2);
@@ -295,7 +293,7 @@ describe("batch operations", () => {
 
     const afterRead = store({ b: 1n, n: 1 });
     json(afterRead);
-    beginBatch(afterRead);
+    beginBatch();
     afterRead.n = 2;
     commitBatch();
     expect(afterRead.n).toBe(2);
@@ -304,7 +302,7 @@ describe("batch operations", () => {
     const cyclic: { n: number; self?: unknown } = { n: 1 };
     cyclic.self = cyclic;
     const cycleStore = store({ cyclic, n: 1 });
-    batch(cycleStore, () => {
+    batch(() => {
       cycleStore.n = 2;
     });
     expect(cycleStore.n).toBe(2);
@@ -323,7 +321,7 @@ describe("batch operations", () => {
     const batched = store({ obj: throwing, x: 0 });
     let ran = false;
     expect(() => {
-      batch(batched, () => {
+      batch(() => {
         ran = true;
         flush();
         batched.x = 1;
@@ -358,19 +356,7 @@ describe("batch operations", () => {
     flush();
     expect(same).toEqual([1, 5]);
 
-    let beginCalls = 0;
-    const beginStore = store({
-      obj: {
-        get boom() {
-          beginCalls++;
-          flush();
-          throw new Error("boom");
-        },
-      },
-      x: 0,
-    });
-    expect(() => beginBatch(beginStore)).not.toThrow();
-    expect(beginCalls).toBe(0);
+    expect(() => beginBatch()).not.toThrow();
     const afterBegin = store({ count: 0 });
     const beginSeen: number[] = [];
     follow(afterBegin, (state) => {
@@ -395,7 +381,7 @@ describe("batch operations", () => {
       },
       x: 0,
     });
-    batch(quiet, () => {
+    batch(() => {
       quiet.x = 1;
       flush();
     });
@@ -423,11 +409,11 @@ describe("batch operations", () => {
     seen.length = 0;
     reads = 0;
 
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
       s.b = 1;
     });
-    beginBatch(s);
+    beginBatch();
     s.a = 2;
     commitBatch();
 
@@ -442,7 +428,7 @@ describe("batch operations", () => {
   it("a copy from before stays as it was", () => {
     const s = store({ a: 0, rows: [{ n: 1 }] });
     expect(() =>
-      batch(s, () => {
+      batch(() => {
         s.a = 1;
         throw new Error("boom");
       })
@@ -486,7 +472,7 @@ describe("batch operations", () => {
     let finished = false;
     flush();
     expect(() => {
-      batch(batched, () => {
+      batch(() => {
         batched.obj.a = 2;
         finished = true;
       });
@@ -502,14 +488,15 @@ describe("batch operations", () => {
     flush();
     expect(seen).toEqual([0, 1]);
 
-    // Lazy scan moves proxy trap errors from store() to the first interaction,
-    // so beginBatch(manual) throws when it inspects the store root.
+    // beginBatch() does not read a store. The first write does, and a failed copy must not leave the batch open.
     const beginFail = failing();
     const manual = store({ obj: beginFail.obj, x: 0 });
     beginFail.arm();
+    beginBatch();
     expect(() => {
-      beginBatch(manual);
+      manual.obj.a = 2;
     }).toThrow("copy");
+    commitBatch();
     flush();
     expect(isBatchActive()).toBe(false);
     const afterBegin = store({ count: 0 });
@@ -517,7 +504,7 @@ describe("batch operations", () => {
     follow(afterBegin, (state) => {
       beginSeen.push(state.count);
     });
-    batch(afterBegin, () => {
+    batch(() => {
       afterBegin.count = 1;
     });
     afterBegin.count = 2;
@@ -531,9 +518,9 @@ describe("batch operations", () => {
     const seen: Array<{ x: number; y: number }> = [];
     follow(s, (c) => seen.push({ x: c.x, y: c.y }));
     try {
-      batch(s, () => {
+      batch(() => {
         try {
-          batch(s, () => {
+          batch(() => {
             s.x = 1;
             throw new Error("inner");
           });
@@ -556,7 +543,7 @@ describe("batch operations", () => {
     follow(s, (c) => seen.push([c.n, c.m]));
     flush();
     try {
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
         flush();
         commitBatch();
@@ -570,7 +557,7 @@ describe("batch operations", () => {
     flush();
     s.n = 30;
     flush();
-    batch(s, () => {
+    batch(() => {
       s.m = 40;
       flush();
     });
@@ -591,10 +578,10 @@ describe("batch operations", () => {
   it("keeps notifying after a caught batch throw on another store", () => {
     const sa = store({ a: 0 });
     const sb = store({ b: 0 });
-    batch(sa, () => {
+    batch(() => {
       sa.a = 1;
       try {
-        batch(sb, () => {
+        batch(() => {
           sb.b = 1;
           throw new Error("b-err");
         });
@@ -628,7 +615,7 @@ describe("batch operations", () => {
     follow(a, (state) => seenA.push(state.n));
     seenA.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.n = 1;
       expect(seenA).toEqual([]);
       b.n = 4;
@@ -659,7 +646,7 @@ describe("batch operations", () => {
     });
     seen.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.n = 1;
       b.n = 5;
       flush();
@@ -677,9 +664,9 @@ describe("batch operations", () => {
     follow(s, (c) => seen.push({ x: c.x, y: c.y }));
     seen.length = 0;
 
-    batch(s, () => {
+    batch(() => {
       try {
-        batch(s, () => {
+        batch(() => {
           s.x = 1;
           throw new Error("inner");
         });
@@ -713,10 +700,10 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    batch(sa, () => {
+    batch(() => {
       sa.a = 1;
       try {
-        batch(sb, () => {
+        batch(() => {
           sb.b = 1;
           throw new Error("b-err");
         });
@@ -754,7 +741,7 @@ describe("batch operations", () => {
     flush();
 
     expect(() => {
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
         flush();
         throw new Error("outer");
@@ -787,9 +774,9 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    beginBatch(a);
+    beginBatch();
     a.n = 1;
-    beginBatch(b);
+    beginBatch();
     b.n = 1;
     a.n = 2;
     expect(seenA).toEqual([]);
@@ -813,9 +800,9 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.n = 1;
-      beginBatch(b);
+      beginBatch();
       b.n = 1;
       expect(seenA).toEqual([]);
       expect(seenB).toEqual([]);
@@ -841,9 +828,9 @@ describe("batch operations", () => {
     seenA.length = 0;
     seenB.length = 0;
 
-    batch(a, () => {
+    batch(() => {
       a.a = 1;
-      batch(b, () => {
+      batch(() => {
         b.b = 1;
         b.b = 2;
       });
@@ -865,9 +852,9 @@ describe("batch operations", () => {
     seenB.length = 0;
 
     expect(() => {
-      batch(a, () => {
+      batch(() => {
         a.x = 1;
-        beginBatch(b);
+        beginBatch();
         b.y = 1;
         throw new Error("boom");
       });
@@ -889,10 +876,10 @@ describe("batch operations", () => {
     follow(b, (state) => seenB.push(state.y));
     seenB.length = 0;
 
-    beginBatch(b);
+    beginBatch();
     b.y = 1;
     expect(() => {
-      batch(a, () => {
+      batch(() => {
         a.x = 1;
         throw new Error("boom");
       });
@@ -912,15 +899,15 @@ describe("batch operations", () => {
     const other = store({ n: 0 });
 
     for (let i = 1; i <= 5; i++) {
-      batch(s, () => {
+      batch(() => {
         s.n = i;
       });
       expect(isBatchActive()).toBe(false);
     }
 
-    beginBatch(s);
+    beginBatch();
     s.n = 6;
-    beginBatch(other);
+    beginBatch();
     other.n = 1;
     commitBatch();
     expect(isBatchActive()).toBe(true);
@@ -928,16 +915,16 @@ describe("batch operations", () => {
     expect(isBatchActive()).toBe(false);
 
     expect(() => {
-      batch(s, () => {
+      batch(() => {
         s.n = 7;
         throw new Error("outer");
       });
     }).toThrow("outer");
     expect(isBatchActive()).toBe(false);
 
-    batch(s, () => {
+    batch(() => {
       try {
-        batch(s, () => {
+        batch(() => {
           throw new Error("inner");
         });
       } catch {}

@@ -18,7 +18,7 @@ import type { HistoryOptions } from "./types";
  *
  * What one turn of your code writes is one step. Text typed into one field is one step, until a
  * pause of a second or another write. `render()` follows `canUndo` and `canRedo`.
- * `batch(notes, fn)` from `jods/batch` checks `notes`, then `flush()`: every store, not only `notes`.
+ * `batch(fn)` from `jods/batch` runs `fn`, then `flush()`: every store.
  */
 export function history<T extends StoreState>(
   store: T & Store<T>,

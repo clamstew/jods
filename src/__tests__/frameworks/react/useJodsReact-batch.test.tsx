@@ -35,7 +35,7 @@ const todoStore = store<TodoStore>({
 
 // Actions that use batching - from the documentation example
 function addTodo(text: string) {
-  batch(todoStore, () => {
+  batch(() => {
     todoStore.loading = true;
     todoStore.todos = [
       ...todoStore.todos,
@@ -46,7 +46,7 @@ function addTodo(text: string) {
 }
 
 function toggleTodo(id: number) {
-  batch(todoStore, () => {
+  batch(() => {
     todoStore.todos = todoStore.todos.map((todo) =>
       todo.id === id ? { ...todo, completed: !todo.completed } : todo
     );
@@ -165,7 +165,7 @@ describe("React Batching Integration", () => {
     // Add a todo first
     act(() => {
       // Simulate addTodo with a fixed ID for testing
-      batch(todoStore, () => {
+      batch(() => {
         todoStore.todos = [{ id: 123, text: "Test Todo", completed: false }];
       });
     });
@@ -217,7 +217,7 @@ describe("React Batching Integration", () => {
 
     // Perform a batch operation
     act(() => {
-      batch(todoStore, () => {
+      batch(() => {
         todoStore.loading = true;
         todoStore.todos = [{ id: 1, text: "Test", completed: false }];
         todoStore.loading = false;

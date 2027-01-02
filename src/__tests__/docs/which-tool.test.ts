@@ -65,7 +65,7 @@ describe("batch", () => {
     expect(seen).toHaveBeenCalledTimes(0);
     flush();
     expect(seen).toHaveBeenCalledTimes(1);
-    batch(s, () => { s.a = 2; s.b = 2; s.c = 2; });
+    batch(() => { s.a = 2; s.b = 2; s.c = 2; });
     expect(seen).toHaveBeenCalledTimes(2);
   });
 });

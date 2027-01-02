@@ -84,11 +84,12 @@ flush();
 | Un atributo compuesto en `jods/html`, como `class="row ${names}"` | Los objetos, arrays y Dates de ese atributo guardan su último texto. Un Date cambiado en el sitio ahora actualiza el atributo. Si algo fuera de jods cambia `class` y el array enlazado no ha cambiado, jods ya no vuelve a poner la clase |
 | Un Symbol usado como texto en `jods/html` | Se muestra como `Symbol(description)` en lugar de lanzar un error |
 | `batch()`, para que los suscriptores se ejecuten una vez | Ya no hace falta para eso. Novedad: cuando termina, la página también está dibujada. Úsalo donde la línea siguiente necesita la página nueva, por ejemplo para enfocar un campo nuevo |
+| `batch(store, fn)` y `beginBatch(store)` | `batch(fn)` y `beginBatch()`. El argumento del store ya no está |
 | `useJods()` u `onUpdate()` que lee un elemento de una lista | Se ejecuta cuando cambia cualquier lugar de esa lista, así que algo más a menudo |
 | `jobs.shift() === job`, o `structuredClone(jobs.shift())` | Lo que devuelven `shift()`, `pop()` y `splice()` sigue siendo parte del store, igual que `jobs[0]`. Puedes cambiarlo y volver a ponerlo. Compara un `id`, y usa `json(row)` para una copia |
 | `store()` con un Proxy anidado cuyas trampas lanzan un error | En la compilación de producción, `store()` vuelve. El error sale del primer uso del store |
 
-En producción, `store()` copia las propiedades de la raíz y espera al primer uso, como una lectura, una escritura, `onUpdate()`, `json()`, `beginBatch()` o `batch()`, para inspeccionar el estado anidado tal como está entonces. El primer uso copia los objetos congelados o sellados y enlaza los stores anidados, y entonces salen los errores de inspeccionar proxies anidados, mientras que los errores al leer las propiedades de la raíz siguen ocurriendo en `store()`. Un getter de un objeto anidado mutable solo se ejecuta cuando se lee esa propiedad. La inspección sí ejecuta un getter de un índice de un array anidado, y un getter de un objeto congelado o sellado. En una compilación que conserva las comprobaciones de desarrollo, la comprobación de serialización se ejecuta dentro de `store()`, y una trampa anidada o un getter de array que lea puede lanzar un error ahí. Las compilaciones publicadas no incluyen esa comprobación.
+En producción, `store()` copia las propiedades de la raíz y espera al primer uso, como una lectura, una escritura, `onUpdate()` o `json()`, para inspeccionar el estado anidado tal como está entonces. El primer uso copia los objetos congelados o sellados y enlaza los stores anidados, y entonces salen los errores de inspeccionar proxies anidados, mientras que los errores al leer las propiedades de la raíz siguen ocurriendo en `store()`. Un getter de un objeto anidado mutable solo se ejecuta cuando se lee esa propiedad. La inspección sí ejecuta un getter de un índice de un array anidado, y un getter de un objeto congelado o sellado. En una compilación que conserva las comprobaciones de desarrollo, la comprobación de serialización se ejecuta dentro de `store()`, y una trampa anidada o un getter de array que lea puede lanzar un error ahí. Las compilaciones publicadas no incluyen esa comprobación.
 
 En la compilación de desarrollo, `store()` mira el store nuevo, y esa mirada es el primer uso. Si la inspección lanza un error, esa mirada no lo vuelve a lanzar.
 
@@ -499,13 +500,13 @@ cart.batch(() => {
 // Ahora
 import { batch } from "jods/batch";
 
-batch(cart, () => {
+batch(() => {
   cart.items = [];
   cart.coupon = "";
 });
 ```
 
-`cart.beginBatch()` y `cart.commitBatch()` pasan a ser `beginBatch(cart)` y `commitBatch()`, desde el mismo sitio.
+`cart.beginBatch()` y `cart.commitBatch()` pasan a ser `beginBatch()` y `commitBatch()`, desde el mismo sitio. En 7.0, `batch()` y `beginBatch()` no toman un store.
 
 ## Desde la versión 1 {#from-version-1}
 

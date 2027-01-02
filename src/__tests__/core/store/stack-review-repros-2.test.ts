@@ -101,7 +101,7 @@ describe("stack review repros (wave 2)", () => {
     (c2 as any).set = function (this: { b: number }, v: number) {
       this.b = v;
     };
-    batch(s2, () => {
+    batch(() => {
       s2.sum = c2;
     });
     expect(json(s2).sum).toBe(1);
@@ -121,7 +121,7 @@ describe("stack review repros (wave 2)", () => {
       bn++;
     });
     bn = 0;
-    batch(s, () => {
+    batch(() => {
       s.a = 2;
     });
     flush();
@@ -193,7 +193,7 @@ describe("stack review repros (wave 2)", () => {
     flush();
     n = 0;
     flush();
-    batch(s, () => {
+    batch(() => {
       s.b = 3;
       flush();
     });

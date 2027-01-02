@@ -288,7 +288,7 @@ describe("jods/history reactive navigation", () => {
     });
 
     expect(seen).toEqual([[0, 0, false]]);
-    batch(s, () => {
+    batch(() => {
       s.count = 1;
       s.count = 2;
       s.count = 3;
@@ -318,7 +318,7 @@ describe("jods/history reactive navigation", () => {
       fromSubscribe.push([s.count, h.canUndo]);
     });
 
-    batch(s, () => {
+    batch(() => {
       s.count = 1;
     });
     flush();
@@ -352,7 +352,7 @@ describe("jods/history reactive navigation", () => {
       seen.push(h.currentIndex);
     });
 
-    batch(s, () => {
+    batch(() => {
       s.n = 1;
       s.n = 2;
       s.n = 3;

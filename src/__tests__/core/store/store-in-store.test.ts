@@ -167,7 +167,7 @@ describe("a store inside a store", () => {
     const { see } = readers(() => [s.box.double, s.box.more ?? null]);
     box.a++;
     await see([4, null]);
-    batch(box, () => {
+    batch(() => {
       box.a = 5;
       box.more = 1;
     });
@@ -223,7 +223,7 @@ describe("a store inside a store", () => {
     expect(json(s)).toEqual({ list: [{ n: 1, double: 2 }], first: 0, sum: 3 });
     item.n = 2;
     expect(json(s)).toEqual({ list: [{ n: 2, double: 4 }], first: 0, sum: 5 });
-    batch(s, () => {
+    batch(() => {
       item.n = 3;
       expect(json(s).sum).toBe(7);
     });
@@ -372,7 +372,7 @@ describe("a store inside a store", () => {
 
   it("json() and batch() of the inner store work through the parent", () => {
     const { s, box } = two();
-    batch(s.box, () => {
+    batch(() => {
       s.box.b = 1;
       s.box.b = 0;
     });
@@ -480,8 +480,7 @@ describe("a store inside a store", () => {
       for (let step = 0; step < 15; step++) {
         const kind = pick(6);
         if (kind === 0) {
-          const inBatch = [box, other, s][pick(3)];
-          batch(inBatch, () => {
+          batch(() => {
             write();
             look();
             write();

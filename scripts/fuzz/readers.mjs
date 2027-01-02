@@ -122,7 +122,7 @@ function program(seed) {
     },
     () => {
       const [o, i] = [anyOuter(), anyInner()];
-      batch(random(2) ? o : i, () => {
+      batch(() => {
         i.n++;
         o.n++;
         i.list.push({ v: 0 });

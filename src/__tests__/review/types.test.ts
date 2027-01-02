@@ -14,7 +14,9 @@ it("only a store is a store", () => {
     useJods(s.user);
     // @ts-expect-error a list from inside of a store
     history(s.list);
-    // @ts-expect-error a number
+    // @ts-expect-error batch(store, fn) is gone: batch takes only the function
+    batch(s, () => {});
+    // @ts-expect-error a number is no function
     batch(5, () => {});
     // @ts-expect-error an object that is no store
     history({ n: 1 });
@@ -40,7 +42,7 @@ it("only a store is a store", () => {
     serve(s.user, { addEventListener() {} });
     save(s, "board.jsonl");
     save(s.user, "user.jsonl");
-    batch(s, () => 1).toFixed();
+    batch(() => 1).toFixed();
     onUpdate(s, () => s.n);
     onUpdate(s.list, () => s.list.length);
     const copy: { n: number } = s;

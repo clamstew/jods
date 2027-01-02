@@ -383,7 +383,7 @@ describe("JodsElement helper (jods/element)", () => {
     flush();
     expect(renders).toBe(1);
     // Same-turn writes coalesce through update(); batch also yields one paint.
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
       s.b = 2;
       s.count++;
@@ -583,7 +583,7 @@ describe("JodsElement helper (jods/element)", () => {
     expect(el.textContent).toBe("10");
   });
 
-  it("batch(store, fn) gives one render", async () => {
+  it("batch(fn) gives one render", async () => {
     const s = store({ a: 0, b: 0 });
     let renders = 0;
     class El extends JodsElement {
@@ -595,7 +595,7 @@ describe("JodsElement helper (jods/element)", () => {
     }
     El.define(uniqueName("je-sbatch"));
     document.body.appendChild(new El());
-    batch(s, () => {
+    batch(() => {
       s.a = 1;
       s.b = 2;
     });

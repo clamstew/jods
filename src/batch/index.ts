@@ -4,26 +4,24 @@
  * Nobody needs this to write several values: who listens hears once of all that one handler writes.
  * It is there for code that goes on with what they did, for example to put the focus into a field that `fn` has shown.
  */
-import type { Store } from "../core/store";
-import { flush, storeOf } from "../core/store/engine";
+import { flush } from "../core/store/engine";
 
 let open = 0;
 /** Opens a batch by hand, until its own commitBatch(). */
-export function beginBatch<T extends object>(store: Store<T>): void {
-  if (!storeOf(store)) throw new TypeError("batch expects a jods store root");
+export function beginBatch(): void {
   open++;
 }
 /** Ends the batch that was opened last. After the outermost one, everybody has heard, and the page is drawn. */
 export function commitBatch(): void {
   if (open && !--open) flush();
 }
-/** Is a batch open, of any store? */
+/** Is a batch open? */
 export function isBatchActive(): boolean {
   return !!open;
 }
 /** Runs `fn` and gives back its result. Everybody who listens hears of the writes in it at its end, and not after all of your code. */
-export function batch<T extends object, R>(store: Store<T>, fn: () => R): R {
-  beginBatch(store);
+export function batch<R>(fn: () => R): R {
+  beginBatch();
   const mine = open;
   try {
     return fn();

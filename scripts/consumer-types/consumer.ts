@@ -144,10 +144,10 @@ reconcileList(
     return row;
   }
 );
-batch(counter, () => {
+batch(() => {
   counter.count = 2;
 });
-beginBatch(counter);
+beginBatch();
 counter.count = 3;
 commitBatch();
 const batching: boolean = isBatchActive();

@@ -11,7 +11,7 @@ You rarely need this page. **Several writes are one update already:** `onUpdate`
 ```js
 import { batch } from "jods/batch";
 
-batch(form, () => {
+batch(() => {
   form.editing = true;
   form.name = "Pip";
 });
@@ -22,7 +22,7 @@ document.querySelector("input").focus(); // the field is there
 
 ## Rules
 
-- **The first argument is a store,** not an object inside it. Anything else throws a `TypeError`.
+- **`batch()` takes the function only.** Writes to every store in it are one update.
 - **`batch()` returns** what your function returns.
 - **If your function throws,** the writes made before stay, everybody hears of them, and you get the error.
 - **An `async` function** counts only up to its first `await`.
@@ -33,7 +33,7 @@ document.querySelector("input").focus(); // the field is there
 ```js
 import { beginBatch, commitBatch } from "jods/batch";
 
-beginBatch(cart);
+beginBatch();
 cart.items.push(apple);
 cart.items.push(pear);
 commitBatch(); // everybody has heard

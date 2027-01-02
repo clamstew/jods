@@ -13,9 +13,9 @@ const quiet = { skipInitialCall: true };
 
 describe("assign inside a batch (#273)", () => {
   it.each([
-    ["batch", (s: any, fn: () => void) => void batch(s, fn)],
+    ["batch", (s: any, fn: () => void) => void batch(fn)],
     ["beginBatch", (s: any, fn: () => void) => {
-      beginBatch(s);
+      beginBatch();
       fn();
       commitBatch();
     }],
@@ -43,16 +43,15 @@ describe("assign inside a batch (#273)", () => {
   it("still leaves read-only computed keys alone and runs setters", () => {
     const s: any = store({ n: 1 });
     s.twice = computed(() => s.n * 2);
-    batch(s, () => assign(s, { n: 2, twice: 99 }));
+    batch(() => assign(s, { n: 2, twice: 99 }));
     expect(s.twice).toBe(4);
   });
 
   it("an unrelated store's batch does not hold it back", () => {
-    const a: any = store({ x: 0 });
     const b: any = store({ y: 0 });
     const seen: number[] = [];
     follow(b, (next: any) => void seen.push(next.y), quiet);
-    batch(a, () => {
+    batch(() => {
       assign(b, { y: 1 });
       flush();
       expect(seen).toEqual([1]);
@@ -116,7 +115,7 @@ describe("history.undo() (#273)", () => {
   it("finishes when a subscriber throws, and shows no state in between", () => {
     const s: any = store({ items: [] });
     const h = history(s);
-    batch(s, () => {
+    batch(() => {
       s.selection = { name: "x" };
       s.selectedId = 1;
     });

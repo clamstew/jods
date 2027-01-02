@@ -34,7 +34,7 @@ export function move(id: string, by: 1 | -1) {
   if (!other) return;
   const from = list.items.findIndex((item) => item.id === id);
   const to = list.items.findIndex((item) => item.id === other.id);
-  batch(list, () => {
+  batch(() => {
     const [item] = list.items.splice(from, 1);
     list.items.splice(to, 0, item);
   });

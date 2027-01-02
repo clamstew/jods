@@ -21,7 +21,6 @@ import { printed } from "../../../test/engineTestUtils";
  */
 describe("computed stale / freshness", () => {
   it("cross-store batch: mid-batch computed read is fresh when peer has subscribers", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -34,7 +33,7 @@ describe("computed stale / freshness", () => {
       void s2.b;
       subSaw = s2.dbl as number;
     });
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
       mid = s2.dbl as number;
     });
@@ -45,7 +44,6 @@ describe("computed stale / freshness", () => {
   });
 
   it("cross-store batch: mid-batch computed stays fresh without peer subscribers", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -53,7 +51,7 @@ describe("computed stale / freshness", () => {
       }),
     });
     let mid: number | undefined;
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
       mid = s2.dbl as number;
     });
@@ -72,7 +70,7 @@ describe("computed stale / freshness", () => {
     onUpdate(s, () => {
       void s.b;
     });
-    batch(s, () => {
+    batch(() => {
       s.b = 5;
       mid = s.dbl as number;
     });
@@ -284,7 +282,7 @@ describe("computed stale / freshness", () => {
     unrelatedRuns = 0;
 
     const beforeUnrelated = s.unrelated;
-    batch(s, () => {
+    batch(() => {
       s.a = 3;
       // Mid-batch reads of unrelated must not recompute.
       expect(s.unrelated).toBe(beforeUnrelated);
@@ -299,7 +297,6 @@ describe("computed stale / freshness", () => {
   });
 
   it("chained inner→outer stays fresh across cross-store batch and multi-write mid-reads", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       inner: computed(function (this: { b: number }) {
@@ -312,7 +309,7 @@ describe("computed stale / freshness", () => {
     expect(s2.outer).toBe(3);
 
     let midOuter: number | undefined;
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
       midOuter = s2.outer as number;
       s2.b = 7;
@@ -634,7 +631,6 @@ describe("computed stale / freshness", () => {
   });
 
   it("cross-store batch: peer subscriber reading only computed is notified", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -647,7 +643,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
     flush();
@@ -841,7 +837,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s, () => {
+    batch(() => {
       s.b = 5;
     });
     flush();
@@ -852,7 +848,6 @@ describe("computed stale / freshness", () => {
   });
 
   it("follow-up write notifies after cross-store batch", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -865,7 +860,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
     flush();
@@ -947,7 +942,6 @@ describe("computed stale / freshness", () => {
   });
 
   it("cross-store batch does not leak stale cur snapshots", () => {
-    const s1 = store({ x: 0 });
     const s2 = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -963,7 +957,7 @@ describe("computed stale / freshness", () => {
     });
     seenGlobal.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 5;
     });
     s2.b = 9;
@@ -973,7 +967,6 @@ describe("computed stale / freshness", () => {
     expect(seenGlobal).toContain(5);
 
     const seenAgain: number[] = [];
-    const a = store({ x: 0 });
     const b = store({
       b: 1,
       dbl: computed(function (this: { b: number }) {
@@ -987,10 +980,10 @@ describe("computed stale / freshness", () => {
       seenAgain.push(cur.b);
     });
     seenAgain.length = 0;
-    batch(a, () => {
+    batch(() => {
       b.b = 5;
     });
-    batch(a, () => {
+    batch(() => {
       b.b = 9;
     });
     flush();
@@ -1006,7 +999,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
     flush();
@@ -1033,7 +1026,7 @@ describe("computed stale / freshness", () => {
     seenGlobal.length = 0;
     seenWhole.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
     flush();
@@ -1389,7 +1382,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
     flush();
@@ -1410,7 +1403,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s1.a = 5;
     });
     flush();
@@ -1486,7 +1479,7 @@ describe("computed stale / freshness", () => {
     expect(s.c).toBe(1);
 
     let mid: number | undefined;
-    batch(s, () => {
+    batch(() => {
       delete s.a;
       mid = s.c as number;
     });
@@ -1963,7 +1956,6 @@ describe("computed stale / freshness", () => {
   });
 
   it("peer whole-store subscriber is notified for write inside foreign batch", () => {
-    const s1 = store({ a: 0 });
     const s2 = store({ b: 0 });
     const seen: number[] = [];
     follow(s2, (cur) => {
@@ -1971,7 +1963,7 @@ describe("computed stale / freshness", () => {
     });
     seen.length = 0;
 
-    batch(s1, () => {
+    batch(() => {
       s2.b = 1;
     });
     flush();

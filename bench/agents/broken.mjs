@@ -86,7 +86,7 @@ export const broken = {
     {
       name: "moving is two steps for undo",
       edits: [
-        ["state.ts", "  batch(list, () => {\n", "  ((_: unknown, run: () => void) => run())(batch, () => {\n"],
+        ["state.ts", "  batch(() => {\n", "  ((_: unknown, run: () => void) => run())(batch, () => {\n"],
       ],
       fails: ["undoes and redoes adding and moving"],
     },

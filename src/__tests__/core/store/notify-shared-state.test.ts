@@ -48,7 +48,7 @@ describe("notify subscribers with shared state (#69)", () => {
     follow(testStore, sub);
     sub.mockClear();
 
-    batch(testStore, () => {
+    batch(() => {
       testStore.count = 1;
       testStore.name = "b";
       testStore.count = 2;

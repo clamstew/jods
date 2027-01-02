@@ -207,7 +207,7 @@ describe("useJodsPreact hook", () => {
             "data-testid": "batch-update",
             onClick: () => {
               // Perform a batch update
-              batch(batchStore, () => {
+              batch(() => {
                 batchStore.count += 5;
                 batchStore.message = "Updated";
               });

@@ -50,7 +50,7 @@ describe("mixed ESM/CJS jods/batch and jods/stream", () => {
       const { store } = await import(pathToFileURL(distIndexJs).href);
       const req = createRequire(pathToFileURL(distBatchCjs).href);
       const { batch } = req(distBatchCjs) as {
-        batch: (s: any, fn: () => void) => void;
+        batch: (fn: () => void) => void;
       };
       const s = store({ n: 0 });
       let calls = 0;
@@ -58,7 +58,7 @@ describe("mixed ESM/CJS jods/batch and jods/stream", () => {
         calls++;
       });
       calls = 0;
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
         s.n = 2;
       });
@@ -82,7 +82,7 @@ describe("mixed ESM/CJS jods/batch and jods/stream", () => {
         calls++;
       });
       calls = 0;
-      batch(s, () => {
+      batch(() => {
         s.n = 1;
         s.n = 2;
       });

@@ -73,5 +73,5 @@ it("new and deleted keys, whole objects, computed values and batches still reach
   expect(hear(() => s.fresh++)).toBe("spread");
   expect(hear(() => delete s.fresh)).toBe("keys,spread");
   expect(hear(() => (s.fresh = 1))).toBe("keys,spread");
-  expect(hear(() => batch(s, () => (s.a++, s.other++)))).toBe("key,spread,computed");
+  expect(hear(() => batch(() => (s.a++, s.other++)))).toBe("key,spread,computed");
 });

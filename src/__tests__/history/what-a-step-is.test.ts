@@ -16,7 +16,7 @@ it("a write after undo() is a step of its own, in the same turn and in the same 
     };
     s.n = 1;
     await turn();
-    if (inBatch) batch(s, both);
+    if (inBatch) batch(both);
     else both();
     await turn();
     expect([s.n, ...at(h)]).toEqual([5, true, false, 1, 1]);
