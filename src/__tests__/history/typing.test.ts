@@ -382,6 +382,96 @@ describe("typing and undo", () => {
     expect(seen).toEqual([`cd|${start}ab`, `|${start}ab`, `${start}ab|`, `${start}|`]);
   });
 
+  describe("in a field of one line", () => {
+    /** A real field, which has the text. IME: with an input method, as on most phones. */
+    async function press(item: Item, next: string, inputType: string, data: string | null, isComposing = false) {
+      const field = document.body.appendChild(document.createElement("input"));
+      field.value = item.name;
+      const init = { inputType, data, isComposing, bubbles: true };
+      field.dispatchEvent(new InputEvent("beforeinput", init));
+      field.value = next;
+      field.addEventListener("input", () => (item.name = field.value));
+      field.dispatchEvent(new InputEvent("input", init));
+      flush();
+      field.remove();
+      await tick();
+    }
+    const type = async (item: Item, text: string) => {
+      for (const letter of text) await press(item, item.name + letter, "insertText", letter);
+    };
+    const back = async (item: Item, n = 1) => {
+      while (n--) await press(item, item.name.slice(0, -1), "deleteContentBackward", null);
+    };
+    it("a text that was deleted letter by letter comes back, also when another one was typed", async () => {
+      const { list, h } = setup(), item = list.items[1];
+      list.items[1].name = "";
+      flush();
+      await type(item, "Call");
+      await back(item, 4);
+      expect(item.name).toBe("");
+      h.undo();
+      expect(item.name).toBe("Call");
+      h.redo();
+      expect(item.name).toBe("");
+      await type(item, "Milk");
+      const all = h.currentIndex;
+      await back(item, 4);
+      await type(item, "Tea");
+      expect(h.currentIndex).toBe(all + 1);
+      h.undo();
+      expect(item.name).toBe("Milk");
+    });
+    it("a wrong first letter, or a few at the end, make no step", async () => {
+      const { list, h } = setup(), item = list.items[1];
+      list.items[1].name = "";
+      flush();
+      await type(item, "x");
+      await back(item);
+      await type(item, "Callk");
+      await back(item, 2);
+      h.undo();
+      expect([item.name, h.currentIndex]).toEqual(["", 1]);
+      h.redo();
+      expect(item.name).toBe("Cal");
+    });
+    it("something else that is written while letters go is a step of its own", async () => {
+      const { list, h } = setup(), item = list.items[0];
+      await type(item, "xyz");
+      await back(item, 2);
+      list.items[1].done = true;
+      flush();
+      expect(h.currentIndex).toBe(2);
+      h.undo();
+      expect([item.name, list.items[1].done]).toEqual(["Tentx", false]);
+      h.undo();
+      expect([item.name, h.canUndo]).toEqual(["Tent", false]);
+    });
+    it("with an input method, a text that was selected comes back, and the words stay one step", async () => {
+      const { list, h } = setup(), item = list.items[0];
+      const word = async (from: string, ...texts: string[]) => {
+        document.body.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+        for (const text of texts) await press(item, from + text, "insertCompositionText", text, true);
+      };
+      await word("Tent ", "b", "bi", "big");
+      await word("Tent big ", "r", "red");
+      expect([item.name, h.currentIndex]).toEqual(["Tent big red", 1]);
+      await word("", "R", "Ro", "Rope");
+      expect([item.name, h.currentIndex]).toEqual(["Rope", 2]);
+      h.undo();
+      expect(item.name).toBe("Tent big red");
+      h.undo();
+      expect(item.name).toBe("Tent");
+    });
+    it("Enter ends the step", async () => {
+      const { list, h } = setup(), item = list.items[0];
+      await type(item, "1");
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await type(item, "2");
+      h.undo();
+      expect(item.name).toBe("Tent1");
+    });
+  });
+
   it("a typing mistake that is corrected makes no step in a field of one line", async () => {
     const { list, h } = setup();
     const item = list.items[0];

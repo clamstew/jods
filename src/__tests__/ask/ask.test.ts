@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { action, ask, AskError } from "../../ask";
-import { flush, store } from "../../index";
+import { flush, onUpdate, store } from "../../index";
 
 type Call = { url: string; init: any; answer(body: unknown, status?: number): Promise<void>; fail(): Promise<void> };
 let calls: Call[];
@@ -13,7 +13,7 @@ beforeEach(() => {
   calls = [];
   vi.stubGlobal("fetch", (url: string, init: any) =>
     new Promise((done, stop) => {
-      init.signal.addEventListener("abort", () => stop(init.signal.reason));
+      init.signal.addEventListener("abort", () => stop(init.signal.reason ?? new Error("aborted")));
       calls.push({
         url,
         init,
@@ -111,21 +111,93 @@ test("a mistake in the code is in the console, a failed request is not", async (
   expect([(text.error as AskError).status, text.value]).toEqual([200, undefined]);
 });
 
-test("an action sends once, says how it goes, and can be tried again", async () => {
+test("an action says how it goes, and can be tried again", async () => {
   const form = store({ email: "a@b.c", number: "" });
   const send = action(async (post, note: string) => {
     form.number = (await post<{ number: string }>("/orders", { json: { email: form.email, note } })).number;
-    return true;
   });
-  const first = send("x"), second = send("x");
+  const first = send("x");
   await settle();
   expect([calls.length, send.busy, calls[0].init.method, calls[0].init.body, calls[0].init.headers.get("content-type")]).toEqual([1, true, "POST", '{"email":"a@b.c","note":"x"}', "application/json"]);
   await calls[0].answer({ error: "Sold out" }, 409);
-  expect([await first, await second, send.busy, (send.error as AskError).data.error, form.number]).toEqual([undefined, undefined, false, "Sold out", ""]);
+  expect([await first, send.busy, (send.error as AskError).data.error, form.number]).toEqual([false, false, "Sold out", ""]);
   const again = send("x");
   await settle();
   expect([send.busy, send.error]).toEqual([true, undefined]);
   await calls[1].answer({ number: "7" });
   expect([await again, send.busy, form.number]).toEqual([true, false, "7"]);
   flush();
+});
+
+test("no call of an action is lost, and it is a POST without a body too", async () => {
+  const remove = action((post, id: number) => post(`/remove/${id}`));
+  const both = [remove(1), remove(2)];
+  await settle();
+  expect(calls.map((c) => [c.url, c.init.method])).toEqual([["/remove/1", "POST"], ["/remove/2", "POST"]]);
+  await calls[1].answer(undefined);
+  expect(remove.busy).toBe(true);
+  await calls[0].answer(undefined, 500);
+  expect([await Promise.all(both), remove.busy, !!remove.error]).toEqual([[false, true], false, true]);
+});
+
+test("when a new question fails, the answer to the old one is gone", async () => {
+  const page = store({ user: 1 });
+  const user = ask((get) => get<{ id: number }>(`/user/${page.user}`));
+  await calls[0].answer({ id: 1 });
+  user.again();
+  await settle();
+  await calls[1].answer("", 500);
+  expect([user.value?.id, !!user.error]).toEqual([1, true]);
+  page.user = 2;
+  await settle();
+  await calls[2].answer("", 404);
+  expect([user.value, (user.error as AskError).status, user.busy]).toEqual([undefined, 404, false]);
+});
+
+test("it can go on from its last answer, and does not ask again because of its own", async () => {
+  const page = store({ n: 1 });
+  const all = ask<number[]>(async (get, last = []) => [...last, await get<number>(`/page/${page.n}`)]);
+  await calls[0].answer(1);
+  await settle();
+  page.n = 2;
+  await settle();
+  await calls[1].answer(2);
+  await settle();
+  expect([all.value, calls.length]).toEqual([[1, 2], 2]);
+});
+
+test("every goes on when an answer never comes, and the same answer again is no news", async () => {
+  let drawn = 0;
+  const stock = ask((get) => get<{ n: number }>("/stock"), { every: 5000 });
+  onUpdate({}, () => void (stock.value?.n, drawn++));
+  await calls[0].answer({ n: 1 });
+  const was = drawn;
+  await vi.advanceTimersByTimeAsync(5000);
+  await calls[1].answer({ n: 1 });
+  expect(drawn).toBe(was);
+  await vi.advanceTimersByTimeAsync(5000);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect([(stock.error as AskError).status, stock.value]).toEqual([0, { n: 1 }]);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(calls.length).toBe(4);
+  stock.stop();
+  expect(stock.busy).toBe(false);
+});
+
+test("it says so when each drawing makes a new one, and not when a list of new components does", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const page = store({ n: 1 });
+  onUpdate(store({ list: 0 }), () => {
+    for (let i = 0; i < 50; i++) ask(async () => 1);
+  });
+  expect(log.mock.calls.length).toBe(0);
+  onUpdate(page, () => {
+    void page.n;
+    ask(async () => 1);
+  });
+  for (let i = 0; i < 30; i++) {
+    page.n++;
+    flush();
+  }
+  expect(log.mock.calls.length).toBe(1);
 });

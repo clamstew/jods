@@ -1,0 +1,22 @@
+[
+  {"id":"DRVD8c","version":"jods-told","task":"packing","passed":17,"total":17,"allTokens":242853,"outputTokens":17403,"turns":20,"seconds":78,"lines":124,"tokens":1405,"gzip":16609},
+  {"id":"aoPXfG","version":"jods-eight","task":"packing","passed":17,"total":17,"allTokens":304387,"outputTokens":15794,"turns":24,"seconds":71,"lines":93,"tokens":1032,"gzip":16809},
+  {"id":"axFug8","version":"jods-told","task":"timers","passed":17,"total":17,"allTokens":318006,"outputTokens":31489,"turns":21,"seconds":135,"lines":184,"tokens":2028,"gzip":15252},
+  {"id":"9EMWJB","version":"jods-eight","task":"timers","passed":17,"total":17,"allTokens":671767,"outputTokens":37658,"turns":19,"seconds":169,"lines":210,"tokens":2257,"gzip":9325},
+  {"id":"AZ6tIb","version":"jods-eight","task":"orders","passed":17,"total":17,"allTokens":410748,"outputTokens":29073,"turns":26,"seconds":129,"lines":198,"tokens":2452,"gzip":9834},
+  {"id":"xl5rkN","version":"jods-told","task":"timers","passed":17,"total":17,"allTokens":208366,"outputTokens":23505,"turns":19,"seconds":101,"lines":194,"tokens":2017,"gzip":15172},
+  {"id":"riCB9G","version":"jods-eight","task":"timers","passed":17,"total":17,"allTokens":284337,"outputTokens":24631,"turns":23,"seconds":106,"lines":132,"tokens":1670,"gzip":15398},
+  {"id":"25U5Tk","version":"jods-told","task":"packing","passed":16,"total":17,"allTokens":343649,"outputTokens":21694,"turns":11,"seconds":98,"lines":105,"tokens":1295,"gzip":16542},
+  {"id":"QA4b4r","version":"jods-eight","task":"packing","passed":17,"total":17,"allTokens":288016,"outputTokens":17949,"turns":25,"seconds":79,"lines":80,"tokens":939,"gzip":16808},
+  {"id":"cZ5EI5","version":"jods-eight","task":"orders","passed":17,"total":17,"allTokens":303913,"outputTokens":31260,"turns":10,"seconds":134,"lines":263,"tokens":2560,"gzip":9594},
+  {"id":"bNcGtu","version":"jods-eight","task":"timers","passed":17,"total":17,"allTokens":719422,"outputTokens":25963,"turns":31,"seconds":114,"lines":151,"tokens":1645,"gzip":15465},
+  {"id":"jIboyz","version":"jods-eight","task":"packing","passed":17,"total":17,"allTokens":556457,"outputTokens":21916,"turns":30,"seconds":95,"lines":89,"tokens":1053,"gzip":16819},
+  {"id":"JsR6sL","version":"jods-told","task":"packing","passed":17,"total":17,"allTokens":405787,"outputTokens":21043,"turns":13,"seconds":93,"lines":120,"tokens":1542,"gzip":16653},
+  {"id":"Sye6OO","version":"jods-told","task":"timers","passed":17,"total":17,"allTokens":279814,"outputTokens":23667,"turns":22,"seconds":99,"lines":198,"tokens":2310,"gzip":15287},
+  {"id":"LX1sMc","version":"jods-eight","task":"orders","passed":17,"total":17,"allTokens":540287,"outputTokens":28572,"turns":17,"seconds":126,"lines":249,"tokens":2427,"gzip":9552},
+  {"id":"zCI2mD","version":"jods-eight","task":"packing","passed":17,"total":17,"allTokens":390815,"outputTokens":14150,"turns":16,"seconds":63,"lines":79,"tokens":886,"gzip":16750},
+  {"id":"YNPap0","version":"jods-eight","task":"timers","passed":17,"total":17,"allTokens":392027,"outputTokens":23880,"turns":18,"seconds":103,"lines":103,"tokens":1413,"gzip":15303},
+  {"id":"vKspDN","version":"jods-eight","task":"orders","passed":17,"total":17,"allTokens":356621,"outputTokens":30769,"turns":22,"seconds":130,"lines":247,"tokens":2382,"gzip":9470},
+  {"id":"RYfN80","version":"jods-told","task":"timers","passed":17,"total":17,"allTokens":335650,"outputTokens":28470,"turns":21,"seconds":122,"lines":170,"tokens":1952,"gzip":15962},
+  {"id":"nj7Ckz","version":"jods-told","task":"packing","passed":17,"total":17,"allTokens":416449,"outputTokens":30552,"turns":23,"seconds":131,"lines":132,"tokens":1538,"gzip":16657}
+]

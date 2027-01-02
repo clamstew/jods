@@ -27,7 +27,7 @@ writeFileSync(
   JSON.stringify(
     {
       name: "jods",
-      version: old.version,
+      version: "8.0.0",
       "//": "jods.d.ts is the only page to read: everything is imported from \"jods\", and it has an example for each.",
       type: "module",
       types: "./jods.d.ts",

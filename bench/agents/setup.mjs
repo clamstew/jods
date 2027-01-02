@@ -38,7 +38,11 @@ for (const version of pair || (wanted.length ? wanted : [...allVersions, ...proo
   rmSync(folder, { recursive: true, force: true });
   writeTemplate(version, folder);
   const npm = (...args) => execFileSync("npm", args, { cwd: folder, stdio: "pipe" });
+  // jods 8 is on no registry: JODS_EIGHT is the file that `pnpm pack` made
+  const eight = version === "jods-eight" || version === "jods-one", own = join(folder, "package.json"), said = readFileSync(own, "utf8");
+  if (eight) writeFileSync(own, said.replace('"jods": "8.0.0"', `"jods": "file:${resolve(process.env.JODS_EIGHT)}"`));
   npm("install", "--no-audit", "--no-fund", "--ignore-scripts");
+  writeFileSync(own, said);
   const jods = join(folder, "node_modules/jods");
   if (pair && version === pair[1]) {
     // The same package, with the files that are tested.
@@ -46,11 +50,10 @@ for (const version of pair || (wanted.length ? wanted : [...allVersions, ...proo
     mkdirSync(jods);
     execFileSync("tar", ["xzf", packed, "-C", jods, "--strip-components=1"]);
   }
-  // jods 8 is on no registry: JODS_EIGHT is the file that `pnpm pack` made
-  if (version === "jods-eight" || version === "jods-one") {
-    rmSync(jods, { recursive: true });
-    mkdirSync(jods);
-    execFileSync("tar", ["xzf", resolve(process.env.JODS_EIGHT), "-C", jods, "--strip-components=1"]);
+  // The guide says 8.0. In round 8 the package said 7.0.0, so builders did not trust the guide, and looked up all of it
+  if (eight) {
+    const file = join(jods, "package.json");
+    writeFileSync(file, readFileSync(file, "utf8").replace(/"version": "[^"]*"/, '"version": "8.0.0"'));
   }
   if (version === "jods-one") execFileSync(process.execPath, [join(here, "../../experiments/eight/one/one.mjs"), jods]);
   // jods 7.0.0 with more text in the types, and the same code

@@ -88,6 +88,7 @@ export const contains = (s: StoreSource, v: any, seen?: Map<any, any>): any => {
     if (had) return had;
     seen.set(v, (v = is ? (list ? [...v] : { ...v }) : v));
     if (is) {
+      G.fit?.made(from, v);
       (thawed ||= new WeakMap()).set(v, (seen as any).by);
       if (outer) (seen as any).by.of = new WeakMap([[v, from]]);
     }
@@ -130,7 +131,7 @@ export const G: {
   deep?: number;
   loop?: any[];
   copies?: WeakMap<object, any>;
-  rows?: WeakMap<object, { whole(row: any): any; list(rows: any): any[] }>; // rows: the lists of listOf()
+  fit?: { args(o: any[], k: string, args: any[]): any[]; set(o: any, k: string, old: any, v: any): any; field(o: any, k: string, v: any): any; row(o: any, v: any): any; made(from: any, to: any): void }; // fit: what listOf() makes of a value before it is written
   round: number;
   hint?: (w: Watcher) => void; // hint: in development, a subscriber changes what it reads each time
   live?: { sent(ops: any[]): void; refused(ops: any[], now: (path: any[]) => any): void; twice(to: any, k: any, from: any): void }; // live: hints of jods/live in development
@@ -373,8 +374,7 @@ class Node implements Source {
       if (Array.isArray(o) && mutators.includes(k))
         return (...args: any[]) => {
           // Who compares two rows sees them as everywhere else: a computed value is its result, and `===` works
-          const row = G.rows?.get(o);
-          args = args.map((a) => k === "sort" && a ? (x: any, y: any) => a(this.s.wrap(x), this.s.wrap(y)) : contains(this.s, (row && typeof a === "object" && row.whole(raw(a))) || raw(a)));
+          args = (G.fit?.args(o, k as string, args) || args).map((a) => k === "sort" && a ? (x: any, y: any) => a(this.s.wrap(x), this.s.wrap(y)) : contains(this.s, raw(a)));
           if (process.env.NODE_ENV !== "production") args.forEach((a, i) => (k === "splice" && i < 2) || typeof a === "function" || checkStoreStateSerializable(a, path(this.s, o, o.length + i), this.s));
           note(this, undefined, args);
           const out = v.apply(o, args);
@@ -397,7 +397,7 @@ class Node implements Source {
   set(o: any, k: string, v: any) {
     if (this.s.r) ready(this.s);
     if (typeof k === "symbol") return Reflect.set(o, k, v); // a Symbol key is not in JSON. So nobody hears of it, and it is not saved, sent or taken back
-    const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, list = c && G.rows?.get(c), from = list ? list.list(raw(v)) : (typeof v === "object" && G.rows?.get(o)?.whole(raw(v))) || raw(v);
+    const old = Object.getOwnPropertyDescriptor(o, k), c = old?.value, from = G.fit ? G.fit.set(o, k, c, raw(v)) : raw(v);
     if (from && thawed?.get(c)?.of?.get(c) === from) return true; // the same frozen object again
     v = contains(this.s, from);
     if (process.env.NODE_ENV !== "production") checkStoreStateSerializable(v, path(this.s, o, k), this.s);

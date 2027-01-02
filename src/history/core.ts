@@ -145,17 +145,30 @@ class Turn extends Map<any, [node: any, was: any, had: string[]]> implements Ste
 }
 
 // The last `input` event, seen before any handler. While it runs it has an `eventPhase`, and only typing in a text has an `inputType`.
-let input: any, size = 0, cut = false, line = false, visit = 0; // size: how long the text was before. cut: it pasted, or took more than one letter away. line: it is a field of one line. visit: counts how often somebody left a field
+// old: the text before it, and had: how long it was. cut: it pasted, or took more than one letter away. line: it is a field of one line. empty: nothing is left in it.
+// visit: counts how often somebody left a field, or pressed Enter in it. word: an IME begins with a new word
+let input: any, old = "", had = 0, cut = false, line = false, empty = false, visit = 0, word = false;
 const onInput = (event: any) => {
-  const field = event.composedPath()[0], length = (field.value ?? field.textContent ?? "").length;
-  if (event.type === "focusout") visit++;
-  else if (event.type === "beforeinput") size = length;
-  else {
+  const field = event.composedPath()[0], text: string = field.value ?? field.textContent ?? "", { type } = event;
+  if (type === "focusout" || (type === "keydown" && event.key === "Enter" && !event.isComposing)) visit++;
+  else if (type === "compositionstart") word = true;
+  else if (type === "beforeinput") old = text;
+  else if (type === "input") {
     input = event;
     line = field.localName === "input";
-    // An IME replaces what it shows all the time: that is still the same word
-    cut = !event.isComposing && (event.inputType?.includes("From") || size + (event.data?.length || 0) - length > 1);
-    size = 0;
+    empty = !text;
+    let gone = old.length + (event.data?.length || 0) - text.length;
+    // An IME replaces what it shows all the time: that is still the same word. Only its first letter can replace a text that was selected
+    if (event.isComposing) {
+      let same = 0, end = 0;
+      while (same < text.length && old[same] === text[same]) same++;
+      while (end < text.length - same && old.at(-1 - end) === text.at(-1 - end)) end++;
+      gone = word ? old.length - same - end : 0;
+      word = false;
+    }
+    cut = event.inputType?.includes("From") || gone > 1;
+    had = old.length;
+    old = "";
   }
 };
 
@@ -184,8 +197,17 @@ export class History<T = any> {
   constructor(store: T, { maxEntries = 50, throttleMs = 0, active = true }: HistoryOptions = {}) {
     const { s } = (store as any)[NODE];
     // steps, at: the turns, and how many of them are done. now: the open turn. time: when the last step was written. places: what it changed, if someone typed.
+    // soft: the last step takes letters away that were typed in the step before. Only if none is left it stays a step, so that the text can come back. most: how many letters there were. One or two are a slip
     // kind, typed: how this turn and the last step are typed. 1: letters go, 2: letters come, 0: not typed. going: undo() or redo() writes, or somebody in answer to it
-    let steps: Step[] = [], at = 0, now: any, time = 0, places: any[] = [], stay = -1, kind = 0, typed = 0, going = 0;
+    let steps: Step[] = [], at = 0, now: any, time = 0, places: any[] = [], stay = -1, kind = 0, typed = 0, going = 0, soft = false, most = 0;
+    const firm = () => {
+      if (soft && steps[at - 2]) {
+        steps[at - 2].join(steps[at - 1]);
+        steps.splice(--at, 1);
+        typed = 2;
+      }
+      soft = false;
+    };
     const open = () => +!!(now && !G.out && now.open());
     /** Who reads `canUndo` and so on has to look again. */
     const news = () => (G.gen++, due(cell));
@@ -207,8 +229,9 @@ export class History<T = any> {
       // It came from outside. Saving puts it into the steps too, or undo would take it back
       if (G.out) {
         turn.open();
-        const done = at;
+        const done = at, all = steps.length;
         steps = steps.filter((step, i) => G.out!(step, turn, steps) !== false || (i < done && at--, false));
+        if (steps.length < all) soft = false;
       }
       // Something was written. In a store that was inside of this one before, it is no step here
       else if (open() && turn.shows()) {
@@ -218,8 +241,13 @@ export class History<T = any> {
           const all = kind ? turn.at() : [], again = ([o, k]: any) => places.some((x) => x[0] === o && x[1] === k);
           // Someone goes on typing, in the same place
           // In a field of one line until it is left. In a longer text a pause ends the step, and so does a change of direction. Text that is replaced in one go can always be taken back
-          if (last && !throttleMs && time && typed && kind && all.every(again) && !cut && (line ? stay === visit : typed <= kind && t - time < 1000)) last.join(turn);
-          else {
+          const on = last && !throttleMs && time && typed && kind && all.every(again) && !cut && (line ? stay === visit : typed <= kind && t - time < 1000), back = on && line && typed > kind;
+          if (soft && !(on && kind === 1)) firm();
+          if (on && !back) {
+            steps[at - 1].join(turn);
+            if (empty && most > 2) soft = false;
+            if (line) typed = kind;
+          } else {
             steps.length = at;
             steps.push(turn);
             if (steps.length > maxEntries) steps.shift();
@@ -228,6 +256,8 @@ export class History<T = any> {
             typed = kind > 1 && all.some((x: any) => x[2] === "" && again(x)) ? 0 : kind;
             places = all;
             stay = visit;
+            soft = !!back;
+            most = had;
           }
           time = t;
         }
@@ -244,6 +274,7 @@ export class History<T = any> {
     const flush = () => {
       if (G.due) tell();
       end();
+      firm();
       time = 0; // who goes on typing begins a new step
     };
     const go = (to: (at: number) => number) => {
@@ -291,9 +322,7 @@ export class History<T = any> {
     for (const k in own) Object.defineProperty(this, k, { value: own[k], writable: true, configurable: true });
     if (active) {
       const g = top(s);
-      globalThis.addEventListener?.("beforeinput", onInput, true);
-      globalThis.addEventListener?.("input", onInput, true);
-      globalThis.addEventListener?.("focusout", onInput, true);
+      for (const type of ["beforeinput", "input", "focusout", "keydown", "compositionstart"]) globalThis.addEventListener?.(type, onInput, true);
       (g.i ||= new Set()).add(note);
       (g.h ||= new Set()).add(end);
     }

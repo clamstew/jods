@@ -30,7 +30,7 @@ todos.items.push({ text: "Milk" }); // { id: "…", text: "Milk", done: false }
 type Todo = (typeof todos.items)[number];
 ```
 
-Every row is whole and has an `id` of its own, also one that was saved. A first value of `null as number | null` allows both.
+Every row is whole and has an `id` of its own, also one that was saved. A first value of `null as number | null` allows both. A copy of a row gets an `id` of its own.
 
 ## Derived values
 
@@ -170,7 +170,7 @@ users.error; // why the last try failed
 users.again(); // asks again
 ```
 
-It asks at once, and again when something changes that it read before its first `await`. `get` is `fetch` that gives the JSON and throws when the answer is not good. `get.wait(300)` waits until nobody has typed for so long. A late answer for an older text is dropped. `ask(fn, { every: 5000 })` asks again 5 seconds after each answer. If that fails, `value` stays.
+It asks at once, and again when something changes that it read before its first `await`. `get` is `fetch` that gives the JSON and throws when the answer is not good. `get.wait(300)` waits until nobody has typed for so long. A late answer for an older text is dropped. `ask(fn, { every: 5000 })` asks again 5 seconds after each answer. If that fails, `value` stays. Make it next to the store, not in a template.
 
 `action()` is for what you send:
 
@@ -180,8 +180,8 @@ const save = action(async (post) => {
   Object.assign(form, { name: "", id });
 });
 
-save(); // while it runs, another call does nothing
-save.busy;
+await save(); // true when it worked. It never throws
+save.busy; // disable the button while this is true
 save.error?.data; // what the server sent with the failure, if it did
 ```
 
@@ -209,4 +209,4 @@ todosHistory.redo();
 todosHistory.canUndo; // also canRedo, both can be read in render()
 ```
 
-All changes of one event are one step. What is typed into a field is one step until the field is left, so write each letter to the store, and do nothing on focus or blur. Both work on the whole store, so keep other state in a store of its own.
+All changes of one event are one step. What is typed into a field is one step until the field is left or Enter is pressed, so write each letter to the store, and do nothing on focus or blur. Both work on the whole store, so keep other state in a store of its own.

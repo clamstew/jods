@@ -1,4 +1,4 @@
-// The table of ROUND-7.md: AGENT_BENCH_DIR=<folder> node bench/agents/least/round-7.mjs [--save]
+// The tables of ROUND-7.md to ROUND-9.md: AGENT_BENCH_DIR=<folder> node bench/agents/least/round-7.mjs [--save runs-7.json]
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readJson, tasks, work } from "../lib.mjs";
@@ -28,4 +28,5 @@ for (const a of versions) for (const b of versions) if (a < b) for (const key of
   const many = Array.from({ length: 10_000 }, () => average(a, key, draw) / average(b, key, draw));
   console.log(`${a} / ${b}, ${key}: ${(average(a, key) / average(b, key)).toFixed(2)} (90%: ${at(many, 0.05).toFixed(2)} to ${at(many, 0.95).toFixed(2)})`);
 }
-if (process.argv.includes("--save")) writeFileSync(join(import.meta.dirname, "runs-7.json"), `[\n${runs.map((run) => `  ${JSON.stringify(run)}`).join(",\n")}\n]\n`);
+const name = process.argv[process.argv.indexOf("--save") + 1];
+if (process.argv.includes("--save")) writeFileSync(join(import.meta.dirname, name || "runs-7.json"), `[\n${runs.map((run) => `  ${JSON.stringify(run)}`).join(",\n")}\n]\n`);

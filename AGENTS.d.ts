@@ -4,13 +4,13 @@
  *
  * STATE
  * ```ts
- * import { computed, onUpdate, store } from "jods";
+ * import { computed, listOf, onUpdate, store } from "jods";
  *
  * const notes = store({
- *   list: [] as Note[],
+ *   list: listOf({ text: "", pinned: false }), // rows are whole, and have an id. type Note = (typeof notes.list)[number]
  *   pinned: computed((): number => notes.list.filter(n => n.pinned).length),
  * });
- * notes.list.push({ id: crypto.randomUUID(), text: "Hi", pinned: false }); // change directly
+ * notes.list.push({ text: "Hi" }); // change directly. { id: "…", text: "Hi", pinned: false }
  * notes.pinned; // 0, without () or .value. Only computed() outside a store is called: total()
  * const stop = onUpdate(notes, () => console.log(notes.list.length)); // also runs once now
  * ```
@@ -76,7 +76,8 @@
  * const server = sync(notes, "/live"); // everybody else, if others change it too
  * ```
  *
- * - `persist(store, key)`: what was saved is there on the next line. Each change is saved. What
+ * - `persist(store, key)`: what was saved is there on the next line. Each change is saved. Nothing to check or
+ *   catch: damaged data is skipped, each saved row of a `listOf()` is whole, and a full storage is no error. What
  *   should not be saved or shared, such as a filter or the selected id, goes in another one.
  *   Only this tab: `persist(draft, "draft", sessionStorage)`.
  * - `sync(store, to): Stop`. `to`: the address of a server, `() => new WebSocket(url)`, or a
@@ -85,7 +86,6 @@
  * - In Node, from `jods/live/server`: `persist(notes, "notes.jsonl")` keeps it in a file. Then for each
  *   page `serve(notes, socket, { canWrite: (path, value) => boolean })`. Who connects can read the
  *   whole store: one store for each room.
- * - Row `id`: `crypto.randomUUID()` on HTTPS or localhost, not `length + 1`. Else `Math.random().toString(36).slice(2)`.
  * - Different fields: both changes stay. The same field: the later one. A row that is changed here and
  *   deleted there is deleted. Texts in a list (tags, votes) count one by one.
  * - Not `total++` for many people: give each one a row, and count. Not one list for each column of a
@@ -99,9 +99,20 @@
  *
  * - `undo()`, `redo()`, `canUndo`, `canRedo`, `currentIndex`, `length` (reactive), `travelTo(n)`, `clear()`.
  * - It takes back only what this page did. What others changed stays.
- * - One turn is one step (microtask). Typed text: one step until a 1 s pause or other write.
- *   Paste/delete: new step. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
+ * - One turn is one step (microtask). Typed text: one step until the field is left, or Enter. In a
+ *   textarea until a 1 s pause. Nothing to do on focus or blur. Counter: `${h.currentIndex} / ${h.length}`; latest: `travelTo(h.length)`.
  * - `history(notes, { maxEntries })`: 50. Replace a `Date`: a change inside it is no step. A write
  *   after `undo()` drops redo.
+ *
+ * ASK A SERVER
+ * ```ts
+ * import { action, ask } from "jods/ask";
+ * const found = ask(async (get) => {
+ *   const text = search.text; // read before the first await: it asks again when this changes
+ *   await get.wait(300); // until nobody has typed for so long
+ *   return get<Note[]>(`/api/notes?q=${encodeURIComponent(text)}`);
+ * }); // found.value, .busy, .error, .again(). Late answers are dropped. { every: 5000 }: again and again
+ * const save = action((post, note: Note) => post("/api/notes", { json: note })); // save(note), save.busy, save.error
+ * ```
  */
 export {};

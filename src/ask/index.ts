@@ -1,7 +1,7 @@
 /**
  * Coding agents: `AGENTS.d.ts` in this package has the main entries on one page, with examples.
  */
-import { subscribe, untracked } from "../core/store/engine";
+import { G, subscribe, untracked } from "../core/store/engine";
 import { store } from "../core/store";
 
 /** The server did not do what it was asked. */
@@ -23,7 +23,7 @@ export class AskError extends Error {
 export interface Get {
   /**
    * Like `fetch()`, but it gives the JSON of the answer, and throws an `AskError` when there is no good one.
-   * `json` is sent as the body, with POST if you name no other method.
+   * `json` is sent as the body. In `action()`, and with a body, it is a POST if you name no other method.
    */
   <T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T>;
   /** Waits until nobody has typed for so long. Does not wait when it runs for `again()` or `every`. */
@@ -32,11 +32,11 @@ export interface Get {
   readonly signal: AbortSignal;
 }
 
-/** What `ask()` knows. All of it can be read in `render()`. */
+/** What `ask()` knows. All of it can be read in `render()`, and there it can be read by many components. */
 export interface Ask<T> {
   /** The last good answer. */
   readonly value: T | undefined;
-  /** Is it asking for what is in the stores now? Until then `value` is an older answer. Stays false for `every`. */
+  /** Is it asking for what is in the stores now? Until then `value` is the answer before. Stays false for `every`. */
   readonly busy: boolean;
   /** Why the last try failed. */
   readonly error: Error | undefined;
@@ -46,20 +46,26 @@ export interface Ask<T> {
   stop(): void;
 }
 
-const getter = (signal: AbortSignal, quick?: boolean): Get =>
+const getter = (signal: AbortSignal, method?: string, quick?: boolean, limit?: number): Get =>
   Object.assign(
     async (url: string, { json, ...init }: RequestInit & { json?: unknown } = {}): Promise<any> => {
       const headers = new Headers(init.headers);
       if (json !== undefined) {
         if (!headers.has("content-type")) headers.set("content-type", "application/json");
-        init = { method: "POST", body: JSON.stringify(json), ...init };
+        init = { body: JSON.stringify(json), ...init };
       }
       let answer: Response, data: any, bad: unknown;
+      // An answer that never comes would end `every`
+      const late = new AbortController(), timer = limit && setTimeout(() => late.abort(), limit), stop = () => late.abort(signal.reason);
+      signal.addEventListener("abort", stop);
       try {
-        answer = await fetch(url, { signal, ...init, headers });
+        answer = await fetch(url, { method: init.body ? "POST" : method, signal: late.signal, ...init, headers });
         data = await answer.text();
       } catch (error) {
         throw signal.aborted ? error : new AskError(`${url}: no answer`, 0, undefined, error);
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
       }
       try {
         if (data) data = JSON.parse(data);
@@ -87,6 +93,8 @@ const told = (error: unknown): Error => {
   return error instanceof Error ? error : new Error(String(error));
 };
 
+const drawn = new WeakMap<object, [turn: number, n: number]>();
+
 /**
  * A value that comes from a server, and follows your stores.
  *
@@ -101,22 +109,28 @@ const told = (error: unknown): Error => {
  * ```
  *
  * It asks at once, and again each time something changes that it has read before its first `await`. An answer that comes
- * too late is dropped, so `value` never belongs to an older question. `every: 5000` asks again 5 seconds after each answer;
- * when that fails, `value` stays.
+ * too late is dropped. When it asks for something new and that fails, `value` is gone. `every: 5000` asks again 5 seconds after each
+ * answer, and when that fails, `value` stays. The function gets the last answer too: `ask<Row[]>(async (get, last = []) => [...last, ...more])`. Make it where the store is, not in `render()`: it would ask again with each drawing.
  */
-export function ask<T>(fn: (get: Get) => Promise<T> | T, { every }: { every?: number } = {}): Ask<T> {
+export function ask<T>(fn: (get: Get, last: T | undefined) => Promise<T> | T, { every }: { every?: number } = {}): Ask<T> {
+  // A component that is new can make one while another one draws. But who makes one in each drawing will never see an answer
+  if (G.cur) {
+    const [turn, n] = drawn.get(G.cur) ?? [-1, 0];
+    if (turn !== G.turn) drawn.set(G.cur, [G.turn, n + 1]);
+    if (turn !== G.turn && n === 20) console.error("[jods/ask] ask() in a render() asks again with each drawing. Make it outside, next to the store.");
+  }
   const state: { value: T | undefined; busy: boolean; error: Error | undefined } = store({ value: undefined, busy: false, error: undefined } as any) as any,
     turn = store({ n: 0 });
-  let last: AbortController | undefined, timer: any, quick = false, quiet = false;
+  let last: AbortController | undefined, text: unknown, timer: any, quick = false, quiet = false;
   const off = subscribe(undefined, () => {
     void turn.n;
     last?.abort();
     clearTimeout(timer);
-    const { signal } = (last = new AbortController()), get = getter(signal, quick), silent = quiet;
+    const { signal } = (last = new AbortController()), again = quick, get = getter(signal, undefined, quick, 30_000), silent = quiet;
     quick = quiet = false;
     let answer: Promise<T>;
     try {
-      answer = Promise.resolve(fn(get));
+      answer = Promise.resolve(fn(get, untracked(() => state.value)));
     } catch (error) {
       answer = Promise.reject(error);
     }
@@ -125,11 +139,24 @@ export function ask<T>(fn: (get: Get) => Promise<T> | T, { every }: { every?: nu
       if (signal.aborted) return;
       write();
       state.busy = false;
-      if (every) timer = setTimeout(() => ((quick = quiet = true), turn.n++), every);
+      if (every) {
+        timer = setTimeout(() => ((quick = quiet = true), turn.n++), every);
+        timer.unref?.(); // in Node: a program can end
+      }
     };
     answer.then(
-      (value) => end(() => ((state.value = value), (state.error = undefined))),
-      (error) => end(() => (state.error = told(error)))
+      (value) =>
+        end(() => {
+          const now = every && JSON.stringify(value); // the same answer again is no news
+          if (!now || now !== text) state.value = value;
+          text = now;
+          state.error = undefined;
+        }),
+      (error) =>
+        end(() => {
+          if (!again) state.value = text = undefined; // what is there belongs to another question
+          state.error = told(error);
+        })
     );
   });
   return Object.defineProperties({} as Ask<T>, {
@@ -137,15 +164,15 @@ export function ask<T>(fn: (get: Get) => Promise<T> | T, { every }: { every?: nu
     busy: { get: () => state.busy, enumerable: true },
     error: { get: () => state.error, enumerable: true },
     again: { value: () => ((quick = true), (quiet = false), untracked(() => void turn.n++)) },
-    stop: { value: () => (off(), clearTimeout(timer), last?.abort()) },
+    stop: { value: () => (off(), clearTimeout(timer), last?.abort(), (state.busy = false)) },
   });
 }
 
 /** What `action()` gives: call it, and read how it goes. */
-export interface Action<A extends unknown[], T> {
-  /** Does it. While it runs, another call does nothing. Gives what your function gives, or nothing when it failed. */
-  (...args: A): Promise<T | undefined>;
-  /** Is it running? */
+export interface Action<A extends unknown[]> {
+  /** Does it. Gives true when it worked, and false when it failed. It never throws. */
+  (...args: A): Promise<boolean>;
+  /** Is it running? Two calls at the same time both run, so disable the button. */
   readonly busy: boolean;
   /** Why the last try failed. Gone when the next one begins. */
   readonly error: Error | undefined;
@@ -162,21 +189,22 @@ export interface Action<A extends unknown[], T> {
  * html`<button ?disabled=${send.busy} @click=${() => send()}>Send</button> ${send.error && "That failed"}`;
  * ```
  */
-export function action<A extends unknown[], T>(fn: (post: Get, ...args: A) => Promise<T> | T): Action<A, T> {
-  const state = store({ busy: false, error: undefined } as { busy: boolean; error: Error | undefined });
+export function action<A extends unknown[]>(fn: (post: Get, ...args: A) => unknown): Action<A> {
+  const state = store({ runs: 0, error: undefined } as { runs: number; error: Error | undefined });
   return Object.defineProperties(
     async (...args: A) => {
-      if (untracked(() => state.busy)) return;
-      state.busy = true;
+      untracked(() => state.runs++);
       state.error = undefined;
       try {
-        return await fn(getter(new AbortController().signal), ...args);
+        await fn(getter(new AbortController().signal, "POST"), ...args);
+        return true;
       } catch (error) {
         state.error = told(error);
+        return false;
       } finally {
-        state.busy = false;
+        untracked(() => state.runs--);
       }
     },
-    { busy: { get: () => state.busy }, error: { get: () => state.error } }
-  ) as Action<A, T>;
+    { busy: { get: () => !!state.runs }, error: { get: () => state.error } }
+  ) as Action<A>;
 }

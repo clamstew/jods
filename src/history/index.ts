@@ -17,9 +17,9 @@ import type { HistoryOptions } from "./types";
  * ```
  *
  * What one turn of your code writes is one step. What somebody types into a field is one step until
- * they leave the field, with all corrections and however long it takes: nothing to do for that on
- * focus or blur. Only text that is replaced in one go (select and type, paste) can be taken back on
- * its own, and in a `<textarea>` a pause of a second begins a new step. `render()` follows `canUndo` and `canRedo`.
+ * they leave the field or press Enter, with all corrections and however long it takes: nothing to do
+ * for that on focus or blur. A text that was deleted or replaced as a whole can be taken back on its
+ * own, and in a `<textarea>` a pause of a second begins a new step. `render()` follows `canUndo` and `canRedo`.
  * `batch(fn)` from `jods/batch` runs `fn`, then `flush()`: every store.
  */
 export function history<T extends StoreState>(

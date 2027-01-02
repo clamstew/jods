@@ -577,7 +577,7 @@ const make = (store: any): Recorder => {
         const fresh = lists.get(l)![2];
         fresh.set(step[0], to === path || fresh.get(step[0])!); // true: it has a new value too
       } else {
-        const old = Object.getOwnPropertyDescriptor(bare(l), step), x = value(p, v, step);
+        const old = Object.getOwnPropertyDescriptor(bare(l), step), is = value(p, v, step), x = G.fit ? G.fit.field(bare(l), step, is) : is;
         if (typeof (old?.get || old?.value) === "function") continue; // a getter stays, also if it was data once. And a computed value, and a method
         if (x === undefined) delete l[step];
         else l[step] = x;
@@ -596,8 +596,8 @@ const make = (store: any): Recorder => {
       note(n);
       o.length = 0;
       for (const x of next) {
-        const row = G.rows?.get(o), is = row ? row.whole(x) : x;
-        if (!row || is) o.push(is);
+        const is = G.fit ? G.fit.row(o, x) : x;
+        if (is !== undefined) o.push(is);
       }
       n.wake();
     }
