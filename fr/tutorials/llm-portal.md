@@ -67,7 +67,7 @@ Dans le [démarrage rapide](https://jods.run/fr/tutorials/quickstart.md), les bo
 ```ts
 // src/stores/chat.ts
 import { store, computed } from "jods";
-import { persist } from "jods/persist";
+import { persist } from "jods/live";
 import { streamMockReply } from "../mock-llm";
 
 export type ChatRole = "user" | "assistant" | "system";
@@ -93,7 +93,7 @@ export const chat = store({
   nextId: 1,
 });
 
-persist(localStorage, chat, { key: "jods-llm-portal" });
+persist(chat, "jods-llm-portal");
 
 // Only true right now, so it is not saved with the chats
 export const status = store({ generating: false });
@@ -202,7 +202,7 @@ export async function sendPrompt(prompt: string) {
 }
 ```
 
-- **`persist`** enregistre le store après chaque changement et le charge à l'ouverture de la page. `status` est un store à part, car « une réponse est en route » n'est plus vrai après un rechargement. Plus de détails dans [Persistance d'état](https://jods.run/fr/state-persistence.md).
+- **`persist`** enregistre le store après chaque changement et le charge à l'ouverture de la page. `status` est un store à part, car « une réponse est en route » n'est plus vrai après un rechargement. Plus de détails dans [Enregistrer et partager](https://jods.run/fr/guides/save-and-share.md).
 - **Les valeurs `computed`** se mettent à jour toutes seules. Pour en lire une, appelez-la : `activeThread()`.
 - **Pour changer des données, changez-les :** `target.content += chunk` suffit pour afficher le mot suivant.
 

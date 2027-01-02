@@ -52,7 +52,7 @@ Ahora cambia un hecho:
 stash.acorns = 10;
 ```
 
-`missing` es 0, `full` es true, y el título de la pestaña dice "Full!". Un instante después lo dice también la página. La línea que hizo el cambio no sabe nada de ellos.
+`missing` es 0, y `full` es true. Un instante después, el título de la pestaña y la página dicen "Full!". La línea que hizo el cambio no sabe nada de ellos.
 
 ## ¿Por qué no hacerlo a mano?
 
@@ -82,7 +82,7 @@ La aplicación se complica con cada cosa nueva en la página. Con reglas y reacc
 
 - **Un solo lugar para cada hecho.** No mantienes `full` al día con `acorns`. Se calcula.
 - **Menos trabajo para el navegador.** jods anota lo que lee cada regla y cada componente, y solo vuelve a ejecutar esos. En React y en Preact, `useJods` sigue la misma regla.
-- **Deshacer, guardar y sincronizar.** Los hechos son un objeto normal, así que [`history`](https://jods.run/es/time-travel-debugging.md), [`persist`](https://jods.run/es/state-persistence.md) y [`sync`](https://jods.run/es/sync/framework-integration.md) pueden registrar, guardar o enviar los cambios.
+- **Deshacer, guardar y sincronizar.** Los hechos son un objeto normal, así que [`history`](https://jods.run/es/time-travel-debugging.md), [`persist`](https://jods.run/es/guides/save-and-share.md) y [`sync`](https://jods.run/es/guides/save-and-share.md#with-everybody-else) pueden registrar, guardar o enviar los cambios.
 - **Menos lugares donde mirar, para ti y para un agente de código.** Para añadir una funcionalidad, cambia un hecho o añade una regla. No hay que buscar todos los lugares que deben enterarse.
 
 ## Tres hábitos

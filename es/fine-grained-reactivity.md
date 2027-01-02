@@ -28,7 +28,7 @@ onUpdate(app, () => console.log(json(app)));
 onUpdate(app, () => console.log(app.count));
 ```
 
-Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar el estado anterior y el nuevo con `diff()`. Un callback que no lee nada del store también se ejecuta después de cada cambio.
+Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar el estado anterior y el nuevo con `diff()`. Un callback que no lee nada del store también se ejecuta cuando algo ha cambiado.
 
 ## Quién lee qué
 
@@ -36,7 +36,7 @@ Usa `json(app)` cuando te interesen todos los cambios, por ejemplo para comparar
 | --- | --- |
 | `render()` en un `JodsElement` | cambia un valor que leyó, una vez para varias escrituras |
 | `computed()` | ha cambiado un valor que leyó, y alguien pide el resultado |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | cambia un valor que leyó, o un `computed()` que leyó da otro valor |
+| `onUpdate(store, fn)` | ha cambiado un valor que leyó, o un `computed()` que leyó da otro valor, una vez para varias escrituras |
 | `useJods(store)` en React, sin selector | cambia un valor que leyó |
 | `useJods(store)` en Preact | cambia un valor que leyó |
 
@@ -59,43 +59,30 @@ Mientras `showDetails` es false, un cambio de `count` no ejecuta esto. Cuando es
 
 Las listas de claves también cuentan. A `Object.keys(app.user)`, a `"age" in app.user` y a la lectura de una clave que aún no existe se les avisa cuando esa clave se añade o se borra.
 
-**Claves Symbol.** jods no sigue las claves Symbol definidas por el usuario. Cambiar, añadir o borrar una clave Symbol no actualiza `computed()`, `onUpdate()`, las listas de claves ni `useJods()` sin selector. Los objetos anidados siguen la misma regla. Un objeto normal bajo una clave Symbol sigue siendo el objeto original, así que cambiar sus propiedades no actualiza nada. Un store de jods anidado bajo una clave Symbol mantiene su propia reactividad.
+**Una lista cuenta como un todo.** Quien lee `app.items[0]` se ejecuta otra vez cuando cualquier lugar de la lista recibe otro elemento, también tras un `push()`. Un cambio dentro de otro elemento, como `app.items[1].done = true`, no cuenta.
 
-Hay excepciones.
-
-- `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. `getState()` conserva las claves Symbol. `JSON.stringify()` y `json()` las dejan fuera.
-- Un selector de React `useJods` que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.
-- `onUpdate()` y `useJods()` sin selector aún siguen todo el store cuando su única lectura es `String(state)` o un símbolo integrado como `Symbol.iterator`.
+**Las claves Symbol** son para tus propias notas. Cambiar una no es un cambio del store: nadie se entera, y `json()` la deja fuera. Un store anidado bajo una clave Symbol conserva sus propios lectores.
 
 ## Conviene saber
 
+- **Se ejecuta cuando tu código termina,** un momento después del cambio. ¿La línea siguiente lo necesita? Llama a [`flush()`](https://jods.run/es/api-reference.md#flush).
 - **Un valor en una variable es una copia.** Después de `const count = app.count`, `count` no cambia nunca. Lee `app.count` donde lo necesites. Un objeto, como `const user = app.user`, sí sigue conectado, hasta que pones otro objeto en su lugar.
-- **No cambies lo que lees.** Un callback de `onUpdate` que cambia una clave que también lee se inicia otra vez a sí mismo. Después de un `await`, esto puede seguir sin fin. Para un valor que depende de otros, usa `computed()`.
+- **No cambies lo que lees.** Un callback de `onUpdate` que cambia una clave que también lee se inicia otra vez a sí mismo, como mucho dos veces más. Después de un `await`, esto puede seguir sin fin. Para un valor que depende de otros, usa `computed()`.
 - **El objeto sigue siendo el mismo.** Después de `app.items.push(1)`, `app.items` es la misma lista. Para notar un cambio así, lee un valor como `app.items.length`.
 - **Lee antes de esperar.** Lo que un callback lee más tarde, por ejemplo después de `await` o en un temporizador, no se anota.
-- **Un error no detiene a los demás.** Si un callback lanza un error, los demás se ejecutan igual, y después el error llega a la línea que hizo el cambio.
+- **Un error no detiene a los demás.** Si un callback lanza un error, los demás se ejecutan igual. El error sale en la consola.
 - **`json(store)` en `render()` lo lee todo,** así que el componente se renderiza tras cada cambio. Lee las claves que muestras. [Qué hacer en su lugar](https://jods.run/es/guides/performance-best-practices.md)
 
 ## Dejar de escuchar
 
-`onUpdate` y `store.subscribe` devuelven una función que los detiene. Esa función tiene `Symbol.dispose`, así que `using` la detiene al salir del bloque:
-
-```js
-import { store } from "jods";
-
-const counter = store({ count: 0 });
-{
-  using stop = counter.subscribe(() => console.log(counter.count));
-  counter.count++;
-}
-```
-
-También puedes llamar a la función:
+`onUpdate` devuelve una función que lo detiene:
 
 ```js
 const stop = onUpdate(app, () => console.log(app.count));
 stop();
 ```
+
+Esa función tiene `Symbol.dispose`, así que `using stop = onUpdate(…)` lo detiene al salir del bloque.
 
 Los componentes y los hooks lo hacen solos.
 

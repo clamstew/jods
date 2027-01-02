@@ -11,9 +11,9 @@ Commencez par le choix par défaut de chaque ligne. Passez à l'outil plus préc
 | Données en direct | rien de spécial | [dessiner une fois par image](#live) | des centaines de messages par seconde changent une longue liste |
 | Formulaire | `.value=${s.x}` avec `@input` | [des champs `name=`](https://jods.run/fr/guides/web-components.md#form-fields), lus à l'envoi | rien d'autre n'a besoin du brouillon pendant la saisie |
 | Valeur dérivée | `computed()` | parcourir [`json(store).list`](https://jods.run/fr/api-reference.md) à l'intérieur | elle a 1 000 lignes ou plus, et le reste du store change moins souvent que la liste |
-| Plusieurs écritures | des écritures simples | [`batch(store, fn)`](https://jods.run/fr/batch.md) | `onUpdate` ou `history` écoute |
+| Plusieurs écritures | des écritures simples | [`flush()`](https://jods.run/fr/api-reference.md#flush) ensuite | la ligne suivante a besoin de la nouvelle page |
 | Annuler | [`history(store)`](https://jods.run/fr/time-travel-debugging.md) | un petit store à part pour ce qui peut être annulé | le store contient plus de 1 000 objets |
-| Enregistrer | [`jods/persist/local`](https://jods.run/fr/state-persistence.md) | [`jods/persist`](https://jods.run/fr/storage-adapters.md) | vous enregistrez sur un serveur, ou il vous faut des clés imbriquées |
+| Enregistrer | [`persist()`](https://jods.run/fr/guides/save-and-share.md) de `jods/live` | ajoutez `sync()` de `jods/live` | d'autres personnes doivent aussi l'avoir |
 
 C'est à partir de 1 000 que nous avons mesuré une différence ; ce n'est pas une limite stricte. Si l'application est rapide, gardez le choix par défaut.
 
@@ -63,7 +63,7 @@ Un custom element se place par défaut à côté du précédent : ajoutez donc `
 
 Donnez à la ligne l'objet lui-même (`.todo=${todo}`). Un changement de `todo.done` ne provoque plus que le rendu de cette ligne.
 
-- **Le prix :** dessiner 1 000 lignes prend jusqu'à un tiers de temps en plus, et demande plus de mémoire. Voir les [Benchmarks](https://jods.run/fr/benchmarks.md#page)
+- **Le prix :** dessiner 1 000 lignes prend 40 ms au lieu de 36 ms, et demande plus de mémoire. Voir les [Benchmarks](https://jods.run/fr/benchmarks.md#page)
 - **Dans une `<table>`**, donnez à la ligne `display: table-row` dans votre CSS, sinon ses cellules ne sont pas alignées
 
 ## Des centaines de changements par seconde {#live}
@@ -88,28 +88,19 @@ Avec 1 000 lignes, dont une change à chaque message, une page acceptait 1 400 m
 
 Si les messages arrivent par [`stream()`](https://jods.run/fr/streaming.md), `throttleMs: 200` y fait la même chose.
 
-## Plusieurs écritures dans un clic font déjà un seul rendu
+## Plusieurs écritures dans un clic font déjà une seule mise à jour
 
 ```js
 save() {
   form.name = "Pip";
   form.age = 4;
-  form.saved = true; // le composant se redessine une fois
+  form.saved = true; // le composant se redessine une fois, un instant plus tard
 }
 ```
 
-`batch()` sert à ceux qui écoutent immédiatement : `onUpdate`, et `history` sans `throttleMs`. Sans lui, ils s'exécutent à chaque écriture. `sync` regroupe déjà les écritures.
+`onUpdate`, `history` et `sync` sont eux aussi prévenus une seule fois, quand votre code a fini. La ligne suivante a besoin de la nouvelle page, par exemple pour donner le focus à un champ qui vient d'apparaître ? Appelez alors [`flush()`](https://jods.run/fr/api-reference.md#flush) après les changements.
 
-```js
-form.subscribe(sendToServer, { skipInitialCall: true });
-
-batch(form, () => {
-  form.name = "Pip";
-  form.age = 4;
-}); // sendToServer s'exécute une fois
-```
-
-`onUpdate(form, sendToServer)` s'exécuterait aussi une fois au début, et enverrait une requête au chargement de la page.
+`onUpdate(form, sendToServer)` s'exécute aussi une fois au début, et enverrait une requête au chargement de la page. [Sautez cette exécution](https://jods.run/fr/upgrading.md#skip-first)
 
 ## Annuler des mots, pas des lettres {#undo}
 

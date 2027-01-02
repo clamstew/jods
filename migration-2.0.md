@@ -6,7 +6,7 @@
 
 :::note
 
-This page is about an old version. To update an app today, see [Upgrading to version 6](https://jods.run/upgrading.md).
+This page is about an old version. To update an app today, see [Upgrading to version 7](https://jods.run/upgrading.md). Saving and sharing are in `jods/live` there: [Save and share](https://jods.run/guides/save-and-share.md).
 
 :::
 

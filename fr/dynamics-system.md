@@ -52,7 +52,7 @@ Changez maintenant un fait :
 stash.acorns = 10;
 ```
 
-`missing` vaut 0, `full` vaut true, et le titre de l'onglet affiche « Full! ». Un instant plus tard, la page aussi. La ligne qui a fait le changement ne sait rien d'eux.
+`missing` vaut 0, et `full` vaut true. Un instant plus tard, le titre de l'onglet et la page affichent « Full! ». La ligne qui a fait le changement ne sait rien d'eux.
 
 ## Pourquoi ne pas le faire à la main ?
 
@@ -82,7 +82,7 @@ L'application se complique à chaque nouvel élément de la page. Avec des règl
 
 - **Un seul endroit pour chaque fait.** Vous n'avez pas à accorder `full` avec `acorns`. Il est calculé.
 - **Moins de travail pour le navigateur.** jods note ce que lit chaque règle et chaque composant, et ne réexécute que ceux-là. Dans React et dans Preact, `useJods` suit la même règle.
-- **Annuler, enregistrer et synchroniser.** Les faits sont un objet ordinaire, donc [`history`](https://jods.run/fr/time-travel-debugging.md), [`persist`](https://jods.run/fr/state-persistence.md) et [`sync`](https://jods.run/fr/sync/framework-integration.md) peuvent noter, enregistrer ou envoyer les changements.
+- **Annuler, enregistrer et synchroniser.** Les faits sont un objet ordinaire, donc [`history`](https://jods.run/fr/time-travel-debugging.md), [`persist`](https://jods.run/fr/guides/save-and-share.md) et [`sync`](https://jods.run/fr/guides/save-and-share.md#with-everybody-else) peuvent noter, enregistrer ou envoyer les changements.
 - **Moins d'endroits où chercher, pour vous et pour un agent de code.** Pour ajouter une fonctionnalité, changez un fait ou ajoutez une règle. Pas besoin de chercher tous les endroits à prévenir.
 
 ## Trois habitudes

@@ -24,7 +24,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Découpez un store quand ses parties ont des vies différentes. Par exemple, gardez dans son propre store ce qui peut être annulé, car `history` et `sync` travaillent sur le store entier que vous leur donnez.
 
-Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. À partir de la 4.7, tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. À partir de la 5.0, `history` et `jods/persist/local` sur `app` remarquent aussi ce changement. Mais annulez, enregistrez et synchronisez `cart` lui-même : une annulation sur `app`, ou son chargement avec `jods/persist`, met une simple copie à la place de `cart`, et les deux ne se suivent plus.
+Un store peut aussi contenir un autre store : `const app = store({ cart, page: 1 })`. Tout ce qui lit `app.cart.items` voit un changement fait avec `cart.items.push(…)`. `history(app)` et `persist(app, "app")` le voient aussi, et ce qu'ils ramènent est aussi dans `cart`.
 
 ## Dériver plutôt que copier
 
@@ -110,7 +110,7 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
-Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement de l'un ne se voit dans l'autre que jusqu'à un rechargement ou une annulation : ce sont alors deux objets.
+Il en va de même pour l'élément sélectionné ou ouvert : gardez son identifiant, pas l'objet. Après `list.selected = list.rows[0]`, un même objet est à deux endroits. Un changement de l'un ne se voit dans l'autre que jusqu'à un rechargement : ce sont alors deux objets.
 
 ```js
 list.selectedId = list.rows[0].id;

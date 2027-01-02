@@ -28,7 +28,7 @@ onUpdate(app, () => console.log(json(app)));
 onUpdate(app, () => console.log(app.count));
 ```
 
-Use `json(app)` when you want every change, for example to compare the old and the new state with `diff()`. A callback that reads nothing from the store also runs after every change.
+Use `json(app)` when you want every change, for example to compare the old and the new state with `diff()`. A callback that reads nothing from the store also runs when anything has changed.
 
 ## Who reads what
 
@@ -36,7 +36,7 @@ Use `json(app)` when you want every change, for example to compare the old and t
 | --- | --- |
 | `render()` in a `JodsElement` | a value it read changes, once for several writes |
 | `computed()` | a value it read has changed, and someone asks for the result |
-| `onUpdate(store, fn)`, `store.subscribe(fn)` | a value it read changes, or a `computed()` it read gets another value |
+| `onUpdate(store, fn)` | a value it read has changed, or a `computed()` it read gives another value, once for several writes |
 | `useJods(store)` in React, without a selector | a value it read has changed |
 | `useJods(store)` in Preact | a value it read has changed |
 
@@ -59,43 +59,30 @@ While `showDetails` is false, a change to `count` does not run this. Once it is 
 
 Lists of keys count too. `Object.keys(app.user)`, `"age" in app.user` and reading a key that is not there yet are all told when that key is added or deleted.
 
-**Symbol keys.** jods does not track user-defined Symbol keys. Changing, adding, or deleting a Symbol key does not wake `computed()`, `onUpdate()`, key lists, or `useJods()` without a selector. Nested objects follow the same rule. A plain object under a Symbol key stays raw, so changing its properties wakes nothing. A nested jods store under a Symbol key keeps its own reactivity.
+**A list counts as a whole.** Who reads `app.items[0]` runs again when any place of the list gets another item, also after a `push()`. A change inside of another item, such as `app.items[1].done = true`, is not one.
 
-There are exceptions.
-
-- `getState()` and `JSON.stringify(state)` still re-run after a Symbol write. `getState()` keeps Symbol keys. `JSON.stringify()` and `json()` leave them out.
-- A React `useJods` selector that returns the value under a Symbol key can still re-render when that value changes.
-- `onUpdate()` and `useJods()` without a selector still follow the whole store when their only read is `String(state)` or a built-in symbol such as `Symbol.iterator`.
+**Symbol keys** are for your own notes. A change to one is not a change of the store: nobody hears of it, and `json()` leaves it out. A nested store under a Symbol key keeps its own readers.
 
 ## Good to know
 
+- **It runs when your code is done,** a moment after the change. Does the next line need it? Call [`flush()`](https://jods.run/api-reference.md#flush).
 - **A value in a variable is a copy.** After `const count = app.count`, `count` never changes. Read `app.count` where you need it. An object, such as `const user = app.user`, does stay connected, until you put another object there.
-- **Do not change what you read.** An `onUpdate` callback that changes a key it also reads starts itself again. After an `await` this can go on without end. For a value that follows from others, use `computed()`.
+- **Do not change what you read.** An `onUpdate` callback that changes a key it also reads starts itself again, two more times at most. After an `await` this can go on without end. For a value that follows from others, use `computed()`.
 - **The object stays the same.** After `app.items.push(1)`, `app.items` is still the same array. To notice such a change, read a value such as `app.items.length`.
 - **Read before you wait.** What a callback reads later, for example after `await` or in a timer, is not noted.
-- **One error does not stop the others.** If a callback throws, all the others still run, and then the line that made the change gets the error.
+- **One error does not stop the others.** If a callback throws, all the others still run. The error is in the console.
 - **`json(store)` in `render()` reads everything,** so the component renders after every change. Read the keys you show. [What to do instead](https://jods.run/guides/performance-best-practices.md)
 
 ## Stop listening
 
-`onUpdate` and `store.subscribe` return a function that stops them. That function has `Symbol.dispose`, so `using` stops it at the end of the block:
-
-```js
-import { store } from "jods";
-
-const counter = store({ count: 0 });
-{
-  using stop = counter.subscribe(() => console.log(counter.count));
-  counter.count++;
-}
-```
-
-You can also call the function:
+`onUpdate` returns a function that stops it:
 
 ```js
 const stop = onUpdate(app, () => console.log(app.count));
 stop();
 ```
+
+That function has `Symbol.dispose`, so `using stop = onUpdate(…)` stops it at the end of the block.
 
 Components and hooks do this by themselves.
 

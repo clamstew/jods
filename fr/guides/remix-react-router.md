@@ -17,7 +17,7 @@ Le code de cette page est pour React Router 7 et 8 avec des loaders et des actio
 import { useEffect } from "react";
 import { Form, useActionData, useNavigation } from "react-router";
 import { store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 import { useJods } from "jods/react";
 import { createPost } from "../db.server";
 
@@ -119,10 +119,10 @@ Les deux parties disparaissent dans la version 5. Elles marchent toujours dans l
 | `useJods()`, `useJodsStore()` | `useLoaderData()` pour les données du serveur, `useJods()` de `jods/react` pour un store dans le navigateur |
 | `useJodsFetchers()`, `useJodsTransition()` | `useFetchers()`, `useNavigation()` |
 | `useOptimisticUpdate()` | `fetcher.formData`, qui a la nouvelle valeur pendant l'envoi |
-| `useClientPersist()` | [`usePersist()`](https://jods.run/fr/state-persistence.md#framework-integration) de `jods/react`, ou `persist()` comme pour le brouillon |
+| `useClientPersist()` | `persist()` de `jods/live`, comme pour le brouillon |
 | `createCookieStorage()`, `createPersistedStore()` | `createCookie()` ou `createCookieSessionStorage()` du framework. Donnez un autre nom au nouveau cookie, car l'ancien a son propre format |
 | `store`, `computed`, `json`, `diff` | Les mêmes noms depuis `jods` |
-| `persist` et ce qui va avec | Les mêmes noms depuis `jods/persist` |
+| `persist` et ce qui va avec | [`persist()`](https://jods.run/fr/guides/save-and-share.md) de `jods/live` |
 
 ## Remix 3 {#remix-3}
 

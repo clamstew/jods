@@ -2,7 +2,7 @@
 
 > Share a board with Yjs CRDTs, and let Jods project and render it
 
-`jods/sync` keeps the last change (last-write-wins). When two people edit the same field or text at the same moment, or edit offline and reconnect, one can lose work. If that matters, let [Yjs](https://docs.yjs.dev) hold the shared CRDT data and let Jods project and render it.
+[`jods/live`](https://jods.run/guides/save-and-share.md) keeps the changes of everybody, but a text is one value: when two people edit the same text at the same moment, the later one stays as a whole. If they write one text together, let [Yjs](https://docs.yjs.dev) hold the shared CRDT data and let Jods project and render it.
 
 ## 🛠️ Install
 
@@ -12,7 +12,7 @@ npm install jods yjs lib0
 
 ## 🏆 Golden rule
 
-Write every shared change to Yjs, never directly to the Jods store. Do not use `jods/sync` or `jods/history` on the same shared data (use `Y.UndoManager` instead).
+Write every shared change to Yjs, never directly to the Jods store. Do not use `sync()` of `jods/live` or `jods/history` on the same shared data (use `Y.UndoManager` instead).
 
 ## 🧪 Store + Yjs
 

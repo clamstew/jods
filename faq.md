@@ -26,13 +26,13 @@ Either you changed something that is not the store, or `render()` does not read 
 - **A copy:** `json(store)`, `[...store.items]` and `store.items.filter(...)` return new lists. Change `store.items` itself.
 - **The object you put in:** after `store.items.push(item)`, change `store.items.at(-1).done`, not `item.done`.
 - **A list in `static props`:** if it is from a store, change it, `card.items.push(x)`. With `card.items = next`, only the child shows the new list, and the parent keeps the old one. To replace it for both, pass its owner, `.cart=${cart}`, and write `cart.items = next`. If the list is not from a store, assign a new one.
-- **One object in two places,** as after `list.selected = list.rows[0]`: after a reload or an undo they are two objects, and a change to one does not show in the other. [Keep the id](#selected-item).
+- **One object in two places,** as after `list.selected = list.rows[0]`: after a reload they are two objects, and a change to one does not show in the other. [Keep the id](#selected-item).
 - **A `Date`, `Map`, `Set` or class instance:** put in a new one.
 - **In React:** write to the store, not to what `useJods()` returned. [More](https://jods.run/guides/framework-integrations.md#troubleshooting)
 
 ### Right after a change, my code or test still sees the old page. When does it update? {#when-does-it-render}
 
-The store changes at once, `computed()` values too. The page follows right after the current code has finished, with one render for all changes. To look at the page in your code, first `await Promise.resolve()`. If a component gets new props from another one, wait a little longer: `await new Promise(done => setTimeout(done))`. `onUpdate()` is different: it runs at once, for each write. [More](https://jods.run/guides/state-update-flow.md)
+The store changes at once, `computed()` values too. The rest follows once, right after the current code has finished: first `onUpdate()` callbacks, then the page, with one render for all changes. To look at the page in the next line, for example in a test, call `flush()` from `jods` first. [More](https://jods.run/guides/state-update-flow.md)
 
 ### My effect or render runs forever. What did I do wrong? {#runs-forever}
 
@@ -82,17 +82,17 @@ Give each row a key: `` html`<li key=${item.id}>...</li>` ``. Use an id, not the
 
 Every button in a form sends it. One that should not, such as Delete, needs `type="button"`. For the others, put `@submit=${save}` on the form: then jods stops the reload, unless the form has `action` or `method`.
 
-### After an undo or a change in another tab, my code changes the wrong item, or none. Why? {#same-objects}
+### After an undo or a change in another tab, my code changes nothing. Why? {#same-objects}
 
-**Keep an id, not the object.** After an undo, lists and objects are new ones: a write to an object you took out before is lost. When another tab changes data, list items are matched by position. If it deletes the first item, the object you hold now shows the next one, and you would change the wrong item. Find it again each time: `todos.items.find(item => item.id === selectedId)`.
+**Keep an id, not the object.** An item that was deleted and comes back, by undo or from another tab, can be a new object. A change to the one that you took out before is lost. Find it again each time: `todos.items.find(item => item.id === selectedId)`.
 
 ### Does it run on a server, or in tests? I get "HTMLElement is not defined". {#not-defined-on-server}
 
-Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](https://jods.run/guides/web-components.md#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html` and `jods/persist/local` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `jods/persist/local` checks for you, and the full `jods/persist` does not. [More](https://jods.run/state-persistence.md#server-side-rendering-ssr)
+Stores do, components need a browser. **In tests,** set the globals of `linkedom` or `jsdom` before you import the component, with `await import()`: [example](https://jods.run/guides/web-components.md#testing). With Vitest, `environment: "jsdom"` is enough. **On a server,** stores, `jods/html` and `jods/live` can be imported, but `jods/element` cannot. Load the file with your components only in the browser, for example in an effect: `useEffect(() => { import("./user-card.js"); }, [])`. `window` and `localStorage` do not exist there either: `persist()` checks for you.
 
 ### After server rendering, the store is empty in the browser, or React warns about hydration. Why? {#hydration-warning}
 
-The browser has its own copy of the store, and its first render must show the same as the server. For data from the server, use what your framework brings into the browser, such as `useLoaderData()`. For data saved in the browser, call `persist()` in an effect, or use `usePersist`, without an `if (isLoading)` line. A date or a random number in the first render also gives the warning. [React Router and Remix](https://jods.run/guides/remix-react-router.md), [saved data](https://jods.run/state-persistence.md#server-side-rendering-ssr)
+The browser has its own copy of the store, and its first render must show the same as the server. For data from the server, use what your framework brings into the browser, such as `useLoaderData()`. For data saved in the browser, call `persist()` in an effect. A date or a random number in the first render also gives the warning. [React Router and Remix](https://jods.run/guides/remix-react-router.md)
 
 ## Start {#start}
 
@@ -108,7 +108,7 @@ Chrome and Edge 93, Firefox 92, Safari 15.4, or later, and Node 18 or later. Imp
 
 ### Which parts are there, and which one do I need, `jods/html` or `jods/h`? {#which-part}
 
-Start with `store`, and add `jods/element` with `jods/html` for components. `jods/persist/local` saves, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](https://jods.run/guides/web-components.md#when-to-use-which). You download only what you import. [One default for each job](https://jods.run/guides/performance-best-practices.md)
+Start with `store`, and add `jods/element` with `jods/html` for components. `jods/live` saves and shares, `jods/history` undoes. `jods/h` is only for when size matters more than comfort: [differences](https://jods.run/guides/web-components.md#when-to-use-which). You download only what you import. [One default for each job](https://jods.run/guides/performance-best-practices.md)
 
 ### Can I use it with React, Preact, Vue or Svelte? {#frameworks}
 
@@ -118,7 +118,7 @@ Yes. React and Preact have a hook, `useJods(store)`. In Vue, Svelte and others, 
 
 You change a plain object, as in Valtio and MobX, without actions or copies. Components follow each store they read, and undo, saving and sync come with it. Lit, Zustand and Preact Signals are smaller. You can [use Lit and jods together](https://jods.run/guides/web-components-reference.md#lit). [Side by side](https://jods.run/comparison.md)
 
-**Not for:** many people who edit the same text or list (use Yjs or Automerge), or one small widget, where the browser alone is smaller and faster. jods is also young. [More](https://jods.run/about.md)
+**Not for:** many people who type in the same text (use Yjs or Automerge), or one small widget, where the browser alone is smaller and faster. jods is also young. [More](https://jods.run/about.md)
 
 ### How big and how fast is it? {#size-and-speed}
 
@@ -166,15 +166,15 @@ const selected = computed(() => list.rows.find(row => row.id === list.selectedId
 
 Select with `list.selectedId = row.id`. Read and change it with `selected()`, as in `selected().title = "Oat milk"`. It is `undefined` when the item is gone.
 
-After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload or an undo: then they are two objects. When another tab or another person selects another row, `jods/persist/local` and `jods/sync` select that row here too. Up to 6.2.0 they wrote it into the first row, so that row was lost. `jods/persist/session` and `jods/persist/indexeddb` still do that when the page loads. Before 5.0, `subscribe()`, `json()` and `jods/sync` can miss a change even earlier.
+After `list.selected = list.rows[0]`, one object is in two places. A change to one shows in the other, but only until a reload: then they are two objects. With `jods/live`, they are two from the start.
 
 ### How do I run code when something changes, and stop it again? {#on-change}
 
-`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. Taking a list or an object without reading the values inside it does not hear of those nested writes. It also follows single values that it reads from other stores, but not `json(other)`. Call `stop()` to end it. To send changes to a server, skip the first run, or each page load sends a request: `app.subscribe(send, { skipInitialCall: true })`. [More](https://jods.run/api-reference.md#onupdate)
+`const stop = onUpdate(app, () => document.title = app.title)`. It runs once now, and again when something it read in `app` has changed. Taking a list or an object without reading the values inside it does not hear of those nested writes. It also follows single values that it reads from other stores, but not `json(other)`. Call `stop()` to end it. To send changes to a server, [skip the first run](https://jods.run/upgrading.md#skip-first), or each page load sends a request. [More](https://jods.run/api-reference.md#onupdate)
 
 ### How do I make several changes count as one? {#batch}
 
-A component renders once anyway. For `onUpdate()`, use `batch(board, () => { ... })` from `jods/batch`. The first argument is the store. One turn is already one undo step. Across turns, use `history(board, { throttleMs })`. [More](https://jods.run/batch.md)
+They do already. Who listens hears once, when your code is done, and all changes of one turn are one undo step. Across turns, use `history(board, { throttleMs })`. [More](https://jods.run/guides/state-update-flow.md)
 
 ### How do I set everything back to the start values with one button? {#reset}
 
@@ -187,11 +187,11 @@ const options = store(start());
 const reset = () => Object.assign(options, start());
 ```
 
-The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. One turn is already one undo step. Use `batch()` so `onUpdate` runs once.
+The same lists and objects would otherwise be shared, and the changes in them would stay. A key that is not among the start values stays as it is. All of it is one update, and one undo step.
 
 ### After a reload, my date is text and my Map is empty. What can a store hold? {#dates-and-maps}
 
-Best are text, numbers, lists and plain objects. After saving or syncing, a date is a text, and a `Map` or `Set` is an empty object. Undo keeps them (from version 4.8 on). So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](https://jods.run/api-reference.md#store). [More](https://jods.run/state-persistence.md#what-is-saved)
+Best are text, numbers, lists and plain objects. After saving or syncing, a date is a text, and a `Map` or `Set` is an empty object. Undo keeps them (from version 4.8 on). So store a date as text or a number. A change inside a date, a `Map`, a `Set` or a class instance also does not update the page, unless you [put in a new one](https://jods.run/api-reference.md#store).
 
 ### How do I get a plain copy, to log or send? {#plain-copy}
 
@@ -285,17 +285,13 @@ Use `.map()` with a key: `` ${todos.items.map(item => html`<li key=${item.id}>${
 
 ### How do I reorder rows with drag and drop? {#drag-and-drop}
 
-Remember the id when the drag starts, and move the item when it is dropped. One turn is already one undo step. Use `batch()` so `onUpdate` does not see a half move:
+Remember the id when the drag starts, and move the item when it is dropped. That is one undo step:
 
 ```js
-import { batch } from "jods/batch";
-
 let dragged;
 function drop(index) {
-  batch(todos, () => {
-    const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
-    todos.items.splice(index, 0, item);
-  });
+  const [item] = todos.items.splice(todos.items.findIndex(i => i.id === dragged), 1);
+  todos.items.splice(index, 0, item);
 }
 
 html`${todos.items.map((item, index) => html`
@@ -304,17 +300,20 @@ html`${todos.items.map((item, index) => html`
 `)}`;
 ```
 
-Dragging like this does not work with the keyboard, so add buttons for up and down too.
+Dragging like this does not work with the keyboard, so add buttons for up and down too. A row that goes to another list is a new element there: after the move, [focus its button again](#focus-new-field).
 
 ### How do I focus a field that has just appeared? {#focus-new-field}
 
-Change the store, and focus when the render is done:
+Change the store, draw, and focus:
 
 ```js
+import { flush } from "jods";
+
 class NameField extends JodsElement {
   edit() {
     form.editing = true;
-    queueMicrotask(() => this.querySelector("input").focus());
+    flush(); // draws the field now
+    this.querySelector("input").focus();
   }
   render() {
     return form.editing
@@ -418,7 +417,6 @@ const boardHistory = history(board);
 Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use `?disabled=${!boardHistory.canUndo}`, read from the history each time.
 
 - **Single letters:** what someone types into a field is one step, until a pause of a second or another change. This needs jods 4.7 or newer.
-- **Empty data:** loading saved data counted as a change. Call `persist()` first, and `history()` after it.
 - **Several changes as one step:** one turn is already one step. Across turns, `history(store, { throttleMs })`.
 
 [Example](https://jods.run/time-travel-debugging.md#undo)
@@ -427,7 +425,7 @@ Then call `boardHistory.undo()` and `boardHistory.redo()`. For the buttons, use 
 
 50 steps: 50 undo steps are kept by default. For more, use `history(board, { maxEntries: 200 })`. After a reload the steps are gone.
 
-An undo is saved and reaches other tabs like any change, and their changes are steps here. **So `undo()` takes back the last change to the store, also when someone else made it, and it is gone for everyone.** Put what should not be undone together into another store, with its own key.
+`undo()` takes back only what was done on this page, also in a store that is saved or shared: what other tabs and people did stays. An undo reaches them like any change. [More](https://jods.run/guides/save-and-share.md#undo)
 
 ### How do I look at past states, or see what changed, while debugging? {#debug-history}
 
@@ -437,78 +435,70 @@ To log each change, use `onUpdate(cart, () => console.log(json(cart)))`. For und
 
 ### How do I keep data after a reload, only until the tab is closed, or on my server? {#keep-data}
 
-`persist(settings, "app-settings")`, once, next to the store. It loads now and saves after each change. The import says where:
+`persist(settings, "settings")` from `jods/live`, once, next to the store. What was saved is there on the next line, each change is saved, and other open tabs follow.
 
-- `jods/persist/local`: stays, and other open tabs follow
-- `jods/persist/session`: only until the tab is closed
-- `jods/persist/indexeddb`: for a lot of data. `await` it before you change the store
-- the full `jods/persist`: for [your server](https://jods.run/storage-adapters.md#web-api-storage-adapter) or encrypted data. It is called differently
+- **Only until the tab is closed:** `persist(draft, "draft", sessionStorage)`
+- **On your server:** `sync(board, "/live")`, and `serve()` there
 
-[Compare them](https://jods.run/state-persistence.md#which-one)
+[Save and share](https://jods.run/guides/save-and-share.md)
 
-### My data gets a new shape, or the saved data is wrong. What happens to it? {#new-shape}
+### My data gets a new shape. What happens to what is saved? {#new-shape}
 
-New keys get their start value. For other changes, raise `version` and turn the old data into the new shape in `migrate(old)`. With a new `version` and no `migrate`, saved data is dropped. [More](https://jods.run/state-persistence.md#lean-local-and-session-helpers)
+A new key gets its start value. For other changes, look at the data after `persist()`, and change it there: `if (typeof settings.size === "string") settings.size = parseInt(settings.size)`. [More](https://jods.run/guides/save-and-share.md#on-this-device)
 
-If `validate` says no, your start values stay, and so does the saved data, until your app changes something. Then `jods/persist/local` copies it to `<key>.backup` first. The first backup is never overwritten: a later one goes to `<key>.backup2`, which holds the latest. [More](https://jods.run/state-persistence.md#validate-local)
+### I changed a start value in the code, and people still see the old one. Why? {#old-start-value}
 
-### I deleted a setting, and after a reload it is back. Why? {#deleted-comes-back}
-
-Your start value still has it. When jods loads, a key that is missing in the saved data gets its start value. Set it to `null` instead of deleting it, or start with an empty object, such as `colors: {}`. The full `jods/persist` replaces nested objects as a whole, so there a nested key stays deleted. Items removed from a list never come back. [More](https://jods.run/state-persistence.md#merge)
+It is saved with everything else, after the first change. Keep in the store what people can change, and leave texts and options of your code outside. [More](https://jods.run/guides/save-and-share.md#on-this-device)
 
 ### Storage is full or blocked: error or silence? {#storage-full}
 
-In the console, once. `jods/persist/local` and the full `jods/persist` do this from 4.8 on, `jods/persist/session` and `jods/persist/indexeddb` from 4.9 on. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, use `persist(todos, "todos", { onError: () => (page.warning = "Not saved"), onSave: () => (page.warning = "") })`. `onError` is called at each save that fails, and `onSave` after each save that worked. If the browser blocks the storage, the small versions do nothing and say nothing. [More](https://jods.run/state-persistence.md#error-handling)
+In the console, once. The app keeps working, and the change stays on the page. jods tries again at the next change, but after a reload, what was not saved is gone. To tell people, read `open` of what `persist()` gives back: [example](https://jods.run/guides/save-and-share.md#on-this-device)
 
 ### Two tabs write at the same time: who wins? {#two-tabs}
 
-With `jods/persist/local`, both changes stay if they are in different places, also in one list (from 4.9 on): someone types in one item, and the other tab adds one. If both change the same item within about 100 ms, both add one, or one adds, removes or moves an item in front of the one that the other changes, the last save wins for the whole top-level key, and one of the two is lost. If one tab has saved before the other changes something, both stay. The full `jods/persist` does not merge: there the last save wins for everything. [More](https://jods.run/state-persistence.md#which-one)
+Both changes stay if they are in different places, also in one list: someone types in one item, and the other tab adds one. If both change the same field, the later one stays. [What two people can do at once](https://jods.run/guides/save-and-share.md#two-people)
 
 ### How do I save only some fields, or keep secrets out? {#save-some}
 
-`persist(settings, "app-settings", { exclude: ["token"] })`, or `include`. Do not save passwords or tokens at all: every script on the page can read them. [Nested keys](https://jods.run/state-persistence.md#selective-persistence)
+What should not be saved goes into a store of its own. Do not save passwords or tokens at all: every script on the page can read them. [More](https://jods.run/guides/save-and-share.md#on-this-device)
 
 ### How do I save two stores in one storage entry? {#stores-together}
 
-With the full `jods/persist`: `persist(localStorage, [user, cart], { key: "my-app" })`. The stores must not have a top-level key in common. [More](https://jods.run/state-persistence.md#multiple-stores)
-
-With the small versions, such as `jods/persist/local`, give each store its own name. Under one name, their data gets mixed up or lost.
+Give each store a name of its own, `persist(user, "user")` and `persist(cart, "cart")`. Or save one store that holds both: `persist(store({ user, cart }), "app")`.
 
 ### How do I save less often, for example while someone drags? {#save-less-often}
 
-Often you need nothing: jods saves when nothing has changed for 100 ms, so a steady drag is saved once, at the end. `debounceMs: 3000` waits longer.
-
-To save every three seconds while changes keep coming, use the full `jods/persist`: `persist(localStorage, board, { key: "board", throttleMs: 3000 })`. When the page is closed or hidden, a waiting change is saved at once. [More](https://jods.run/state-persistence.md#configuration-options)
+You need nothing for that. What changes in one moment is saved once. `persist()` from `jods/live` saves each change as a small line of its own.
 
 ### How do I delete saved data, for example at sign-out? {#delete-saved}
 
-First call the function that `persist()` returned, and then `clearPersisted(localStorage, "app-settings")` from `jods/persist`. In the other order, a waiting change is saved again. The page still shows the data: set the store [back to its start values](#reset) between the two calls. [More](https://jods.run/state-persistence.md#helper-functions)
+`localStorage.clear()`, and then `location.reload()`. Without the reload, the next change would save everything that is still in the store. Does the same click change data too, as `app.user = null`? Then call `flush()` before `clear()`.
 
 ## Live data {#live}
 
 ### How do I share a store between people, devices or tabs, also without WebSockets? {#share}
 
-`sync(socket, board)` from `jods/sync` sends changes and applies the ones that arrive. If only the tabs of one browser must follow each other, `jods/persist/local` alone is enough. You can use both on one store: while `sync()` is active, `persist/local` still saves to `localStorage` but does not take values from other tabs, either through storage events or when saving, so a change has one path. The full `jods/persist` also works with `jods/sync` and never takes from other tabs.
+`sync(board, "/live")` from `jods/live` on the page, and `serve(board, socket)` from `jods/live/server` on your server. If only the tabs of one browser must follow each other, `persist(board, "board")` from `jods/live` is enough.
 
-Server-Sent Events with `fetch`, Socket.io, workers and iframes work too: [examples](https://jods.run/sync/api-reference.md#transports). [More](https://jods.run/sync/framework-integration.md)
+Other windows, iframes and workers work without a server, with a `BroadcastChannel` or a `MessagePort`. Something else that carries text works too, if you wrap it: [what `sync()` takes](https://jods.run/api-reference.md#sync). [More](https://jods.run/guides/save-and-share.md)
 
-### With sync, what may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
+### What may others change, what if two people change the same thing, or the connection drops? {#sync-rules}
 
-- **What others may change:** only `protect({ allowKeys: ["tasks"] })` from `jods/sync/protect`. Check what arrives with `validateSchema`, and on your server too.
-- **Two people at once:** if they change the same value or list, **they can end up with different data.** Give each person their own key, or keep items by id in an object.
-- **A break:** your changes wait until the socket opens again. A browser `WebSocket` does not reopen by itself, so use one that does. What others sent meanwhile does not come again, so load the current state.
-
-[More](https://jods.run/sync/api-reference.md#guarantees)
+- **What others may change:** `canWrite` of `serve()` decides, for each change. [More](https://jods.run/guides/save-and-share.md#who-may)
+- **Two people at once:** everybody ends up with the same data. For the same field the later change counts, for different ones both do. [The table](https://jods.run/guides/save-and-share.md#two-people)
+- **A break:** the page goes on, and connects again by itself. What was changed meanwhile, here and there, arrives then.
 
 ### How do I show an AI answer or fast live data as it comes in, and let people stop it? {#streaming}
 
-`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. If data comes too fast, `throttleMs: 200` collects it and applies it together. Nothing is dropped. [Example](https://jods.run/streaming.md)
+`stream()` from `jods/stream` puts each part into the store. A Stop button must call the function it returned and also abort the `fetch`. If data comes too fast, `throttleMs: 200` collects it and applies it together. Nothing is dropped, only what is still collected when someone presses Stop. [Example](https://jods.run/streaming.md)
 
 ## Languages, Remix and React Router {#more}
 
 ### How do I translate my app? {#translate}
 
-`jods/i18n`: keep the language and the texts in a store, and call `t("hello")` while rendering. It also formats dates, money and plurals. A missing text comes from the `fallback` language, or shows its key. [More](https://jods.run/i18n.md)
+`jods/i18n`: the language is in a store, the texts are in JSON files, and you call `t("hello")` while rendering. It also formats dates, money and plurals. A missing text comes from the first language, or shows its key. [More](https://jods.run/i18n.md)
+
+**When the browser translates the page,** as Chrome offers, it goes on as before: texts change, and the focus stays. Only a list of texts, `${s.tags}`, stays as it was: write `${s.tags.join(", ")}`, or an element for each. For a name or a code, use `translate="no"`.
 
 ### How do I use jods with loaders, actions and forms in React Router or Remix? {#loaders}
 

@@ -4,7 +4,7 @@
 
 # Créer des Web Components
 
-Un composant est une classe avec une méthode `render()`. Lisez-y un store, et le composant se met à jour quand cette valeur change.
+Un composant est une classe avec une méthode `render()`, ou [juste une fonction](#without-a-class). Lisez-y un store, et le composant se met à jour quand cette valeur change.
 
 ```js
 // my-counter.js
@@ -32,6 +32,35 @@ Utilisez-le comme une balise HTML, dans une page ordinaire ou dans React, Vue ou
 ```
 
 Pas d'abonnement ni de nettoyage. Plusieurs changements dans un événement donnent un seul rendu, et seules les parties modifiées de la page sont touchées : le focus et le texte saisi restent.
+
+## Sans classe {#without-a-class}
+
+Un composant qui ne fait qu'afficher quelque chose peut être une fonction. Voici le même compteur :
+
+```js
+import { store } from "jods";
+import { define } from "jods/element";
+import { html } from "jods/html";
+
+const counter = store({ count: 0 });
+
+define("my-counter", () => html`
+  <button @click=${() => counter.count++}>+</button>
+  <b>${counter.count}</b>
+`);
+```
+
+Avec des props, leurs premières valeurs viennent avant la fonction. Elles fonctionnent comme les [`static props`](#props) d'une classe :
+
+```js
+define("user-card", { user: null, size: 40 }, ({ user, size }) => html`
+  <img width=${size} src=${user.photo} /> ${user.name}
+`);
+```
+
+La fonction est le `render()` du composant : elle reçoit l'élément, et s'exécute à nouveau quand quelque chose qu'elle a lu a changé. Créez le store à côté, pas à l'intérieur. Tous les éléments de ce nom partagent ce store.
+
+Écrivez une classe quand chaque élément a besoin de son propre état, ou pour `onconnect()`, une méthode ou un shadow root.
 
 ## L'état d'un composant ou de plusieurs {#state-for-one-component-or-for-many}
 
@@ -274,7 +303,9 @@ La page ne se recharge pas : `@submit` sur un formulaire sans `action` ni `metho
 
 ### Les champs lus seulement à l'envoi {#form-fields}
 
-`.value=` définit le champ à chaque rendu. Tant que le champ a le focus, le texte qui donne le même nombre (`1.`, `1.0`) reste, et aussi une saisie inachevée comme `-` quand le store vaut NaN. Un autre nombre, ou toute valeur qui n'est pas un nombre, est écrit comme d'habitude. Il y a quelques exceptions tant que le champ a le focus. Un champ numérique qui montre `-` peut le garder quand une autre partie de l'application met le store à 0. Un champ texte garde le texte tapé qui n'est pas un nombre, comme `abc`, tant que le store vaut `NaN`. Un champ texte qui ne contient que des espaces les garde tant que le store vaut `0`. Quitter le champ n'écrit rien. Le rendu suivant, quand le champ n'a plus le focus, montre la valeur du store. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix.
+`.value=` définit le champ à chaque rendu. Tant que le champ a le focus, le texte qui donne le même nombre (`1.`, `1.0`) reste, et aussi une saisie inachevée comme `-` quand le store vaut NaN. Un autre nombre, ou toute valeur qui n'est pas un nombre, est écrit comme d'habitude. Il y a quelques exceptions tant que le champ a le focus. Un champ numérique qui montre `-` peut le garder quand une autre partie de l'application met le store à 0. Un champ texte garde le texte tapé qui n'est pas un nombre, comme `abc`, tant que le store vaut `NaN`. Un champ texte qui ne contient que des espaces les garde tant que le store vaut `0`. Quitter le champ n'écrit rien. Le rendu suivant, quand le champ n'a plus le focus, montre la valeur du store. Si le store ne suit pas avec `@input` ou `@change`, le rendu suivant remet l'ancienne valeur, et un `<select>` revient à son ancien choix. Dans un `<select multiple>`, chaque option a le sien : `<option .selected=${s.tags.includes(tag)}>`, et `@change` prend `Array.from(event.target.selectedOptions, (o) => o.value)`.
+
+**Une écriture qui ne change rien ne rend rien.** Avec `s.count = Math.min(10, event.target.valueAsNumber)` et déjà 10 dans le store, le champ garde le 500 que quelqu'un a tapé. Écrivez ensuite `event.target.value = s.count`.
 
 Pour un formulaire avec un bouton Enregistrer, ne donnez que la valeur de départ, avec `value=` et `?selected=`, et lisez les champs à l'envoi. Le formulaire peut alors aussi afficher d'autres choses qui changent :
 
@@ -410,6 +441,7 @@ Avec `linkedom`, définissez trois variables globales :
 import { parseHTML } from "linkedom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { flush } from "jods";
 
 const { document, HTMLElement, customElements } = parseHTML(
   "<html><body></body></html>"
@@ -417,11 +449,11 @@ const { document, HTMLElement, customElements } = parseHTML(
 Object.assign(globalThis, { document, HTMLElement, customElements });
 await import("./my-counter.js"); // after the globals exist
 
-test("the counter counts", async () => {
+test("the counter counts", () => {
   const el = document.createElement("my-counter");
   document.body.append(el);
   el.querySelector("button").click();
-  await Promise.resolve(); // renders are batched into the next microtask
+  flush(); // draws what the click has changed
   assert.equal(el.querySelector("b").textContent, "1");
 });
 ```
@@ -452,14 +484,14 @@ Commencez par `jods/html`. Les autres servent quand la taille compte davantage.
 
 | Choix | Taille totale (gzip), avec votre store | À utiliser quand |
 | --- | ---: | --- |
-| `jods/html` | **7,65 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
-| `jods/h` | **4,68 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
-| `jods/element` | **4,42 ko** | Vous modifiez la page vous-même. |
-| `jods/list` | **+445 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
+| `jods/html` | **7,35 ko** | Vous voulez du HTML normal. Le meilleur choix pour la plupart des applications. |
+| `jods/h` | **4,00 ko** | Vous voulez le plus petit bundle. Vous écrivez `h("b", null, text)`. Il crée de nouveaux éléments à chaque rendu : gardez les inputs, boutons et liens dans `build()`, sinon ils perdent le focus. |
+| `jods/element` | **3,73 ko** | Vous modifiez la page vous-même. |
+| `jods/list` | **+711 o** | En plus. Lignes à clé pour `jods/h`, ou pour les listes que vous construisez. |
 
 **Pourquoi certains composants ont-ils `build()` ?** `jods/html` met à jour les éléments sur place : `render()` suffit donc. Avec les deux autres, vous gardez les éléments vous-même : `build(root)` s'exécute une fois et les crée, et `render()` s'exécute à chaque changement et les met à jour.
 
-Vous utilisez déjà Lit ? Gardez-le : appelez `this.requestUpdate()` depuis `store.subscribe()`. Voir [Lit](https://jods.run/fr/guides/web-components-reference.md#lit).
+Vous utilisez déjà Lit ? Gardez-le : appelez `this.requestUpdate()` dans `onUpdate()`. Voir [Lit](https://jods.run/fr/guides/web-components-reference.md#lit).
 
 ## Comparé à l'écriture à la main {#by-hand}
 
@@ -516,7 +548,7 @@ Nous avons écrit trois composants des deux façons (un compteur, une liste de t
 | | À la main | jods |
 | --- | ---: | ---: |
 | Lignes de code | 227 à 252 | **93 à 109** |
-| Taille (gzip), les trois | **1,8 ko** | 8,72 ko |
+| Taille (gzip), les trois | **1,8 ko** | 7,73 ko |
 | Changer une ligne sur 1 000 | **0,7 ms** | 3 à 6 ms |
 | Pareil, si chaque ligne est un élément à part | - | **0,6 ms** |
 
@@ -545,7 +577,7 @@ Les tailles ci-dessous sont minifiées + gzip, prises dans [Comparaison](https:/
 
 | Bibliothèque | Modèle de programmation | Rendu | Store partagé | Syntaxe d'état | Taille |
 | --- | --- | --- | --- | --- | --- |
-| jods | classe + `render()` | pas de VDOM avec `jods/html` | `store()` de premier plan | objet ordinaire | 7,65 ko avec `jods/html` |
+| jods | classe + `render()` | pas de VDOM avec `jods/html` | `store()` de premier plan | objet ordinaire | 7,35 ko avec `jods/html` |
 | [Lit](https://lit.dev) | classe + `render()` | pas de VDOM | apportez le vôtre, ou `@lit/context` | props de l'élément | 5,75 ko |
 | [FAST Element](https://www.fast.design) | classe + template | pas de VDOM | observables | champs de l'élément | 14,98 ko |
 | [Hybrids](https://hybrids.js.org) | objet ordinaire + `define` | pas de VDOM | `store` intégré | descripteurs | 10,10 ko |
@@ -554,7 +586,7 @@ Les tailles ci-dessous sont minifiées + gzip, prises dans [Comparaison](https:/
 | [Lume Element](https://github.com/lume/element) | classe + template | pas de VDOM | signals | champs `@signal` | 17,88 ko |
 | [Web Component Base](https://webcomponent.io) | classe + `template` | VDOM avec `html` | apportez le vôtre | `this.props` | non listé |
 
-`store` + `jods/element` fait 4,42 ko sans templates. Lit 3.3.3 fait 5,75 ko pour `LitElement` + `html`, sans store partagé dans ce chiffre. Hybrids avec son `store` fait 16,36 ko. La taille de Lume inclut `solid-js/html`. Celle de Stencil est un compteur compilé sans `@stencil/store`.
+`store` + `jods/element` fait 3,73 ko sans templates. Lit 3.3.3 fait 5,75 ko pour `LitElement` + `html`, sans store partagé dans ce chiffre. Hybrids avec son `store` fait 16,36 ko. La taille de Lume inclut `solid-js/html`. Celle de Stencil est un compteur compilé sans `@stencil/store`.
 
 Lit et FAST mènent sur la taille de l'écosystème, la maturité, l'outillage SSR et les catalogues de composants. Stencil offre un flux centré sur le compilateur. Il peut générer des wrappers pour React, Vue et Angular. jods est plus jeune. Il se concentre sur un store partagé, un objet ordinaire, sans étape de build.
 

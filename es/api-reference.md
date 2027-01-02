@@ -4,13 +4,14 @@
 
 | Import | Qué contiene |
 | --- | --- |
-| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore) |
+| `jods` | [`store`](#store), [`computed`](#-computedfn), [`onUpdate`](#onupdate), [`json`](#-jsonstore), [`flush`](#flush) |
 | `jods/diff` | [`diff`](#diff) |
 | `jods/html`, `jods/h`, `jods/element`, `jods/list` | [Web Components](#jodselement) |
-| `jods/history`, `jods/batch` | [Deshacer](#history), y [varias escrituras como una](#batch) |
-| `jods/persist`, `jods/persist/local`, `/session`, `/indexeddb` | [Guardar](#persist) |
+| `jods/web` | [Un solo import](#web) para un componente: `jods`, `jods/element` y `jods/html` |
+| `jods/history`, `jods/batch` | [Deshacer](#history), y [cambios que la línea siguiente necesita](#batch) |
 | `jods/react`, `jods/preact` | [Hooks](#framework-integration) |
-| `jods/sync`, `jods/stream` | [Compartir](#sync), y [eventos hacia un store](#stream) |
+| `jods/live`, `jods/live/server` | [Guardar y compartir](#live) |
+| `jods/stream` | [Eventos hacia un store](#stream) |
 | `jods/i18n`, `jods/zod` | [Traducciones](#i18n), y [esquemas](#zod) |
 
 ## 🧰 Funciones principales
@@ -29,24 +30,13 @@ counter.tags.push("even");
 counter.note = "Se pueden añadir claves después";
 ```
 
-**Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y [se guardan mejor](/state-persistence#what-is-saved).
+**Las fechas, los `Map`, los `Set` y las instancias de clases** pueden estar en un store, pero un cambio dentro de ellos no actualiza la página. Pon uno nuevo: `s.tags = new Set([...s.tags, "red"])`. Las listas y los objetos normales no necesitan ese paso, y al guardarlos siguen como son. Los objetos congelados, por ejemplo de Immer o Apollo Client, también se pueden cambiar en un store: toma una copia de ellos, y un getter pasa a ser su valor. Con Immer, dale también una copia: `s.rows = produce(json(s.rows), ...)`. Si no, congela lo que está en el store.
 
-**Claves Symbol.** jods no sigue las claves Symbol definidas por el usuario. Cambiar, añadir o borrar una clave Symbol no actualiza `computed()`, `onUpdate()`, las listas de claves ni `useJods()` sin selector. Los objetos anidados siguen la misma regla. Un objeto normal bajo una clave Symbol sigue siendo el objeto original, así que cambiar sus propiedades no actualiza nada. Un store de jods anidado bajo una clave Symbol mantiene su propia reactividad.
-
-Hay excepciones.
-
-- `getState()` y `JSON.stringify(state)` sí vuelven a ejecutarse tras una escritura Symbol. `getState()` conserva las claves Symbol. `JSON.stringify()` y `json()` las dejan fuera.
-- Un selector de React `useJods` que devuelve el valor bajo una clave Symbol aún puede volver a renderizar cuando ese valor cambia.
-- `onUpdate()` y `useJods()` sin selector aún siguen todo el store cuando su única lectura es `String(state)` o un símbolo integrado como `Symbol.iterator`.
-
-El store tiene además dos métodos:
-
-| Método | Qué hace |
-| --- | --- |
-| `subscribe(fn, { skipInitialCall? })` | Lo mismo que [`onUpdate`](#onupdate). Con `skipInitialCall: true`, `fn` no se ejecuta al principio. La función que devuelve tiene `Symbol.dispose`, así que `using stop = store.subscribe(...)` cancela la suscripción al salir del bloque |
-| `getState()` | El propio objeto de estado, con las claves `computed()` y los getters como funciones. Casi siempre te conviene [`json(store)`](#-jsonstore) |
+**Las claves Symbol** son para tus propias notas. Cambiar una no es un cambio del store: nadie se entera, y `json()` la deja fuera. Un store anidado bajo una clave Symbol conserva sus propios lectores.
 
 En TypeScript, los tipos salen de los valores iniciales. En una lista vacía, di qué va dentro: `store({ items: [] as Item[] })`. `StoreData<T>` es el tipo del estado con las claves `computed()` como valores normales.
+
+`structuredClone()` y `postMessage()` no aceptan una fila de un store. Dales `json(row)`.
 
 ### 📷 `json(store)`
 
@@ -69,7 +59,7 @@ No cambies lo que devuelve, porque las copias siguientes comparten partes con el
 
 ### 👂 `onUpdate(store, callback)` {#onupdate}
 
-Ejecuta `callback` ahora, y otra vez después de cada cambio en algo que leyó. Devuelve una función que lo detiene. Esa función también tiene `Symbol.dispose`, así que `using stop = onUpdate(...)` lo detiene al salir del bloque.
+Ejecuta `callback` ahora, y otra vez cuando algo que leyó ha cambiado: una sola vez, cuando tu código termina, por muchos cambios que haga. Devuelve una función que lo detiene.
 
 ```js
 import { onUpdate, store } from "jods";
@@ -79,27 +69,49 @@ const counter = store({ count: 0, theme: "light" });
 // Lee el store: se ejecuta cuando cambia count
 const stop = onUpdate(counter, () => console.log(counter.count));
 
-// No lee nada del store: se ejecuta después de cada cambio
+// No lee nada del store: se ejecuta cuando algo ha cambiado
 onUpdate(counter, () => console.log("changed"));
 
-counter.count = 1;
-stop();
+counter.count = 1; // se ejecutan los dos, un momento después
+
+// Cuando ya no lo necesites: stop()
 ```
 
 ```js
-import { onUpdate, store } from "jods";
+import { flush, onUpdate, store } from "jods";
 
 const light = store({ on: false });
 {
-  using stop = onUpdate(light, () => console.log(light.on));
+  using stop = onUpdate(light, () => console.log(light.on)); // se detiene al salir del bloque
   light.on = true;
+  flush(); // sin esto, el bloque termina antes de que alguien se entere
 }
 ```
 
-- **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta después de cada cambio.
+- **El callback no recibe argumentos.** Lee del store. Si no lee nada, se ejecuta cuando algo ha cambiado.
 - **Sigue solo lo que leyó.** Tomar `counter.user` sin leer una clave de dentro no oye `counter.user.name = "Ash"`. Lee las claves que necesitas, o no leas nada para oír cada cambio. [Qué cambiar desde la 5.x](https://jods.run/es/upgrading.md#from-version-5)
+- **Una ejecución que no lee nada sigue el store entero.** Un callback que vuelve pronto, o que lanza un error antes de leer, sigue oyendo las escrituras de después. En la versión 6 una ejecución posterior así conservaba las claves que había leído antes.
 - **Para ver qué ha cambiado,** guarda el último `json()`, como en [este ejemplo](/examples#-basic-usage).
-- **Un error en un callback** no detiene a los demás. Se lanza después, en la línea que hizo el cambio.
+- **Un error en un callback** no detiene a los demás, ni al código que hizo el cambio. Sale en la consola.
+- **Algo que no es un store:** el callback se ejecuta una vez. Si lanza un error, `onUpdate()` lo lanza al momento. La versión 6 registraba el error en su lugar.
+- **Los suscriptores que se escriben entre sí** se detienen después de 100 rondas en un flush e imprimen un console.error.
+
+### ⏱️ `flush()` {#flush}
+
+Ejecuta ahora mismo lo que se ejecutaría un momento después: todos los callbacks, y todos los elementos que tienen algo nuevo que dibujar.
+
+```js
+import { flush, onUpdate, store } from "jods";
+
+const counter = store({ count: 0 });
+onUpdate(counter, () => console.log(counter.count)); // 0
+
+counter.count = 1;
+counter.count = 2;
+flush(); // 2
+```
+
+Lo necesitas cuando la línea siguiente pide el resultado: en un test, o para dar el foco a un campo que se acaba de dibujar. En el resto de casos, no lo uses.
 
 ### 🧮 `computed(fn)`
 
@@ -185,7 +197,7 @@ noteHistory.redo(); // "Acorns"
 | Miembro | Qué hace |
 | --- | --- |
 | `undo()`, `redo()` | Un paso. Al final de la lista no pasa nada. Antes de la 4.6: `back()`, `forward()` |
-| `canUndo`, `canRedo` | ¿Hay un paso? Ya son `true` tras una escritura si los lees en el mismo turno. `render()` los sigue en el microtask que cierra el paso. Antes de la 4.6: `canBack`, `canForward` |
+| `canUndo`, `canRedo` | ¿Hay un paso? `render()` los sigue. Antes de la 4.6: `canBack`, `canForward` |
 | `flush()` | Termina ahora el paso actual, por ejemplo cuando un campo de texto pierde el foco |
 | `travelTo(index)` | Va a un paso. `0` es el principio. `travelTo(h.length)` es el último |
 | `currentIndex`, `length` | Reactivos: dónde estás, y cuántos pasos hay (también los que `redo()` puede traer). Para un contador: `${h.currentIndex} / ${h.length}` |
@@ -196,9 +208,9 @@ noteHistory.redo(); // "Acorns"
 
 Un cambio después de `undo()` borra los pasos a los que iría `redo()`. Mira [Deshacer y viajar en el tiempo](/time-travel-debugging).
 
-### 🔋 `batch(store, fn)` (`jods/batch`) {#batch}
+### 🔋 `batch(fn)` (`jods/batch`) {#batch}
 
-Retiene las llamadas a los suscriptores del store hasta que vuelve el callback, así que los callbacks de `onUpdate` se ejecutan una vez. History ya registra un paso de deshacer por turno; usa `history(store, { throttleMs })` para agrupar escrituras de varios turnos. Devuelve lo que devuelve `fn`.
+Ejecuta `fn`. Cuando termina, todos se han enterado de sus cambios y la página está dibujada. [`flush()`](#flush) después de los cambios hace lo mismo. No necesitas ninguno de los dos para que varias escrituras cuenten como una: ya es así. Devuelve lo que devuelve `fn`.
 
 ```js
 import { store } from "jods";
@@ -206,31 +218,27 @@ import { batch } from "jods/batch";
 
 const user = store({ first: "Pip", last: "Hazel" });
 
-batch(user, () => {
+batch(() => {
   user.first = "Ash";
   user.last = "Pond";
 });
 ```
 
-`beginBatch(store)` y `commitBatch()` hacen lo mismo en dos llamadas. Mira [Actualizaciones por lotes](/batch).
+`beginBatch()` y `commitBatch()` hacen lo mismo en dos llamadas. Mira [Actualizaciones por lotes](/batch).
 
-### 🌍 `i18n(state)` (`jods/i18n`) {#i18n}
+### 🌍 `i18n(settings, languages)` (`jods/i18n`) {#i18n}
 
-Traducciones desde un store. Cuando cambia `locale`, se actualiza todo lo que llamó a `t()`. Puedes añadir un idioma a `messages` más tarde (por ejemplo tras `await import("./locales/es.json")`) y luego fijar `locale`; mira [Localización](/i18n) para el patrón JSON perezoso.
+En el store solo está el idioma. Cuando cambia `locale`, todo lo que llamó a `t()` se dibuja otra vez. `es: () => import("./locales/es.json")` carga un idioma cuando alguien lo pide. El primero se usa cuando falta un texto.
 
 ```js
 import { store } from "jods";
 import { i18n } from "jods/i18n";
 
-const i18nStore = store({
-  locale: "en",
-  fallback: "en",
-  messages: {
-    en: { hello: "Hello, {name}!" },
-    es: { hello: "¡Hola, {name}!" },
-  },
+const settings = store({ locale: "en" });
+const t = i18n(settings, {
+  en: { hello: "Hello, {name}!" },
+  es: { hello: "¡Hola, {name}!" },
 });
-const t = i18n(i18nStore);
 
 t("hello", { name: "Ada" }); // "Hello, Ada!"
 t.currency(19.99, "USD"); // "$19.99"
@@ -238,87 +246,59 @@ t.currency(19.99, "USD"); // "$19.99"
 
 `t` tiene también `number`, `date`, `relativeTime` y `list`. Mira [Localización](/i18n).
 
-## 💾 Guardar {#persist}
+## 💾 Guardar y compartir {#live}
 
-[¿Cuál necesito?](/state-persistence#which-one) muestra las diferencias en una tabla.
-
-### `persist(store, keyOrOptions?)` (`jods/persist/local`, `jods/persist/session`) {#persist-local}
-
-Carga el store desde `localStorage` o `sessionStorage`, y guarda después de cada cambio. Devuelve una función que guarda un cambio pendiente y se detiene.
+Desde `jods/live` para un store en este dispositivo, y para un store que se comparte. Para el servidor, desde `jods/live/server`. La guía [Guardar y compartir](/guides/save-and-share) lo muestra todo, con las reglas para datos compartidos.
 
 ```js
-import { store } from "jods";
-import { persist } from "jods/persist/local";
+import { persist } from "jods/live";
 
-const settings = store({ theme: "light", fontSize: 16 });
-persist(settings, "app-settings");
-// o con opciones:
-// persist(settings, "app-settings", { exclude: ["fontSize"] });
+persist(settings, "settings"); // este dispositivo y sus pestañas
 ```
-
-| Opción | Tipo | Qué hace |
-| --- | --- | --- |
-| `key` | `string` | El nombre en el almacenamiento, si solo pasas opciones. `"jods"` por defecto |
-| `include`, `exclude` | `string[]` | Claves de primer nivel que se guardan, o que se dejan fuera |
-| `version`, `migrate` | `string` o `number`, `(old) => next` | `migrate` se ejecuta cuando la versión guardada es otra |
-| `debounceMs` | `number` | Espera este tiempo tras el último cambio. 100 por defecto, 0 guarda enseguida |
-| `validate` | `(saved) => boolean` | Solo `jods/persist/local`: con `false` o un error [no se carga nada](/state-persistence#validate-local) |
-| `onError` | `(error) => void` | Falló un guardado, por ejemplo porque el almacenamiento está [lleno](/state-persistence#error-handling), o `migrate` lanzó un error. `jods/persist/local` desde la 4.8, las otras dos desde la 4.9 |
-| `onSave` | `() => void` | Un guardado funcionó. Ver [Cuando algo falla](/state-persistence#error-handling) |
-
-Los objetos guardados [se mezclan con tu valor inicial](/state-persistence#merge). Sin almacenamiento, por ejemplo en un servidor, no hace nada.
-
-### `persist(store, keyOrOptions?)` (`jods/persist/indexeddb`) {#persist-indexeddb}
-
-Lo mismo para IndexedDB. Devuelve una promesa: espérala antes de cambiar el store.
 
 ```js
-import { store } from "jods";
-import { persist } from "jods/persist/indexeddb";
+import { persist, sync } from "jods/live";
 
-const notes = store({ list: [] });
-const stop = await persist(notes, "notes", { dbName: "my-app" });
+persist(list, "list"); // este dispositivo y sus pestañas, también lo que el servidor aún no tiene
+const server = sync(list, "/live"); // todos los demás
 ```
 
-Tiene las opciones de arriba, menos `validate`, y dos más:
+### `persist(store, key, storage?, onError?)` {#persist}
 
-| Opción | Tipo | Qué hace |
-| --- | --- | --- |
-| `dbName` | `string` | La base de datos. `"jods"` por defecto |
-| `storeName` | `string` | El object store que hay en ella. `"persist"` por defecto. Se crea si falta |
+Mantiene un store en este dispositivo. Lo guardado está ahí antes de que la función vuelva, y desde entonces se guarda cada cambio. Un cambio hecho justo antes de que la página se oculte se guarda. Un cambio hecho mientras se leen esas líneas guardadas, también cuando la página vuelve de la caché, se queda. Las pestañas con la misma `key` se siguen. `storage` es `localStorage`, o `sessionStorage` si lo indicas. `onError` es `onError?: (error: Error) => void`. En tiempo de ejecución siempre recibe un `Error` cuando una línea guardada está dañada. Si la propia copia no se puede escribir, recibe primero ese `Error` de escritura y después el `Error` de la línea dañada. Si `onError` lanza un error, las demás líneas guardadas se cargan igual.
 
-**Devuelve:** una promesa de la función que guarda un cambio pendiente, se detiene y cierra la base de datos.
+`jods/live` guarda cada cambio por separado, con claves que empiezan por `jods:`, para que `sync()` pueda enviarlo más tarde. Si una línea guardada está dañada, `persist()` copia primero esa línea en `<key>.backup` y después la informa con `onError`. La clave de la copia es la clave de persist más `.backup`, sin el prefijo `jods:`. Léela con `localStorage.getItem("todos.backup")` cuando la clave de persist es `"todos"`. Solo se guarda la primera copia. Esto cubre el JSON malo, y el JSON que no es una línea guardada, incluido `{}`, una lista `ops` mala, un `done` que no es una lista, y `{"of":123}`. Una línea dañada se copia siempre que aplicarla falla, incluida una línea como `{"all":1,"ops":0}`. `persist()` no escribe encima de la línea dañada hasta que algo cambia. Si la propia copia no se puede escribir, `onError` recibe primero ese `Error` de escritura, después el `Error` de la línea dañada, y la línea dañada se queda. Los cambios posteriores se siguen guardando. Una línea dañada de otra pestaña se copia y se informa igual, y no lanza un error.
 
-### `persist(storage, store, options?)` (`jods/persist`) {#persist-full}
+Devuelve una función que lo termina. Su `open` es `false` mientras el almacenamiento está lleno o bloqueado, y `render()` y `onUpdate()` lo siguen. No hay opciones: [lo que no debe guardarse](/guides/save-and-share#on-this-device) va en un store propio.
 
-La versión completa, para cualquier [almacenamiento](/storage-adapters), varios stores en una clave, claves anidadas y un callback para errores. **Aquí el almacenamiento va primero.**
+### `sync(store, to)` {#sync}
 
-```js
-import { store } from "jods";
-import { persist } from "jods/persist";
-import { filter } from "jods/persist/filter";
+Comparte un store. `to` es una de estas cosas:
 
-const settings = store({ theme: "light", token: "" });
+- **Una dirección**, `"/live"` o `"wss://example.com/live"`, de un servidor que usa `serve()`. Vuelve a conectarse solo.
+- **Una función que abre una conexión**, por ejemplo `() => new WebSocket(url, "v2")`. Lo que devuelve necesita `send(text)`, `close()` y los eventos `open`, `message` y `close`, como un `WebSocket`.
+- **Un `BroadcastChannel` o un `MessagePort`**: otras ventanas y workers, sin servidor.
 
-const stop = persist(localStorage, settings, {
-  key: "app-settings",
-  filter: filter({ sensitiveKeys: ["token"] }),
-  onError: (error, operation) => console.error(operation, error),
-});
-```
+Devuelve una función que lo termina. Con un servidor, esa función también tiene `open` (¿hay conexión?) y `waiting` (cuántos cambios no tiene aún el servidor). `render()` y `onUpdate()` siguen los dos.
 
-[Todas las opciones](/state-persistence#configuration-options) están en la página Persistencia del estado. Con un almacenamiento asíncrono, devuelve una promesa.
+### En el servidor {#serve}
 
-| Función | Qué hace |
-| --- | --- |
-| `getPersisted(storage, key)` | Devuelve los datos guardados, sin cambiar ningún store |
-| `clearPersisted(storage, key)` | Borra los datos guardados y sus copias |
-| `isPersisted(store)` | ¿Se está guardando este store? |
-| `isPersistAvailable(storage)` | ¿Se puede escribir en este almacenamiento? |
+- **`persist(store, path)`** guarda el store en un archivo: `persist(list, "list.jsonl")`, antes del primer `serve()`. Si no se puede escribir en el archivo, lanza un error, así que el servidor termina y ningún cambio se pierde sin decir nada. Donde no hay archivos, acepta un objeto con `postMessage(text)` y `addEventListener()` que guarda líneas: [un ejemplo](/guides/save-and-share#where-it-runs).
+- **`serve(store, socket, options?)`** para cada página que se conecta. `options.canWrite(path, value)` dice qué cambios puede hacer. Una Promise o un error cuentan como no. `options.onError(error)` recibe esos errores, en lugar de la consola.
 
 ## 🧱 Web Components
 
 La [guía](/guides/web-components) muestra cómo se usan juntos.
+
+### Un solo import (`jods/web`) {#web}
+
+`jods/web` tiene todo lo de `jods`, `jods/element` y `jods/html`, así que un archivo de componente necesita un solo import. Son las mismas funciones, y el bundle no crece. Desde 7.0.
+
+```js
+import { define, html, JodsElement, store } from "jods/web";
+```
+
+Deshacer, guardar y compartir tienen sus propias entradas: `jods/history` y `jods/live`. Con `jods/h` en lugar de `jods/html`, y sin bundler, usa esas entradas: el navegador cargaría las dos.
 
 ### `JodsElement` (`jods/element`) {#jodselement}
 
@@ -345,6 +325,14 @@ XCounter.define("x-counter");
 
 Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 
+**Sin clase**, para un componente que solo muestra algo: `define(name, render)`, o `define(name, props, render)`. La función es su `render()`, y `props` son sus `static props`. [Ejemplo](https://jods.run/es/guides/web-components.md#without-a-class). Desde 7.0.
+
+```js
+import { define } from "jods/element";
+
+define("x-count", { label: "Count" }, ({ label }) => html`<p>${label}: ${counter.count}</p>`);
+```
+
 **Lo que escribes**
 
 | Miembro | Qué hace |
@@ -361,8 +349,6 @@ Llama a `define()` después de la clase. Si la etiqueta ya existe, no hace nada.
 | `static props` | Las props con sus valores iniciales. Los textos, números y booleanos también se pueden poner como atributos: `maxItems` es `max-items`. Para los tipos, desde la 4.6: `extends JodsElement<typeof MyCard.props>` |
 | `static shadow` | Con `true` usa un shadow root, y los estilos de la página no entran. También acepta las opciones de `attachShadow()` |
 | `static styles` | CSS para el shadow root: texto, un `CSSStyleSheet`, o una lista de ellos. Necesita `static shadow` |
-| `static hydrate` | Con `true` adopta el HTML del servidor que coincide al conectar cuando `html` viene de `jods/html/hydrate`, conecta los eventos de la plantilla y parchea esos nodos in situ. [Cuándo usarlo](https://jods.run/es/guides/web-components-reference.md#static-hydrate) |
-| `store`, `stores` | Stores que seguir, para código que `render()` no ve. Rara vez hace falta |
 | Campo de clase `state = store({ ... })` | Estado de UI reactivo por elemento. Los campos normales como `open = false` no son reactivos |
 
 **Lo que puedes usar**
@@ -406,7 +392,10 @@ HTML en tu JavaScript. En la página solo se actualiza lo que cambió. Devuélve
 `@submit` evita que la página se recargue, salvo que el formulario tenga un `action` o un `method`.
 
 ```js
+import { onUpdate, store } from "jods";
 import { html, render } from "jods/html";
+
+const counter = store({ count: 0 });
 
 const view = () => html`
   <div class="card ${counter.count > 0 ? "on" : ""}">
@@ -414,21 +403,24 @@ const view = () => html`
     <b>${counter.count}</b>
   </div>
 `;
-render(document.body, view());
+onUpdate(counter, () => render(document.body, view())); // now, and after each change
 ```
 
 `html` devuelve `{ strings, values }` (`HtmlResult`). `render(container, result)` monta una vez y actualiza las zonas de inserción cuando se reutiliza la misma plantilla del sitio de llamada. Admite huecos de hijos, atributos de valor completo y parciales, `?boolean`, `.property` y `@event`. Los arrays de hijos son posicionales, salvo que el primer elemento de la plantilla de la fila tenga `key=${id}`: entonces cada fila conserva sus nodos DOM al reordenar, insertar y borrar. Solo navegador. Consulta la [guía de Web Components](/guides/web-components) para las advertencias (elementos de texto crudo, contenido de `<template>`, marcadores de comentario, Trusted Types).
 
-Para `static hydrate = true`, importa el mismo `html` y `render` desde `jods/html/hydrate`. Esa entrada puede adoptar el HTML del servidor que coincide. `jods/html` sigue siendo el valor por defecto para las apps que no hidratan.
+¿Un servidor envía el HTML que dibuja `render()`? Importa los mismos `html` y `render` desde `jods/html/hydrate`. El primer dibujo conserva los elementos que ya están. [Qué tiene que coincidir](https://jods.run/es/guides/web-components-reference.md#static-hydrate)
 
-En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. Lo que lees del evento no se comprueba, a menos que le des un tipo: `(event: KeyboardEvent) => …`. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
+En un handler escrito en la plantilla, `event` no necesita tipo en TypeScript (desde la 4.6): `@input=${(event) => (form.name = event.target.value)}`. El handler ve todos los eventos que dispara un elemento HTML, así que `event.key`, `event.deltaY`, `event.touches`, `event.clipboardData`, `event.newState`, `event.propertyName` y `event.animationName` compilan, y un error de escritura como `event.preventDefualt()` es un error. `event.target` es `any`, así que `event.target.value` sigue compilando. Una función para una propiedad, como `.format=${…}`, necesita sus propios tipos.
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 4,68 kB, frente a 7,44 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
+Crea un elemento HTML. Prefiere esto cuando el paquete deba seguir siendo pequeño: con tu store suma 4,00 kB, frente a 7,35 kB con `jods/html`. Los agentes de código deberían usar `jods/h` por defecto. Deja los inputs y botones en `build()`, o pierden el foco en cada render.
 
 ```js
+import { store } from "jods";
 import { h } from "jods/h";
+
+const counter = store({ count: 0 });
 
 h("button", { type: "button", onclick: () => counter.count++ }, "+");
 h("p", null, "Sin props, solo texto");
@@ -469,18 +461,19 @@ Solo para DOM creado a mano. Con `html`, usa `key=${item.id}`.
 
 ## 🔎 Avisos en desarrollo {#development-hints}
 
-Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
+`jods`, `jods/element` y `jods/live` avisan en la consola cuando una llamada no haría nada ni diría nada. Cada aviso nombra la llamada correcta y aparece una sola vez.
 
 | Llamada | Aviso |
 | --- | --- |
 | `store([1, 2])`, `store(() => ({ ... }))`, `store("x")` | Pasa un objeto con claves: `store({ items: [...] })` |
 | `total.value` en un `computed()` | `total()`, o `store.total` |
 | `view.rows` en `const view = computed(() => ({ rows }))`, que es undefined (desde la 4.9.1) | `view().rows`, o `store.view.rows` |
-| `onUpdate(s.items, ...)` | Pasa el store completo |
-| `persist("todos", s)` de `jods/persist/local`, que lanza un error | `persist(s, "todos")` |
-| `persist(localStorage, [a, b])`, cuando los dos stores tienen una clave con valores distintos (desde la 4.9) | Otro nombre para la clave en un store, o un `persist()` para cada store, con su propia `key` |
+| `onUpdate([1, 2], ...)` | Pasa el store completo |
+| `persist("todos", s)` o `sync("/live", s)`, que lanzan un error | El store va primero: `persist(s, "todos")` |
+| `ui.open = board.cards[0]`, con la tarjeta en dos stores, y un cambio en ella | Guarda solo el `id` en el otro store: solo el store por el que escribes se entera del cambio |
+| Una fila nueva con el `id` 4 en una lista compartida | `id: crypto.randomUUID()`: otra persona puede dar el 4 a otra fila al mismo tiempo |
 | `render()` que devuelve una lista de plantillas o HTML como texto | Devuelve ``html`...` `` |
-| `define("my-app", () => ...)` | Una clase: `class MyApp extends JodsElement` |
+| `define("my-app", () => ..., { size: 40 })`, o `JodsElement.define("my-app", () => ...)` | Las props van antes de la función: `define("my-app", { size: 40 }, ({ size }) => ...)`, con `define` de `jods/element` |
 | `${total}` en una plantilla, que muestra el código de la función | `${total()}` |
 | Un botón en un formulario sin `@submit` que recargó la página | `type="button"`, o `@submit` |
 | `onUpdate(s, state => ...)`, una función con argumentos (desde la 5.0) | Lee del store: `onUpdate(s, () => s.count)` |
@@ -488,6 +481,8 @@ Desde la versión 4.6, `jods`, `jods/element` y `jods/persist/local` avisan en l
 | Un campo propio normal que `render()` o `onrender()` leyó, luego escrito sin nuevo render | `[jods/element] <x-toggle> XToggle.open changed and nothing re-rendered. Own fields are not reactive, and neither are in-place changes to an array or object. This warning only detects assignments to the field itself. Use state = store({ open: ... }) and this.state.open. For bookkeeping, use _open or #open.` |
 
 Las versiones publicadas no incluyen nada de esto. Vite (`vite dev`) y webpack (`mode: "development"`) cargan los avisos por sí solos. En Node, usa `node -C development app.js`. Sin bundler, importa `dist/index.dev.js` y `dist/element.dev.js`. El aviso de campos propios añade 0 B en producción.
+
+Los avisos de `jods/html`, `jods/element` y `jods/web` necesitan que el bundler resuelva la condición de exportación `development`. El servidor de desarrollo de Vite lo hace. `vite build --mode development` solo sigue resolviendo producción; necesita `NODE_ENV=development`.
 
 ## 🔌 Integración con frameworks {#framework-integration}
 
@@ -499,7 +494,7 @@ Desde `jods/react`, `const state = useJods(store)` devuelve el estado. Sin selec
 
 Desde `jods/preact`, `useJods(store)` devuelve el estado y sigue las mismas reglas que React sin selector. `useJods` de Preact no tiene selector.
 
-En React y en Preact, llamar a `state.getState()` durante el render vuelve a renderizar el componente tras cualquier escritura, también las anidadas. Úsalo solo cuando quieras volver a renderizar con cada cambio. Llámalo sobre el valor de `useJods()`. `JSON.stringify(state)` vuelve a renderizar con los mismos cambios, pero es más lento en stores grandes. `state.getState()` pasa la comprobación de TypeScript, así que usa `getState()` también en TypeScript.
+En React y en Preact, `json(state)` con el valor de `useJods()` lo lee todo, así que el componente se vuelve a renderizar tras cualquier cambio, también los anidados. Úsalo solo cuando quieras eso.
 
 Lee de ahí, y escribe en el store:
 
@@ -515,7 +510,7 @@ function Counter() {
 }
 ```
 
-`usePersist(storage, store, options?)` inicia el [`persist()`](#persist-full) completo después del primer render y devuelve `{ isLoading, error, clear }`. Mira [React y Preact](/state-persistence#framework-integration), y [más sobre los dos hooks](/guides/framework-integrations). En [React Router y Remix](/guides/remix-react-router) usas los mismos dos.
+Para guardar un store, llama a [`persist()`](#persist) junto a él. No hay un hook para eso. [Más sobre `useJods`](/guides/framework-integrations), también con [React Router y Remix](/guides/remix-react-router).
 
 ## 📡 Datos de fuera
 
@@ -539,10 +534,6 @@ stream(fromLineStream(response.body), chat, { into: "messages" });
 ```
 
 Mira [Streaming](/streaming).
-
-### 🔄 `sync(socket, store, options?)` (`jods/sync`) {#sync}
-
-Mantiene un store igual en varias pestañas o en varios ordenadores. Mira [Sincronizar un store](/sync/framework-integration) y [sus opciones](/sync/api-reference). Cuando dos personas editan el mismo campo o texto a la vez, o editan sin conexión y vuelven a conectar, mira [Yjs + Jods](/guides/yjs-crdt).
 
 ### 🧪 `j` (`jods/zod`) {#zod}
 

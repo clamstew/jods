@@ -11,9 +11,9 @@ Start with the default in each row. Move to the sharper tool only when the last 
 | Live data | nothing special | [draw once per frame](#live) | hundreds of messages a second change a long list |
 | Form | `.value=${s.x}` with `@input` | [`name=` fields](https://jods.run/guides/web-components.md#form-fields), read on submit | nothing else needs the draft while the person types |
 | Derived value | `computed()` | loop over [`json(store).list`](https://jods.run/api-reference.md) inside it | it has 1,000 rows or more, and the rest of the store changes less often than the list |
-| Several writes | plain writes | [`batch(store, fn)`](https://jods.run/batch.md) | `onUpdate` or `history` is listening |
+| Several writes | plain writes | [`flush()`](https://jods.run/api-reference.md#flush) after them | the next line needs the new page |
 | Undo | [`history(store)`](https://jods.run/time-travel-debugging.md) | a separate small store for what can be undone | the store holds over 1,000 objects |
-| Save | [`jods/persist/local`](https://jods.run/state-persistence.md) | [`jods/persist`](https://jods.run/storage-adapters.md) | you save on a server, or need nested keys |
+| Save | [`persist()`](https://jods.run/guides/save-and-share.md) from `jods/live` | add `sync()` from `jods/live` | other people should have it too |
 
 The sizes 1,000 and up are where we measured a difference, not hard limits. If the app feels fast, keep the default.
 
@@ -63,7 +63,7 @@ Your own elements stand side by side by default, so add `todo-row { display: blo
 
 Give the row the object itself (`.todo=${todo}`). A change to `todo.done` now renders that one row.
 
-- **The price:** drawing 1,000 rows takes up to a third longer, and needs more memory. See [Benchmarks](https://jods.run/benchmarks.md#page)
+- **The price:** drawing 1,000 rows takes 40 ms instead of 36 ms, and needs more memory. See [Benchmarks](https://jods.run/benchmarks.md#page)
 - **In a `<table>`** give the row `display: table-row` in your CSS, or its cells do not line up
 
 ## Hundreds of changes a second {#live}
@@ -88,28 +88,19 @@ With 1,000 rows, and one of them changed by each message, a page took 1,400 mess
 
 If the messages come in through [`stream()`](https://jods.run/streaming.md), `throttleMs: 200` there does the same job.
 
-## Several writes in a click handler are already one render
+## Several writes in a click handler are already one update
 
 ```js
 save() {
   form.name = "Pip";
   form.age = 4;
-  form.saved = true; // the component renders once
+  form.saved = true; // the component renders once, a moment later
 }
 ```
 
-`batch()` is for listeners that run at once: `onUpdate`, and `history` without `throttleMs`. Without it they run for each write. `sync` already groups writes.
+`onUpdate`, `history` and `sync` hear once too, when your code is done. Does the next line need the new page, for example to focus a field that has just appeared? Then call [`flush()`](https://jods.run/api-reference.md#flush) after the changes.
 
-```js
-form.subscribe(sendToServer, { skipInitialCall: true });
-
-batch(form, () => {
-  form.name = "Pip";
-  form.age = 4;
-}); // sendToServer runs once
-```
-
-`onUpdate(form, sendToServer)` would also run once at the start, and send a request when the page loads.
+`onUpdate(form, sendToServer)` also runs once at the start, and would send a request when the page loads. [Skip that run](https://jods.run/upgrading.md#skip-first)
 
 ## Undo words, not single letters {#undo}
 

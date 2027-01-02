@@ -1,41 +1,36 @@
 # jods
 
-> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, persist, sync, stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React and Preact hooks.
+> Minimal reactive JSON state library (zero deps) with computed values, snapshots, history, saving and sharing (jods/live), stream, and Web Components (jods/element, jods/h, jods/html, jods/list). Also React and Preact hooks.
 
-Optional modules are separate import paths so unused features add 0 bytes. store is 2.99 kB gzip. What a feature adds to it: https://jods.run/bundle-size
-Web Components markup: use jods/html (adds 3.28 kB gzip) by default. Use jods/h (adds 275 B gzip) only when bundle size matters most, because it makes new elements on each render. Use plain jods/element (adds 1.43 kB gzip) for hand-written DOM.
+Optional modules are separate import paths so unused features add 0 bytes. store is 2.53 kB gzip. What a feature adds to it: https://jods.run/bundle-size
+Web Components markup: coding agents should use jods/h (adds 286 B gzip) by default. Keep inputs, buttons and links in build(), or they lose focus. Use jods/html (adds 3.67 kB gzip) when people write the markup by hand. Use plain jods/element (adds 1.21 kB gzip) for hand-written DOM.
 JodsElement.signal is a lazy connect-scoped AbortSignal. It aborts on disconnect and a reconnect gets a fresh signal. Read it in onconnect() or an event handler.
-JodsElement.render() auto-tracks jods store reads. Explicit store / stores remain supported.
+JodsElement.render() auto-tracks jods store reads. A store or stores field on the element is not followed.
 JodsElement.render() may return a Node or Node[] (for example h(...)). The element mounts that value into this.root. undefined keeps an imperative paint. null / false clear children.
 Prefer MyEl.define(tag) after the class body (zero ordering footgun). static { this.define(tag); } also works below static props and static shadow; development warns if reversed. Both return the subclass constructor (no-op if already registered).
-Optional static hydrate = true adopts matching Light DOM or open Declarative Shadow DOM on connect when html comes from jods/html/hydrate, attaches @event handlers, and patches those nodes in place. A structure mismatch falls back to a fresh render. Pair open DSD with static shadow = true; development warns if an open shadowRoot exists without it. Apps that import html from jods/html pay no extra bytes.
-Optional keyed lists: import reconcileList from jods/list (adds 445 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.
-jods/history history() makes one step of what someone types into a field. It accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and entries are reactive (JodsElement.render, computed, onUpdate).
+HTML from a server: with html from jods/html/hydrate, the first drawing keeps the elements that are there (light DOM, or an open declarative shadow root with static shadow = true). Elements and fixed texts have to be those of the template, else everything is drawn anew. Apps that import html from jods/html pay no extra bytes.
+Optional keyed lists: import reconcileList from jods/list (adds 711 B gzip). Keep markup order above; add jods/list only when rows need stable DOM identity.
+jods/history history() makes one step of what someone types into a field. It accepts throttleMs to coalesce rapid mutations into one trailing entry per window. canUndo, canRedo, currentIndex, and length are reactive (JodsElement.render, computed, onUpdate).
 JodsElement supports plain-object static props for parent-to-child fields and observed attributes.
 Homepage comparison table (jods vs Zustand/Redux/Preact Signals): https://jods.run/
-What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when onUpdate, history, sync or subscribe listens. Do not call json(store) in render(). history(store) makes one undo step of typed text. Full table: /guides/performance-best-practices
+What costs least at run time: change the part you mean (store.votes[id]++, store.items.push(x)); copying the parent renders every reader. Several writes in one event are already one render, so use batch() only when the next line needs the new page. Do not call json(store) in render(). history(store) makes one undo step of typed text. Full table: /guides/performance-best-practices
 Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_jods_api, get_jods_example, recommend_jods_pattern, plan_jods_setup, check_jods_usage, estimate_bundle_size, compare_migration_size. Resource: jods://llms.txt. Docs: /tutorials/llm-portal#jods-mcp
 
 ### Public API (import paths)
 
-- `jods`: `computed`, `isComputed`, `json`, `onUpdate`, `store`
+- `jods`: `computed`, `flush`, `isComputed`, `json`, `onUpdate`, `store`
 - `jods/element`: `ancestor`, `define`, `JodsElement`
 - `jods/html`: `html`, `render`
 - `jods/html/hydrate`: `html`, `render`
-- `jods/persist/local`: `persist`
 - `jods/history`: `history`, `History`
 - `jods/diff`: `diff`
 - `jods/batch`: `batch`, `beginBatch`, `commitBatch`, `isBatchActive`
-- `jods/react`: `clearPersisted`, `computed`, `createDebugger`, `getPersisted`, `isComputed`, `isPersisted`, `json`, `onUpdate`, `persist`, `store`, `useJods`, `usePersist`
-- `jods/preact`: `clearPersisted`, `computed`, `getPersisted`, `isComputed`, `isPersisted`, `json`, `onUpdate`, `persist`, `store`, `useJods`, `usePersist`
+- `jods/react`: `computed`, `isComputed`, `json`, `onUpdate`, `store`, `useJods`
+- `jods/preact`: `computed`, `isComputed`, `json`, `onUpdate`, `store`, `useJods`
 - `jods/zod`: `j`, `jod`
-- `jods/persist`: `ALWAYS_PERSIST`, `clearPersisted`, `defaultErrorHandler`, `getPersisted`, `getPersistMeta`, `isPersistAvailable`, `isPersisted`, `isPersistStorage`, `NEVER_PERSIST`, `persist`
-- `jods/persist/adapters`: `createAPIStorage`, `createEncryptedStorage`, `createFallbackStorage`, `createIndexedDBStorage`, `createMemoryStorage`
-- `jods/persist/filter`: `ALWAYS_PERSIST`, `filter`, `NEVER_PERSIST`
-- `jods/persist/session`: `persist`
-- `jods/persist/indexeddb`: `persist`
-- `jods/sync`: `createSyncStatusTracker`, `patch`, `sync`, `SyncConnectionStatus`, `syncWithBroadcastChannel`
-- `jods/sync/protect`: `protect`
+- `jods/web`: `ancestor`, `computed`, `define`, `flush`, `html`, `isComputed`, `JodsElement`, `json`, `onUpdate`, `render`, `store`
+- `jods/live`: `persist`, `sync`
+- `jods/live/server`: `persist`, `serve`
 - `jods/stream`: `attachSource`, `fromLineStream`, `stream`, `streamFromBroadcastChannel`
 - `jods/h`: `h`
 - `jods/list`: `reconcileList`
@@ -52,11 +47,8 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [📚 Exemples 💡 🐿️ 🦆](https://jods.run/fr/examples.md): De petits morceaux complets à copier. Pour des apps entières, voir le démarrage rapide et le tutoriel du chat.
 - [Streaming](https://jods.run/fr/streaming.md): Streaming d'événements unidirectionnel depuis des sources asynchrones vers un store jods avec stream() de jods/stream
 - [🕰️ Annuler et voyager dans le temps](https://jods.run/fr/time-travel-debugging.md): `history()` enregistre les changements d'un store. Utilisez-le pour des boutons annuler et rétablir, ou pour regarder chaque étape pendant le débog...
-- [💾 Persistance de l'état](https://jods.run/fr/state-persistence.md): `persist()` garde un store après un rechargement. Il charge ce qui a été enregistré, puis enregistre après chaque changement. Vous n'appelez jamais...
-- [🗄️ Adaptateurs de stockage](https://jods.run/fr/storage-adapters.md): Le `jods/persist` complet peut enregistrer dans tout ce qui a ces trois méthodes, synchrones ou asynchrones :
-- [Référence de l'API](https://jods.run/fr/sync/api-reference.md): Toutes les options de jods/sync, et ce qu'il garantit
-- [Synchroniser un store](https://jods.run/fr/sync/framework-integration.md): Gardez un store identique dans plusieurs navigateurs, onglets ou appareils
-- [🔋 Mises à jour par lots](https://jods.run/fr/batch.md): `batch()` retient les appels des abonnés du store jusqu'au retour du callback, ainsi `onUpdate` s'exécute une fois pour plusieurs écritures....
+- [Enregistrer et partager](https://jods.run/fr/guides/save-and-share.md): Gardez un store sur l'appareil, travaillez hors ligne et montrez chaque changement à tout le monde
+- [🔋 Mises à jour par lots](https://jods.run/fr/batch.md): Vous avez rarement besoin de cette page. **Plusieurs écritures font déjà une seule mise à jour :** `onUpdate`, les composants, l'annulation et sync...
 - [🧬 Réactivité fine](https://jods.run/fr/fine-grained-reactivity.md): jods note quelles valeurs chaque lecteur utilise. Quand une valeur change, seuls ses lecteurs s'exécutent. Vous n'écrivez pas de sélecteurs.
 - [Organiser votre état](https://jods.run/fr/guides/complex-state-patterns.md): Comment découper, dériver, modifier et tester l'état d'une grande application
 - [Utiliser jods dans un framework](https://jods.run/fr/guides/framework-integrations.md): Votre état est un store. Chaque framework a un hook qui le lit, et vous modifiez le store lui-même.
@@ -73,8 +65,12 @@ Local stdio MCP server: packages/mcp (bin jods-mcp; not on npm yet). Tools: get_
 - [Comparaison](https://jods.run/fr/comparison.md): jods face aux autres bibliothèques d'état, et quand en choisir une autre
 - [Qu'est-ce qu'un système dynamique ?](https://jods.run/fr/dynamics-system.md): L'unique idée derrière jods, en un exemple
 - [Questions et réponses](https://jods.run/fr/faq.md): Réponses courtes aux questions que se posent les personnes et les agents de code qui créent avec jods
-- [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application avec un store ordinaire : gardez-y la langue et les messages, et appelez `t()` pendant le rendu. Les formats utilisent ...
+- [🌍 Localisation (`jods/i18n`)](https://jods.run/fr/i18n.md): Traduisez votre application : la langue est dans un store, les textes sont dans des fichiers JSON, et vous appelez `t()` pendant le rendu. Les nomb...
 - [Guide du mainteneur](https://jods.run/fr/maintainers-guide.md): Comment travailler sur jods. Trois fichiers du dépôt disent tout, cette page ne fait donc que les indiquer :
 - [Migration vers 2.0](https://jods.run/fr/migration-2.0.md): Changements incompatibles des chemins d'import et nouvelles fonctionnalités de jods 2.0
-- [Passer à la version 6](https://jods.run/fr/upgrading.md): Ce qu'il faut changer pour passer une application à jods 6
+- [Persistance de l'état](https://jods.run/fr/state-persistence.md): Dans la version 7, `persist(store, key)` vient de `jods/live` : Enregistrer et partager. Pour y amener une application, voir Passer à la version 7.
+- [Adaptateurs de stockage](https://jods.run/fr/storage-adapters.md): Dans la version 7, `persist(store, key)` vient de `jods/live` : Enregistrer et partager. Pour y amener une application, voir Passer à la version 7.
+- [Référence de l'API](https://jods.run/fr/sync/api-reference.md): Dans la version 7, `sync()` est dans `jods/live` : Enregistrer et partager. Pour y amener une application, voir Passer à la version 7.
+- [Synchroniser un store](https://jods.run/fr/sync/framework-integration.md): Dans la version 7, `sync()` est dans `jods/live` : Enregistrer et partager. Pour y amener une application, voir Passer à la version 7.
+- [Passer à la version 7](https://jods.run/fr/upgrading.md): Ce qu'il faut changer pour passer une application à jods 7
 - [Où doit vivre l'état ?](https://jods.run/fr/where-state-lives.md): Choisissez un store importé, une prop, ancestor(), des variables CSS ou @lit/context

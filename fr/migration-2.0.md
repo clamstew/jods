@@ -6,7 +6,7 @@
 
 :::note
 
-Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 6](https://jods.run/fr/upgrading.md).
+Cette page concerne une ancienne version. Pour mettre à jour une application aujourd'hui, voir [Passer à la version 7](https://jods.run/fr/upgrading.md). Enregistrer et partager sont dans `jods/live` : [Enregistrer et partager](https://jods.run/fr/guides/save-and-share.md).
 
 :::
 

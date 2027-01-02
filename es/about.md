@@ -31,7 +31,7 @@ La [constitución](https://github.com/clamstew/jods/blob/main/CONSTITUTION.md) t
 ## Lo que jods no es
 
 - **Un framework completo.** Tú eliges el router, los estilos y los componentes.
-- **Una herramienta para editar un texto entre varios.** Cuando muchas personas escriben en el mismo texto o lista, usa [Yjs](https://yjs.dev) o [Automerge](https://automerge.org).
+- **Una herramienta para editar un texto entre varios.** Cuando muchas personas escriben en el mismo texto, usa [Yjs](https://yjs.dev) o [Automerge](https://automerge.org).
 - **Una biblioteca con años de uso.** jods es joven, y la mayor parte la escribieron agentes de IA. La versión 4 es la primera que recomendamos para producción. La probamos a fondo y publicamos lo que encontramos, bueno o malo.
 
 Para elegir entre jods y otras bibliotecas, consulta la [comparación](https://jods.run/es/comparison.md).
@@ -45,6 +45,7 @@ Para elegir entre jods y otras bibliotecas, consulta la [comparación](https://j
 - **Versión 4, diciembre de 2026:** la primera versión para producción, con los Web Components primero. [Qué cambió](https://jods.run/es/upgrading.md#from-version-3).
 - **Versión 5:** menos memoria y menos código. [Qué cambió](https://jods.run/es/upgrading.md).
 - **Versión 6:** deshacer basado en cambios, `onUpdate` sigue solo lo que lee, `jods/context` se elimina, y sync ya no tiene límite de tamaño de mensaje por defecto. [Qué cambió](https://jods.run/es/upgrading.md#from-version-5).
+- **Versión 7:** quien escucha se entera una sola vez, cuando tu código termina. `onUpdate()` y `json()` reemplazan a `subscribe()` y `getState()`. `jods/live` guarda un store con una línea, y lo muestra en las demás pantallas. [Qué cambió](https://jods.run/es/upgrading.md#from-version-6).
 
 En la página de inicio están **Pip**, la ardilla que guarda tus datos, y **Dewey**, el pato que escribe el código.
 

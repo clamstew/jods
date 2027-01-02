@@ -24,7 +24,7 @@ cart.total = computed(() => cart.subtotal * (1 + cart.taxRate));
 
 Divide un store cuando sus partes tienen vidas distintas. Por ejemplo, guarda en su propio store lo que se puede deshacer, porque `history` y `sync` trabajan con el store completo que les das.
 
-Un store también puede contener otro store: `const app = store({ cart, page: 1 })`. Desde la 4.7, todo lo que lee `app.cart.items` ve un cambio hecho con `cart.items.push(…)`. Desde la 5.0, `history` y `jods/persist/local` en `app` también notan ese cambio. Pero deshaz, guarda y sincroniza el propio `cart`: al deshacer en `app`, o al cargarlo con `jods/persist`, una copia normal ocupa el lugar de `cart`, y los dos ya no se siguen.
+Un store también puede contener otro store: `const app = store({ cart, page: 1 })`. Todo lo que lee `app.cart.items` ve un cambio hecho con `cart.items.push(…)`. También lo ven `history(app)` y `persist(app, "app")`, y lo que ellos traen de vuelta está también en `cart`.
 
 ## Deriva, no copies
 
@@ -110,7 +110,7 @@ const board = store({
 board.people[101].name = "Alicia"; // correct everywhere at once
 ```
 
-Lo mismo vale para el elemento seleccionado o abierto: guarda su id, no el objeto. Después de `list.selected = list.rows[0]`, un mismo objeto está en dos lugares. Un cambio en uno se ve en el otro solo hasta recargar o deshacer: entonces son dos objetos.
+Lo mismo vale para el elemento seleccionado o abierto: guarda su id, no el objeto. Después de `list.selected = list.rows[0]`, un mismo objeto está en dos lugares. Un cambio en uno se ve en el otro solo hasta recargar: entonces son dos objetos.
 
 ```js
 list.selectedId = list.rows[0].id;

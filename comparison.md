@@ -16,7 +16,7 @@ jods is a Web Components abstraction with a real store: you change a plain objec
 | The fastest single values | Preact Signals |
 | One strict path for every change, and a large ecosystem | Redux Toolkit |
 | Steps and rules, such as a checkout with many states | XState |
-| Many people typing in the same text or list | [Yjs](https://yjs.dev) or [Automerge](https://automerge.org) |
+| Many people typing in the same text | [Yjs](https://yjs.dev) or [Automerge](https://automerge.org) |
 | Pages drawn on a server | Your framework, such as React Router. jods can hold the state in the browser |
 
 jods is young, and it is not the smallest. See [the sizes](https://jods.run/benchmarks.md#size) and [the speed](https://jods.run/benchmarks.md) side by side.
@@ -57,9 +57,9 @@ Sizes below are minified + gzip, measured with size-limit 11 and `@size-limit/pr
 
 | Library | Programming model | Reactivity | VDOM | Build step | Shared state | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.65 kB (bench/sizes.json, jods 6.2.6) |
-| jods (`store` + `jods/element` + `jods/h`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.68 kB |
-| jods (`store` + `jods/element`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.42 kB |
+| jods (`store` + `jods/element` + `jods/html`) | class + `render()` | shared `store()` reads | no | no | first-class store | 7.35 kB (bench/sizes.json, jods 6.3.1) |
+| jods (`store` + `jods/element` + `jods/h`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 4.00 kB |
+| jods (`store` + `jods/element`) | class + `build()` + `render()` | shared `store()` reads | no | no | first-class store | 3.73 kB |
 | [Lit](https://lit.dev) 3.3.3 | class + `render()` | `@state` / `static properties` | no | no for JS | bring your own, or `@lit/context` | 5.75 kB (`LitElement` + `html`) |
 | [FAST Element](https://www.fast.design) 3.1.4 | class + template | `@observable` | no | no for JS | observables; optional reactive state | 14.98 kB |
 | [Hybrids](https://hybrids.js.org) 9.2.3 | plain object + `define` | property descriptors | no | no | built-in `store` | 10.10 kB |

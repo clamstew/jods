@@ -56,7 +56,7 @@ class NoteEditor extends JodsElement {
 NoteEditor.define("note-editor");
 ```
 
-`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos. Tras una escritura, `canUndo` ya es `true` si lo lees en el mismo turno. `render()` y `onUpdate` que lo siguen se ejecutan en el microtask que cierra el paso.
+`render()` lee `canUndo` y `canRedo`, así que los botones se actualizan solos. Tras un cambio, `canUndo` es `true` al instante.
 
 Desde la 4.6, los métodos también funcionan por separado, como en `@click=${noteHistory.undo}` o `const { undo, redo } = noteHistory`. Con una versión anterior, escribe `@click=${() => noteHistory.back()}`: `undo`, `redo`, `canUndo` y `canRedo` se llamaban `back`, `forward`, `canBack` y `canForward`.
 
@@ -86,14 +86,15 @@ function Counter() {
 
 ## ¿Qué es un paso? {#steps}
 
-- **Un turno es un paso.** Las escrituras de un turno síncrono de JavaScript se agrupan en un solo paso de deshacer, cerrado en un microtask. Un manejador de clic que escribe dos veces es un solo Undo. Llama a `flush()` para cerrar un paso ahora y seguir escribiendo en uno nuevo. Usa `{ throttleMs }` para agrupar escrituras de varios turnos en un solo paso de deshacer. [`batch()`](https://jods.run/es/batch.md) es síncrono y solo retrasa las llamadas a los suscriptores del store hasta que vuelve el callback.
-- **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe cualquier otra cosa en el store: otro campo, un botón, otra pestaña, `jods/sync`. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
+- **Un turno es un paso.** Todo lo que cambia un clic es un solo paso de deshacer, por muchas escrituras que haga. Para valores que cambian durante más tiempo, usa `{ throttleMs }`.
+- **El texto que se escribe es un solo paso.** El paso termina tras una pausa de un segundo, o cuando se escribe aquí cualquier otra cosa: otro campo, un botón. Borrar o pegar empieza un paso nuevo, para que deshacer pueda recuperar el texto. Una casilla, un control deslizante y una lista de opciones son un paso cada vez. Funciona cuando el manejador de `input` escribe en el store, no cuando lo hace más tarde un temporizador o una petición. Antes de la 4.7, cada letra es un paso.
 - **Con `throttleMs: 300`,** todos los cambios en los 300 ms que siguen al primero son un solo paso. Va bien para valores que cambian solos, como una respuesta que llega por partes. El siguiente cambio empieza un paso nuevo.
 - **`flush()` termina un paso ahora.** Seguir en el mismo campo empieza entonces uno nuevo.
-- **Deshacer quita el último cambio del store,** también cuando vino de otra persona o de otra pestaña. Con `jods/persist/local`, lo que otra pestaña cambió a la vez es un solo paso. Con `jods/sync` pueden ser varios, uno por clave. Pon en stores distintos lo que no debe deshacerse junto.
+- **Deshacer quita solo lo que se hizo en esta página.** En un store que [se guarda o se comparte](https://jods.run/es/guides/save-and-share.md#undo), los cambios de otras pestañas y personas no son pasos aquí, y se quedan.
+- **Pon en stores distintos lo que no debe deshacerse junto.**
 - **Después de deshacer, un cambio nuevo borra los pasos para rehacer.**
 - **Los valores `computed()` se adaptan.** Se vuelven a calcular con el estado restaurado.
-- **Un `Date`, `Map` o `Set` lo sigue siendo** cuando lo sustituyes. Un cambio en un `Map` o `Set` no es un paso, tampoco cuando pones uno nuevo: para poder deshacerlo, usa listas y objetos simples. Los métodos añadidos y los valores calculados se quedan (sin pasos fantasma). Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
+- **Un `Date`, `Map` o `Set` lo sigue siendo** cuando lo sustituyes. Un cambio en un `Map` o `Set` no es un paso: para poder deshacerlo, pon uno nuevo, o usa listas y objetos simples. Los métodos añadidos y los valores calculados se quedan (sin pasos fantasma). Un valor calculado sustituido vuelve con `undo()`. El texto guardado que se convierte en un `Date` al cargar o hidratar no es un paso.
 
 :::note Las mutaciones in situ de `Date` no se deshacen
 
@@ -121,7 +122,7 @@ Cada paso guarda solo lo que cambió en ese turno, no una copia completa del sto
 - Con `maxEntries` eliges más o menos pasos.
 - Llama a `destroy()` cuando ya no necesites el historial.
 
-¿También usas [`persist`](https://jods.run/es/state-persistence.md)? Llama primero a `persist()` y después a `history()`. Si no, deshacer puede volver a antes de que se cargaran tus datos.
+¿También usas [`persist`](https://jods.run/es/guides/save-and-share.md)? El orden no importa: lo que estaba guardado no es un paso.
 
 ## Solo en desarrollo {#only-in-development}
 
