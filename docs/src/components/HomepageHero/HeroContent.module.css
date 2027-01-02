@@ -198,6 +198,21 @@
   margin: 0;
 }
 
+.versionBadge,
+.versionBadge:hover {
+  color: var(--badge-text);
+  text-decoration: none;
+}
+
+.versionBadge:hover {
+  text-decoration: underline;
+}
+
+.versionBadge:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .agentBadge,
 .agentBadge:hover {
   color: var(--badge-text);

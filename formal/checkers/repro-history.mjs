@@ -1,5 +1,5 @@
 // History reproductions for TLC counterexamples of tla/HistoryCore.tla against
-// clamstew/jods claude/seven @ c870fd0d60dd7eb44608b08bc0d652a8fa6973e0 (jods@7.0.0, dist/history.js).
+// clamstew/jods main @ 795fe5753f573a3cdbe03db1802c6c3251fc431d (jods@7.0.0, dist/history.js).
 // Ported to the 7.0 API: store.getState() was removed in 7.0 (aada4959f); plain data snapshots use
 // cloneData(s) with Object.getOwnPropertyDescriptor(s, k) and computed checks use isComputed().
 // HistoryCore.tla models 6.0/6.1/7.0 change-based Step[] undo (modes v610, v600, pr650a).
@@ -12,7 +12,7 @@ const { batch } = await import(JODS_BATCH_URL());
 import { writeFileSync } from "node:fs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const COMMIT = "c870fd0d60dd7eb44608b08bc0d652a8fa6973e0";
+const COMMIT = "795fe5753f573a3cdbe03db1802c6c3251fc431d";
 const EXPECTED_REPRODUCED = new Set(["HIST-2", "HIST-6"]);
 
 const rawProp = (s, k) => Object.getOwnPropertyDescriptor(s, k)?.value;

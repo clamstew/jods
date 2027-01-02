@@ -1,7 +1,7 @@
 {
-  "sevenNote": "On claude/seven @ c870fd0d6, the four core JS checkers are ported to the 7.0 API (onUpdate, json, flush, batch(fn)). CE-10/PBT-7 are retired (aada4959f), M2/M3 per-store batch traces are retired (ea7d2abdf), and src/persist and src/sync were removed (c056e2522). Source line maps retain the jods@6.3.0 pin de73658a3.",
+  "statusAt700": "jods@7.0.0 (795fe5753, tag v7.0.0, PR #770): four core JS checkers ported to 7.0 API (c870fd0d6, e35243bc6) and re-verified at 795fe5753. CE-10/PBT-7 retired (aada4959f), M2/M3 retired (ea7d2abdf), jods/persist and jods/sync removed (c056e2522; replaced by jods/live). Live source refs updated to 795fe5753; historical bug entries retain their original pins.",
   "repository": "clamstew/jods",
-  "pinnedCommit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+  "pinnedCommit": "795fe5753f573a3cdbe03db1802c6c3251fc431d",
   "summary": {
     "total": 38,
     "covered": 22,
@@ -1002,10 +1002,10 @@
       ],
       "status": "fixed_on_main (fixed in PR #559 / 90da6a290; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+        "commit": "795fe5753f573a3cdbe03db1802c6c3251fc431d",
         "files": [
-          "src/batch/index.ts:31-48 (finally unwinds while (batches.length > at) close() on lines 39-40)",
-          "src/core/store/engine.ts:91-101, 334-356 (G.batches, open/deliver/close)"
+          "src/batch/index.ts:23-37 (catch resets open = mine and finally calls commitBatch/flush)",
+          "src/core/store/engine.ts:120-137, 211-257 (G.dirty, due/flush)"
         ]
       },
       "coverageStatus": "covered",
@@ -1036,10 +1036,9 @@
       ],
       "status": "fixed_on_main (fixed before PR #530 merged; verified NOT_REPRO on e434023bb / jods@6.0.0)",
       "source": {
-        "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+        "commit": "795fe5753f573a3cdbe03db1802c6c3251fc431d",
         "files": [
-          "src/core/store/engine.ts:176-182 (peek returns n.h || e)",
-          "src/core/store/engine.ts:625 (c.h = {} allocated per re-evaluation)"
+          "src/core/store/engine.ts:544-552 (c.v returns c.n), 570 (c.n updated on throw/return change)"
         ]
       },
       "coverageStatus": "partly_covered",
@@ -1076,16 +1075,15 @@
         "pullRequest": "https://github.com/clamstew/jods/pull/639"
       },
       "source": {
-        "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+        "commit": "795fe5753f573a3cdbe03db1802c6c3251fc431d",
         "files": [
-          "src/history/core.ts:6 (Step gone keys)",
-          "src/history/core.ts:13 (stays)",
-          "src/history/core.ts:20 (differ)",
-          "src/history/core.ts:31 (shows)",
-          "src/history/core.ts:101 (Object.keys(was))",
-          "src/history/core.ts:149 (seen ||= shows)",
-          "src/history/core.ts:154 (had[1] = copy(o))",
-          "src/history/core.ts:158 (back || k in was || !had[2]?.includes(k))"
+          "src/history/core.ts:45 (stays)",
+          "src/history/core.ts:60 (had = Object.keys(o))",
+          "src/history/core.ts:68-86 (Turn.differ)",
+          "src/history/core.ts:90-100 (Turn.shows)",
+          "src/history/core.ts:120 (had[1] = copy(o))",
+          "src/history/core.ts:131 (undo || k in was || !had[2].includes(k))",
+          "src/history/core.ts:251-255 (go loop, seen ||= step.shows())"
         ]
       },
       "coverageStatus": "covered",
@@ -1132,7 +1130,7 @@
       "explanation": "Introduced by PR #639 (jods@6.0.0, e434023bb) and FIXED in jods@6.1.0 (68e2f9654) via merged PR #650 (7ffe91858). HistoryCore.tla default mode v610 encodes the exact released rule (immutable pre-step keys had[2] = Object.keys(was) in note(), back || k in was || !had[2]?.includes(k) in go(), and differ() guard) and passes all 7 invariants. Verified NOT_REPRO for both HIST-3 and HIST-3b in repro-history.mjs, and trace H8 is admitted against v610 in trace-validator.mjs."
     }
   ],
-  "previousPinnedCommit": "f2ed94d8c90e16d0cc9fc73f350edeacd2c599a4",
+  "previousPinnedCommit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
   "newFindingsAtF4c60f9": [
     {
       "id": "HIST-1",
@@ -1402,7 +1400,7 @@
     "ISSUE213": "SHIPPED on main @ 81a06e9c (PR #217, commit 36c5088d): zero-config automatic store tracking in JodsElement.render() (src/element/index.ts:264-277, teardown in _q 163-170) when no explicit store/stores are declared. ElementBinding.tla line refs refreshed (connectedCallback 197-234, _paint 245-283); auto-tracking fallback is documented as outside current ElementBinding model scope.",
     "ISSUE218": "FIXED on main @ 81a06e9c (PR #221, commit 145f99a0): bumpStoreGen(sc) moved into setState_impl (src/core/store/state.ts:60-112) before notifying subscribers so json(store) inside subscribe()/onUpdate()/jods/persist/jods/history/jods/sync sees the updated state rather than stale cached JSON. Verified by PBT-10 (PASS, 200/200)."
   },
-  "commit": "de73658a3aab2b8273f622ab2929c1a42d1112e2",
+  "commit": "795fe5753f573a3cdbe03db1802c6c3251fc431d",
   "statusAtCdc267c0": {
     "commit": "cdc267c0b12572804d3ed07bcee4762b800dd62e",
     "release": "jods@3.3.0 (Release PR #226)",
@@ -1582,6 +1580,22 @@
       "coreBugRepros": "1/20 (CE-7)",
       "historyBugRepros": "2/14 (HIST-2, HIST-6 intentional; 2 controls)",
       "protocols": "11/11 suites pass (all.mjs --self-test; 80/80 TLC checks, 6/6 tlc-parser.test.mjs)"
+    }
+  },
+  "updatesAt795fe5753": {
+    "release": "jods@7.0.0 (tag v7.0.0, Release PR #771, Jods 7.0 PR #770)",
+    "previousPin": "87869954c69813582cca7f749b1e81938f170a9b (jods@6.3.1, never pinned on main; PR #769 superseded and closed)",
+    "lastMergedMainPin": "de73658a3aab2b8273f622ab2929c1a42d1112e2 (jods@6.3.0, PR #756)",
+    "auditRange": "de73658a3..795fe5753",
+    "bugStatusChanges": "No new regressions on jods@7.0.0: CE-6, FV-500-PEEK, FV-500-1, and ISSUE-649/HIST-3 remain FIXED. CE-10 (ISSUE-84-SKIP) retired because store.subscribe(fn, { skipInitialCall: true }) was removed in 7.0 (aada4959f); jods/persist and jods/sync removed in 7.0 (c056e2522, replaced by jods/live). Live source refs for FV-500-1, FV-500-PEEK, and ISSUE-649 remapped to 795fe5753.",
+    "checkers": {
+      "tlc": "174 checks (126 pass, 48 expected counterexamples) with TLC 1.7.4",
+      "traceValidation": "35/35 active admitted (152 transitions, 0 diverged, 0 errors, 2 retired: M2, M3)",
+      "propertyTests": "25/27 active pass (expected fails: PBT-H3, PBT-H4; 200 runs each; 0 errors; 1 retired: PBT-7; PBT-11 removed)",
+      "coreBugRepros": "1/19 active reproduced (CE-7; 1 retired: CE-10; 0 errors)",
+      "historyBugRepros": "2/14 reproduced (HIST-2, HIST-6 intentional; 2 controls; 0 errors)",
+      "protocols": "3/3 active suites pass (all.mjs --self-test: TLC run.mjs, replay-core + self-test, random-stream; 4 6.x sync build suites skipped; persist suites retired)",
+      "live": "12/12 checks pass (formal/live/run.mjs with TLC 1.7.4)"
     }
   }
 }

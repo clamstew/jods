@@ -45,9 +45,20 @@ export default function HeroContent({ announce }: Props): React.ReactElement {
   return (
     <div className={styles.copy}>
       <div className={styles.badges}>
-        <p className={styles.celebrate} aria-label={`jods version ${version}`}>
+        <Link
+          to="/upgrading"
+          className={`${styles.celebrate} ${styles.versionBadge}`}
+          aria-label={translate(
+            {
+              id: "homepage.hero.version.ariaLabel",
+              message: "jods {version}: what's new and how to upgrade",
+              description: "Accessible label for the hero version badge linking to the upgrade guide",
+            },
+            { version }
+          )}
+        >
           <span aria-hidden="true">🎉</span> jods@{version}
-        </p>
+        </Link>
         <a href="#agents" className={`${styles.celebrate} ${styles.agentBadge}`}>
           <span aria-hidden="true">🤖</span>{" "}<Translate id="homepage.hero.agents" description="Homepage agents: badge">Built for agents</Translate>
         </a>

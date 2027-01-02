@@ -1,10 +1,10 @@
 # Jods Past Bugs & Formal Verification Coverage
 
-> **Status on claude/seven (7.0):** The four core JavaScript checkers (`trace-validator.mjs`, `property-tests.mjs`, `repro-bugs.mjs`, `repro-history.mjs`) are ported to the 7.0 API and verified at `c870fd0d6`. On 7.0, `CE-10`/`PBT-7` (`subscribe(fn, { skipInitialCall: true })`) are retired (`aada4959f`), `M2`/`M3` per-store batch scoping traces are retired (`ea7d2abdf`), and `src/persist`/`src/sync` were removed (`c056e2522`). The source line maps below retain the `jods@6.3.0` pin `de73658a3`.
+> **Status at `jods@7.0.0` (`main` @ `795fe5753`):** The four core JavaScript checkers (`trace-validator.mjs`, `property-tests.mjs`, `repro-bugs.mjs`, `repro-history.mjs`) were ported to the 7.0 API during 7.0 development (`c870fd0d6`, `e35243bc6`) and re-verified at `795fe5753`. Retirements: `CE-10`/`PBT-7` (`aada4959f`), `M2`/`M3` (`ea7d2abdf`), and `jods/persist`/`jods/sync` (`c056e2522`; replaced by `jods/live`). Live source line refs are pinned to `795fe5753`; historical bug entries keep their original pins.
 
 - **Repository:** `clamstew/jods`
-- **Pinned Commit:** `de73658a3aab2b8273f622ab2929c1a42d1112e2` (`de73658a3`, `jods@6.3.0`, tag `v6.3.0`, Release PR #754 on 2027-01-01; previous pin `f2ed94d8c`)
-- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `de73658a3` (`jods@6.3.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
+- **Pinned Commit:** `795fe5753f573a3cdbe03db1802c6c3251fc431d` (`795fe5753`, `jods@7.0.0`, tag `v7.0.0`, Release PR #771, Jods 7.0 PR #770; previous pin `de73658a3`, `jods@6.3.0`; `jods@6.3.1` `87869954c` was never pinned on `main`)
+- **Source line numbers:** historical entries labelled `e857da1` cite `e857da1` lines. Live findings (`FV-500-1`, `FV-500-PEEK`, `ISSUE-649`/`HIST-*`, `CE-6`, `ElementBinding`) cite `795fe5753` (`jods@7.0.0`) paths in `src/core/store/engine.ts`, `src/batch/index.ts`, `src/history/core.ts`, `src/element/index.ts`, and `src/element/ancestor.ts`.
 - **Total tracked bugs & findings:** 38
   - **Covered by TLA+ models:** 22
   - **Partly covered:** 5
@@ -12,6 +12,11 @@
   - **Outside formal modeling (packaging, types, build, docs, dev warnings):** 9
 
 
+## Update at `795fe5753` (`jods@7.0.0`, tag `v7.0.0`, PR #770)
+
+- **Release:** `jods@7.0.0` (`795fe5753f573a3cdbe03db1802c6c3251fc431d`, tag `v7.0.0`, Release PR #771, Jods 7.0 PR #770 `77c56107a`). Previous release `jods@6.3.1` (`87869954c`) was never pinned on `main` (PR #769 closed); last release pin merged on `main` was `jods@6.3.0` (`de73658a3`, PR #756).
+- **Bug status:** No new regressions. `CE-6`, `FV-500-PEEK`, `FV-500-1`, and `ISSUE-649`/`HIST-3` remain FIXED. `CE-10` (`ISSUE-84-SKIP`) is retired in 7.0 (`aada4959f`, public `skipInitialCall` removed); `jods/persist` and `jods/sync` were removed in 7.0 (`c056e2522`) and replaced by `jods/live` (`formal/live/`).
+- **Checkers at `795fe5753` (TLC 1.7.4):** `run-all.mjs` 174 checks (126 pass, 48 expected CE); `trace-validator.mjs` 35/35 active admitted (152 transitions, 0 diverged, M2/M3 retired); `property-tests.mjs` 25/27 active pass (H3/H4 expected, PBT-7 retired); `repro-bugs.mjs` 1/19 active (`CE-7`, CE-10 retired); `repro-history.mjs` 2/14 (`HIST-2`/`HIST-6`); `protocols/checkers/all.mjs --self-test` 3/3 active suites pass (4 6.x sync suites skipped, persist retired); `live/run.mjs` 12/12 pass.
 ## Update at `de73658a3` (`jods@6.3.0`, tag `v6.3.0`, Release PR #754)
 
 - **Audit range `f2ed94d8c..de73658a3` (`6.3.0`):** No tracked bug status changes. PR #739 (`5a4381c14`) adds `onSave` after successful writes and a 200 ms second look after bfcache `pageshow` across `src/persist/` (`core.ts` 230 -> 245, `indexeddb.ts` 247 -> 267, `local.ts` 248 -> 257, `session.ts` 107 -> 139, `storage.ts` 309 -> 326, `types.ts` 84 -> 91, `web-storage.ts` 65 -> 70). None of the `formal/protocols/` persist models or replay harnesses model `onSave` or `pageshow`/bfcache, and no tracked bug in `BUG_COVERAGE.json` touches `src/persist/`. Zero changes in `src/core`, `src/history`, `src/batch`, `src/computed`, `src/element`, `src/json`, `src/sync`, or `src/list`.

@@ -6,8 +6,8 @@
 // dist/sync-protect.js, dist/persist.js or dist/persist-local.js.
 // The 6.x jods/persist and jods/persist/local checkers (replay-persist.mjs,
 // replay-persist-sync.mjs, replay-versions.mjs, random-tabs.mjs, and the
-// persist-* reproductions in repro.mjs) are retired on 7.0 and still run on
-// main for 6.x. The remaining 6.x jods/sync scripts still import dist/sync.js
+// persist-* reproductions in repro.mjs) were retired in 7.0 when jods/persist
+// was removed (PR #770, commit c056e2522; replaced by jods/live). The remaining 6.x jods/sync scripts still import dist/sync.js
 // and dist/sync-protect.js, so this runner skips them with a note.
 // The live model is formal/live/run.mjs, which CI runs in .github/workflows/formal-live.yml.
 // TLC of the 6.x models still runs: it does not import the build. LazyCore
@@ -23,7 +23,7 @@ const skipSix = gone.length > 0;
 if (skipSix) {
   console.log("skip  6.x sync checks: this build has no " + gone.join(", ") + ".");
   console.log("      Those scripts still import the 6.x entries. jods/live is a different protocol (#693).");
-  console.log("      6.x persist checkers are retired on 7.0 (still run on main).");
+  console.log("      6.x persist checkers were retired in 7.0 (replaced by jods/live).");
   console.log("      TLC of the 6.x models still runs. The live model is formal/live/run.mjs.");
 }
 

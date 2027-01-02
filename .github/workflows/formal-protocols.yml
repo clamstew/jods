@@ -1,6 +1,7 @@
 name: Formal protocols
 
-# TLC models of 6.x sync and persist.
+# TLC models of 6.x sync and persist, plus the core JS checkers
+# (bug and history repros, property tests, TLC trace validation).
 # 7.0 no longer builds dist/sync.js, dist/sync-protect.js or dist/persist-local.js.
 # all.mjs skips the 6.x replay scripts that import those files, with a note.
 on:
@@ -13,6 +14,9 @@ on:
       - "vite*.js"
       - "vite.config.*"
       - "formal/protocols/**"
+      - "formal/checkers/**"
+      - "formal/tla/**"
+      - "formal/package.json"
       - ".github/workflows/formal-protocols.yml"
   pull_request:
     branches: [main, next]
@@ -23,6 +27,9 @@ on:
       - "vite*.js"
       - "vite.config.*"
       - "formal/protocols/**"
+      - "formal/checkers/**"
+      - "formal/tla/**"
+      - "formal/package.json"
       - ".github/workflows/formal-protocols.yml"
 
 # One group per workflow and ref. Cancel an older run only when a newer
@@ -74,3 +81,52 @@ jobs:
 
       - name: Check models, reproductions and conformance
         run: node formal/protocols/checkers/all.mjs --self-test
+
+  core-checkers:
+    name: Core formal JS checkers (repros, PBT, trace validation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: pnpm install
+
+      # formal/ has its own package.json (fast-check) and no lockfile.
+      - name: Install formal dependencies
+        run: pnpm --dir formal install --no-frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Fetch TLC
+        run: |
+          mkdir -p formal/tools
+          # v1.7.4 never changes. The file under v1.8.0 is rebuilt after every commit.
+          curl -sSL -o formal/tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  formal/tools/tla2tools.jar" | sha256sum -c -
+
+      # Each checker exits 1 on a thrown case or a result that differs from its declared expectation.
+      - name: Check repros, properties and traces
+        run: |
+          node formal/checkers/repro-bugs.mjs
+          node formal/checkers/repro-history.mjs
+          node formal/checkers/property-tests.mjs
+          node formal/checkers/trace-validator.mjs

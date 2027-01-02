@@ -943,6 +943,10 @@
     "message": "Conçu pour les agents",
     "description": "Homepage agents: badge"
   },
+  "homepage.hero.version.ariaLabel": {
+    "message": "jods {version} : nouveautés et guide de mise à jour",
+    "description": "Accessible label for the hero version badge linking to the upgrade guide"
+  },
   "homepage.agents.title": {
     "message": "Un framework que votre agent de code comprend",
     "description": "Homepage agents: title"
