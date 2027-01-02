@@ -1,5 +1,166 @@
 # jods
 
+## 7.0.0
+
+### Major Changes
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`da6f7ac`](https://github.com/clamstew/jods/commit/da6f7ac773b733744cac235ebecef9f84dbc1b44) Thanks [@clamstew](https://github.com/clamstew)! - Version 7: one counter in the core instead of lists of listeners. Compared with 6.3.1, the store is about 0.46 kB smaller (gzip), and a page with elements and templates about 0.31 kB. [Upgrading to version 7](https://jods.run/upgrading) has every difference with an example.
+  
+  **Who listens hears once, when your code is done.** `s.first = "Ada"; s.last = "Lovelace"` calls a subscriber once, a moment later, and not twice inside of the assignments. Is the next line of your code in need of it, for example in a test? Call `flush()` from `jods`. An error in a subscriber is printed, and the assignment goes on.
+  
+  **A store is only its data.** `store.subscribe(fn)` is `onUpdate(store, fn)`, and `store.getState()` is `json(store)`.
+  
+  **Elements draw what `render()` read, and nothing else has to be said.** `store = s` and `stores = [s]` can go. A store of another library is not followed any more: listen to it in `onconnect()` and call `this.update()`. `static hydrate = true` can go too: with `html` from `jods/html/hydrate`, the first drawing takes over the HTML that is there.
+  
+  **A component can be a function.** For one that only shows something, `define("my-app", () => html`...`)` of `jods/element` is enough, with props `define("user-card", { size: 40 }, ({ size }) => html`...`)`. Classes stay as they are.
+  
+  **One import for a component.** `jods/web` has everything of `jods`, `jods/element` and `jods/html`: `import { define, html, store } from "jods/web"`. The other entries stay.
+  
+  **A row that `splice()`, `pop()` or `shift()` took out can be changed and put back.** Until now the page showed such a change, but `json()`, undo and saving did not have it. So it is not the plain object any more that you once put in: compare an `id`, and take `json(row)` for a copy.
+  
+  **`useJods()` gives the same objects until something changes that the component reads,** in React and in Preact. An effect with `[rows]` that sets state ran without end before.
+  
+  **A translation keeps only the language in the store.** `i18n(settings, { en, es: () => import("./es.json") })` of `jods/i18n` loads a language when somebody asks for it, and then draws everything that used `t()` once. Keys have types. `i18n(state)` with the texts in the store works as before. The entry is 351 B larger than in 6.3.1.
+  
+  **`createDebugger()` of `jods/react` is gone.** It only drew an empty `<div>`.
+  
+  **`batch()` draws the page before it returns.** It is not needed any more for one call instead of many.
+  
+  **`jods/live` takes the place of `jods/persist` and of `jods/sync`.** `persist(todos, "todos")` keeps a store on this device. `sync(todos, "/live")` shares it with everybody. It works offline, and two people can change the same list at the same time. What version 6 has saved under that key is not loaded: the upgrade page has the lines that take it over.
+  
+  ```js
+  import { store } from "jods";
+  import { persist, sync } from "jods/live";
+  
+  const todos = store({ items: [] });
+  persist(todos, "todos"); // this device, all tabs, and what the server does not have yet
+  sync(todos, "/live"); // everybody else. On the server: serve(todos, socket) of jods/live/server
+  ```
+  
+  `persist()` has no options, and `jods/persist`, `usePersist()`, `jods/persist/session`, `/indexeddb`, `/filter` and `/adapters` are gone. The upgrade page has [what to write instead](https://jods.run/upgrading#save-and-share).
+
+### Minor Changes
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`ea7d2ab`](https://github.com/clamstew/jods/commit/ea7d2abdfc2974a743d48b74c579c6c2406a1794) Thanks [@clamstew](https://github.com/clamstew)! - `batch(fn)` and `beginBatch()` no longer take a store. One batch covers every store written in it.
+  
+  Before:
+  
+  ```js
+  batch(cart, () => {
+    cart.items = [];
+  });
+  beginBatch(cart);
+  ```
+  
+  After:
+  
+  ```js
+  batch(() => {
+    cart.items = [];
+  });
+  beginBatch();
+  ```
+
+### Patch Changes
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`45b1bb2`](https://github.com/clamstew/jods/commit/45b1bb237760026bd0be5245de6871fcdbb0e76d) Thanks [@clamstew](https://github.com/clamstew)! - A subscriber that writes what it reads now runs once when it is attached, as in version 6. What it writes in that first run does not call it again.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`bc92825`](https://github.com/clamstew/jods/commit/bc92825278af5f9f0a14d6b971a341a05ae8927c) Thanks [@clamstew](https://github.com/clamstew)! - `jods/batch` now has a development build. Calling `batch(store, fn)` there throws `TypeError: batch() takes only a function: use batch(fn)`. The production build stays 0 B.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`a014450`](https://github.com/clamstew/jods/commit/a01445068a019adbd14cf027c4ab8e997068b90c) Thanks [@clamstew](https://github.com/clamstew)! - Published development builds of `jods` and `jods/web` now warn about non-serializable values nested in the initial state passed to `store()`.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`0662362`](https://github.com/clamstew/jods/commit/0662362cc46351ed5614bb3b4459a35b547707aa) Thanks [@clamstew](https://github.com/clamstew)! - Development checks now warn once per kind of non-serializable value in each store creation or write. The warning shows the first path and how many more values have the same problem.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`3de0068`](https://github.com/clamstew/jods/commit/3de006825bc283c20ac3c43f1ef1281519c55a61) Thanks [@clamstew](https://github.com/clamstew)! - Remove the unused `JodsStoreLike` type from `jods/element`. Stores no longer have `subscribe()`.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`9f2f28b`](https://github.com/clamstew/jods/commit/9f2f28bc5343740440cda9943c1b13f8a4388cd9) Thanks [@clamstew](https://github.com/clamstew)! - In development, `jods/element` warns when a class still has 6.x `store =`, `stores =`, or `static hydrate = true`, and says what to write in 7.0. Production stays silent.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`4782f2c`](https://github.com/clamstew/jods/commit/4782f2ca96d51baa765e87b57c4688395bac6cc8) Thanks [@clamstew](https://github.com/clamstew)! - In development, the 6.x `store =` warning fires only when that field holds a jods store that `render()` did not read. A working field named `store` stays quiet. `static hydrate = true` still warns.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`ef81870`](https://github.com/clamstew/jods/commit/ef81870d73c948cf538d2fb6bc6c58bc8005a8fb) Thanks [@clamstew](https://github.com/clamstew)! - If inspecting a store's initial state on first use throws, every later interaction retries the inspection. Once it succeeds, the store copies frozen nested objects and links nested stores.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`a9394e3`](https://github.com/clamstew/jods/commit/a9394e3467eb8e99382067555bea9b1779a51b53) Thanks [@clamstew](https://github.com/clamstew)! - The `history()` docs no longer say `batch(notes, fn)` makes one undo step. One turn of your code is already one step. `batch(fn)` runs `fn`, then flushes every store.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`8485884`](https://github.com/clamstew/jods/commit/84858843fe9d0d57351a21c033c65d22bd492c13) Thanks [@clamstew](https://github.com/clamstew)! - Warn in development when `jods/html` gets an object for `class=` or `style=`, which becomes `[object Object]`. Production stays 0 B.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`edab1a2`](https://github.com/clamstew/jods/commit/edab1a293626f4d04f12210842b51ce836fd385d) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html` falls back from a keyed cross-swap when a row cannot be patched or the next row has left the parent.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`aadc23a`](https://github.com/clamstew/jods/commit/aadc23a5de707c6cf82096de32fe2a7f3305dc5b) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html` now has a development build, so the class and style object warning reaches apps that load the package in development. Production stays 0 B.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`3d7a539`](https://github.com/clamstew/jods/commit/3d7a53907a1c9d5bbf48f3a8dabed79debf1b6e1) Thanks [@clamstew](https://github.com/clamstew)! - `HtmlValue` event handlers see every event in `HTMLElementEventMap`. Before, fields such as `e.deltaY`, `e.touches`, and `e.clipboardData` needed an annotation. After, those fields compile, and a typing mistake is still a type error. `e.target.value` still compiles.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`4ddabea`](https://github.com/clamstew/jods/commit/4ddabea32c78ab0f58ab0eb93df45b4ef07451fd) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html/hydrate` keeps an element that was a hole when that element is hydrated into another root, and a `<tr>` hydrated into a `<div>` does not keep a manual `<tbody>`.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`3a31fa3`](https://github.com/clamstew/jods/commit/3a31fa3d00b8a8156bf80f066bde0c8880295c70) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html/hydrate` keeps the marks of an outer pass when a setter hydrates another root in the middle of it, so an app node is not taken for a static element. A Symbol used as text still shows as `Symbol(description)` instead of throwing.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`97209df`](https://github.com/clamstew/jods/commit/97209df1fcf5773b8241f0ebcbc4d95199704dc5) Thanks [@clamstew](https://github.com/clamstew)! - When two `i18n()` language keys differ only by case, an exact match wins. A tag that matches neither spelling uses the first key that was named.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`485ef34`](https://github.com/clamstew/jods/commit/485ef34b88b78b01a4f79510a9e1eb7df3c894c1) Thanks [@clamstew](https://github.com/clamstew)! - `i18n()` keeps typed keys when every language is a lazy loader. Before, `Known` became `never` and `t("hello")` failed `tsc --strict`. After, keys come from the loader return types, or `string` when those types are not known.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`913e559`](https://github.com/clamstew/jods/commit/913e559a96b3061d9d0b9811ad458bbc62456f6e) Thanks [@clamstew](https://github.com/clamstew)! - `i18n()` unwraps a lazy language from a module namespace, a CommonJS interop object, or a loader whose only key is `default`. A text key named `default` stays a text. A module with only named exports keeps those texts.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`0bb0b9a`](https://github.com/clamstew/jods/commit/0bb0b9a0f5459eed4a948c7621b58d669d23b79f) Thanks [@clamstew](https://github.com/clamstew)! - `i18n()` unwraps only a real module namespace, matches language tags without regard to case, and falls back to the language name when `Intl` rejects a tag. Before, a lazy bundle with a `default` key, `pt-br` vs `pt-BR`, or `en-INVALID!!!` failed. After, those three cases work.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`ea05b05`](https://github.com/clamstew/jods/commit/ea05b05b0cccb485804fdd61b73eb39d9c5e2d28) Thanks [@clamstew](https://github.com/clamstew)! - `i18n()` checks a locale with `Intl` once, and again when the locale changes. Before, every `t()` call built an `Intl.NumberFormat`.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`2a254d6`](https://github.com/clamstew/jods/commit/2a254d60010f6b1d9bb518f7e0ff927adfd39eb6) Thanks [@clamstew](https://github.com/clamstew)! - Warn in development when a Light DOM element uses `<slot>` or a `slot` attribute, where slots do not project. Production stays 0 B.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`107511f`](https://github.com/clamstew/jods/commit/107511f5619345bda871581e059ffec2fc4f9b88) Thanks [@clamstew](https://github.com/clamstew)! - If `persist()` cannot copy a damaged saved line to `<key>.backup`, it reports that through `onError` and does not write over the damaged line on the next change.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`810af32`](https://github.com/clamstew/jods/commit/810af329152857a1902f901d9621dc332d52eac9) Thanks [@clamstew](https://github.com/clamstew)! - If reading `<key>.backup` throws, `persist()` reports that and keeps loading the other saved lines. A damaged storage event does not throw.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`dcd4b7d`](https://github.com/clamstew/jods/commit/dcd4b7dd09268dcd9b2ae142fd2452edd92f8897) Thanks [@clamstew](https://github.com/clamstew)! - An allowed write stays when a concurrent later write is refused. The earlier change is kept until the server has decided about the later one, and it is sent again if that later write is refused.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`fcc0d51`](https://github.com/clamstew/jods/commit/fcc0d518221925d6fb3b45b29083e881a7c5591d) Thanks [@clamstew](https://github.com/clamstew)! - Undo still works when a write during load loses a same-millisecond tie. `persist()` without `sync()` does not keep every overwritten write. Two tabs that write before the first server answer keep the allowed value when a later write is refused. A refused write after a delete does not bring the old value back.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`a36c3b5`](https://github.com/clamstew/jods/commit/a36c3b5e7bbcc868b36dccc5d1060c4e754dd0a6) Thanks [@clamstew](https://github.com/clamstew)! - If a saved `jods/live` line is damaged, `persist()` keeps a copy under `key.backup`, reports it, and does not write over that line until something changes. A damaged line from another tab is reported and does not throw.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`47c92f5`](https://github.com/clamstew/jods/commit/47c92f57c43810034f2e774cb22f930e4d9dcab2) Thanks [@clamstew](https://github.com/clamstew)! - A saved `jods/live` line with a bad `done` list, or with `{}`, is backed up and reported. `onError` hears an Error, and a throw from `onError` does not stop the other saved lines.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`cf239f5`](https://github.com/clamstew/jods/commit/cf239f5ff008d2b1074570fad93f01e0180ac242) Thanks [@clamstew](https://github.com/clamstew)! - A saved `jods/live` line that throws while it is read or applied is copied to `key.backup` and reported through `onError`. The storage handler does not throw.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`c888326`](https://github.com/clamstew/jods/commit/c888326238d5c3fed6df625ed4bd33c7db137ecb) Thanks [@clamstew](https://github.com/clamstew)! - The development build of `jods/live` no longer warns that a store is used with both `jods/persist` and `jods/live`. Only `jods/live` remains.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`eb6c33c`](https://github.com/clamstew/jods/commit/eb6c33c378f75c48faea73e1004f0d0601986e2a) Thanks [@clamstew](https://github.com/clamstew)! - A tab keeps its earlier write when a later write is refused before the first answer from the server.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`ff94044`](https://github.com/clamstew/jods/commit/ff9404458385225dd863deeb7016f0efd5a9913b) Thanks [@clamstew](https://github.com/clamstew)! - When a shared list has no ids, a change writes the whole list if its JSON changed. Two tabs that reorder it at the same time keep each row once.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`13159ab`](https://github.com/clamstew/jods/commit/13159ab1cd0aea7b2226feb25edef01d6516ac3b) Thanks [@clamstew](https://github.com/clamstew)! - If `persist()` cannot copy a damaged saved line, it keeps that line and still saves later changes, including after storage is cleared and when there are many saved keys. A damaged line whose backup write works is dropped on the next save, even when an earlier backup is already there.
+
+- [#757](https://github.com/clamstew/jods/pull/757) [`0075e58`](https://github.com/clamstew/jods/commit/0075e5897b33b84d2f6a879cf67212a2d6ac8197) Thanks [@clamstew](https://github.com/clamstew)! - A change made while `persist()` is reading saved lines, including when the page comes back from the cache, is kept. A change made just before the page is hidden is saved.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`3ba8070`](https://github.com/clamstew/jods/commit/3ba8070cd0aaf489a9cbe93558dd2d7aecb7772e) Thanks [@clamstew](https://github.com/clamstew)! - `persist()`, `sync()`, and `serve()` of `jods/live` accept a nested store object such as `store.user`. Before, those calls were type errors even though they work at runtime. After, they take an object. A number is still an error.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`ae48399`](https://github.com/clamstew/jods/commit/ae483999cdbe84a4c48eae82a2e97b8ee67e77a9) Thanks [@clamstew](https://github.com/clamstew)! - `persist()` types `onError` as `(error: Error) => void`. `serve()` still types it as `unknown`.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`cad45de`](https://github.com/clamstew/jods/commit/cad45de061880522e57a268e2b6f9aba86d6246b) Thanks [@clamstew](https://github.com/clamstew)! - `jods/live` and `jods/live/server` are a little smaller. Saving and sharing work as before.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`f91c975`](https://github.com/clamstew/jods/commit/f91c975432aa2e7a8a6e0750a58458f19524e821) Thanks [@clamstew](https://github.com/clamstew)! - A refused write no longer hides an earlier allowed write from the same tab when the refused one is heard first.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`e579cf7`](https://github.com/clamstew/jods/commit/e579cf7718595b2abc5c8cdf1297560a77bb38c6) Thanks [@clamstew](https://github.com/clamstew)! - A write that the server refuses is gone from the other tabs and from what `persist()` saved. Those tabs drop that exact change, also after a reload.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`69c0c6f`](https://github.com/clamstew/jods/commit/69c0c6fcf8005e5806d79a14fb03510366673cc9) Thanks [@clamstew](https://github.com/clamstew)! - A tab keeps its own allowed write when a later write from the same tab is refused.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`bd4cc45`](https://github.com/clamstew/jods/commit/bd4cc45cbd72c13346d980b6899539ffcb4345db) Thanks [@clamstew](https://github.com/clamstew)! - `persist()` copies a saved line that is not a saved shape, such as `{"of":123}`, to `<key>.backup` before it writes over that line.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`74c43eb`](https://github.com/clamstew/jods/commit/74c43ebcfedf14a58b69e8aaea9e4e0ea7e46eae) Thanks [@clamstew](https://github.com/clamstew)! - `persist()`, `sync()`, and `serve()` of `jods/live` take a `Store`, not a plain object. Before, `sync({ a: 1 }, "/live")` compiled and then crashed. After, TypeScript rejects a plain object.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`b708ed6`](https://github.com/clamstew/jods/commit/b708ed63a8ca0940be4130898b342976da781885) Thanks [@clamstew](https://github.com/clamstew)! - Iterate watcher sets with for-of in engine `each()` instead of `Set.prototype.forEach` to avoid per-flush callback closure allocations.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`6184e38`](https://github.com/clamstew/jods/commit/6184e3875bb915cd7c1aeeba03cc342db6be1f5d) Thanks [@clamstew](https://github.com/clamstew)! - Speed up clearing lists to empty in `jods/html` and `jods/list` by clearing dedicated list parents in one DOM operation instead of removing each row individually.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`ad42cf6`](https://github.com/clamstew/jods/commit/ad42cf6e8376f37953c44705c32b85fd50818caf) Thanks [@clamstew](https://github.com/clamstew)! - Speed up keyed list reconciliation in `jods/html` and `jods/list` by adding a 4-pointer head/tail cross-swap, zero-copy `flat()` for Result arrays, and in-order and 2-node swap fast paths in `reconcileList()`.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`e8d079a`](https://github.com/clamstew/jods/commit/e8d079af314a866db06f5e39f4fdb83f72e31d47) Thanks [@clamstew](https://github.com/clamstew)! - Initial store state is now inspected on first use instead of eagerly inside `store()`. Errors from throwing proxies or traps, frozen-object copies, and nested-store linking now happen at the first interaction with the store rather than during `store()`.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`2a8b569`](https://github.com/clamstew/jods/commit/2a8b569234475854e584a6e7607072f0adfa567f) Thanks [@clamstew](https://github.com/clamstew)! - Speed up store writes, subscriber fan-out, and flush scheduling by skipping primitives in contains(), coalescing flush microtasks, reusing empty read logs, and fast-pathing link(), flush(), ask(), and changed().
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`24f260b`](https://github.com/clamstew/jods/commit/24f260b0540740583971f3eed5626fe5e09b69b0) Thanks [@clamstew](https://github.com/clamstew)! - `jods/stream` now has a development build. It uses the development `batch()`, so `batch(store, fn)` throws `TypeError: batch() takes only a function: use batch(fn)`. The production build stays 0 B.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`accde8c`](https://github.com/clamstew/jods/commit/accde8c237e23afb07b48a1600970b49e82a935f) Thanks [@clamstew](https://github.com/clamstew)! - `jods/history` is smaller. A history turn assigns its fields in the constructor, so the build does not emit class-field helpers.
+
+- [#770](https://github.com/clamstew/jods/pull/770) [`b023dc2`](https://github.com/clamstew/jods/commit/b023dc21cae5233b4da6ccd05e374e60919a813f) Thanks [@clamstew](https://github.com/clamstew)! - `jods/html`, `jods/html/hydrate`, `jods/list`, and a page that uses them are a few gzip bytes smaller. The clear and keyed swap paths stay.
+
 ## 6.3.1
 
 ### Patch Changes
