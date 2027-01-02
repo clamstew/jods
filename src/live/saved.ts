@@ -70,12 +70,16 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
     if (storageArea !== disk()) return;
     emptied ||= name === null;
     if (!isOurs(name)) return;
-    if (newValue === null) lines.delete(name!);
+    if (newValue === null) {
+      lines.delete(name!);
+      kept.delete(name!);
+    }
     else {
       lines.add(name!);
       const data = emptied ? quiet(newValue) : newValue;
       try {
         take(data);
+        kept.delete(name!);
       } catch (e) {
         hurt(newValue, e, name!);
         hold = 1;
@@ -109,7 +113,7 @@ export const saved = (key: string, storage?: Storage, onError?: (error: Error) =
         }
         // It has all that was in the others
         for (const line of lines) old.push([line, disk().getItem(line)]);
-        const drop = () => old.forEach(([line]) => kept.has(line) || (disk().removeItem(line), lines.delete(line)));
+        const drop = () => old.forEach(([line, text]) => kept.has(line) && text != null || (disk().removeItem(line), lines.delete(line), kept.delete(line)));
         try {
           write();
           drop();

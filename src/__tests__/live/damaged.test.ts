@@ -345,6 +345,54 @@ describe("damaged saved JSON (#748)", () => {
     stop();
   });
 
+  it("forgets a kept key after that line is deleted or overwritten", () => {
+    const d = device();
+    for (let i = 0; i < 100; i++) d.data.set("jods:" + i.toString(36).padStart(3, "0") + "/" + key, "{bad");
+    const t = d.tab();
+    failBackup(t.storage);
+    const s: any = store({ n: 1 });
+    const stop = persist(s, key, t.storage);
+    for (const [name] of liveLines(d)) {
+      d.data.delete(name);
+      const gone = new StorageEvent("storage", { key: name, newValue: null });
+      Object.defineProperty(gone, "storageArea", { value: t.storage });
+      window.dispatchEvent(gone);
+    }
+    for (let i = 0; i < 110; i++) {
+      s.n = i;
+      flush();
+    }
+    expect(liveLines(d).length).toBeLessThan(20);
+    stop();
+    const again: any = store({ n: 1 });
+    const stopAgain = persist(again, key, t.storage);
+    expect(json(again)).toEqual({ n: 109 });
+    stopAgain();
+
+    const d2 = device(), a = open(d2, { n: 1 }, key);
+    a.s.n = 4;
+    flush();
+    d2.hear();
+    failBackup(a.storage);
+    const [name, raw] = liveLines(d2)[0];
+    d2.data.set(name, "{bad");
+    const bad = new StorageEvent("storage", { key: name, newValue: "{bad" });
+    Object.defineProperty(bad, "storageArea", { value: a.storage });
+    window.dispatchEvent(bad);
+    d2.data.set(name, raw);
+    const good = new StorageEvent("storage", { key: name, newValue: raw });
+    Object.defineProperty(good, "storageArea", { value: a.storage });
+    window.dispatchEvent(good);
+    a.s.n = 8;
+    flush();
+    for (let i = 0; i < 110; i++) {
+      a.s.n = i;
+      flush();
+    }
+    expect(d2.data.get(name)).toBeUndefined();
+    expect(liveLines(d2).length).toBeLessThan(20);
+  });
+
   it("still loads a later line when onError throws", () => {
     const d = device(), a = open(d, { n: 1 }, key);
     a.s.n = 4;
