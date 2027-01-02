@@ -145,7 +145,7 @@ Lo que importas para crear un store de la forma habitual (2027-01-02), minificad
 
 | Biblioteca | Versión | Importación | Gzip |
 | --- | --- | --- | ---: |
-| jods | 6.3.1 | `{ store }` | 2,53 kB |
+| jods | 7.0.0 | `{ store }` | 2,53 kB |
 | valtio | 2.3.2 | `{ proxy }` | 964 B |
 | zustand | 5.1.0 | `{ createStore }` | 209 B |
 | @preact/signals-core | 1.15.0 | `{ signal }` | 1,60 kB |
