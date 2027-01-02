@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test } from "vitest";
-import { flush, listOf, onUpdate, store } from "../../index";
+import { flush, json, listOf, onUpdate, store } from "../../index";
 import { history } from "../../history";
 import { persist, sync } from "../../live";
 
@@ -127,4 +127,75 @@ test("first rows, and who reads hears of it", () => {
   flush();
   expect(seen).toEqual([1, 2]);
   expect(t.items[0].id).toBeTruthy();
+});
+
+test("a copy of a row gets an id of its own, and a row that replaces another one keeps it", () => {
+  const t = trip();
+  t.items.push({ name: "Tea" });
+  const { id } = t.items[0];
+  t.items.push({ ...t.items[0], name: "Copy" });
+  t.items[2] = { ...t.items[0], name: "Third" };
+  t.items.push({ id: "x", name: "a" } as any, { id: "x", name: "b" } as any);
+  expect(new Set(t.items.map((x) => x.id)).size).toBe(5);
+  t.items[0] = { ...t.items[0], packed: true };
+  t.items.splice(0, 1, { ...t.items[0], name: "Green tea" });
+  expect([t.items[0].id, t.items[0].name, t.items[0].packed]).toEqual([id, "Green tea", true]);
+});
+
+test("null is fine, and a date that was saved is a date again", () => {
+  const make = () => store({ items: listOf({ owner: "me" as string | null, at: new Date(0) }) });
+  const t = make(), stop = persist(t, "dates");
+  t.items.push({ owner: null, at: new Date("2026-05-05") });
+  flush();
+  stop();
+  const again = make();
+  persist(again, "dates");
+  expect([again.items[0].owner, +again.items[0].at]).toEqual([null, +new Date("2026-05-05")]);
+});
+
+test("it stays a listOf() with frozen data, with a new parent, and inside of a row", () => {
+  const s = store({
+    trip: { items: listOf({ name: "", packed: false }) },
+    columns: listOf({ title: "", cards: listOf({ text: "", done: false }) }),
+  });
+  s.trip.items.push({ name: "Tea" });
+  s.trip.items = json(s).trip.items;
+  s.trip.items.push({ name: "Milk" });
+  s.trip = { items: [{ name: "Salt" }] as any };
+  s.trip.items.push({});
+  expect(s.trip.items.map((x) => [!!x.id, x.name, x.packed])).toEqual([[true, "Salt", false], [true, "", false]]);
+  s.columns.push({ title: "To do" }, { title: "Done", cards: [{ text: "a" }] as any });
+  s.columns[0].cards.push({ text: "b" });
+  expect(s.columns.map((c) => c.cards.map((x) => [!!x.id, x.text, x.done]))).toEqual([[[true, "b", false]], [[true, "a", false]]]);
+  s.columns.push({});
+  expect(s.columns[2].cards).toEqual([]);
+});
+
+test("rows are whole when an older version saved only one field of them", () => {
+  const old = store({ items: [{ id: "a", name: "Tea", minutes: 3 as unknown }] });
+  const stop = persist(old, "one-field");
+  old.items[0].minutes = "5";
+  flush();
+  old.items[0].name = undefined as never;
+  flush();
+  stop();
+  const now = store({ items: listOf({ name: "", minutes: 0 }) });
+  persist(now, "one-field");
+  expect(json(now).items).toEqual([{ id: "a", name: "", minutes: 0 }]);
+});
+
+test("rows that were saved without an id get the same one each time, and in each tab", () => {
+  const old = store({ items: [{ name: "Tea" }, { name: "Tea" }, { name: "Milk" }] });
+  const stop = persist(old, "no-ids");
+  old.items.push({ name: "Salt" });
+  flush();
+  stop();
+  const ids = () => {
+    const s = store({ items: listOf({ name: "" }) });
+    persist(s, "no-ids");
+    return s.items.map((x) => x.id);
+  };
+  const first = ids();
+  expect(new Set(first).size).toBe(4);
+  expect(ids()).toEqual(first);
 });

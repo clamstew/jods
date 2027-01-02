@@ -119,10 +119,7 @@ const kindOf = (first: any): Kind => {
         const is = own.field(k, has?.value);
         if (is !== has?.value || !has) add[k] = is;
       }
-      for (const _ in add) {
-        v = { id, ...v, ...add };
-        break;
-      }
+      if (Object.keys(add).length) v = { id, ...v, ...add };
       taken?.set(id, v);
       rows.set(v, own);
       return v;
