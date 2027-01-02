@@ -4,8 +4,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { flush, listOf, store } from "../../index";
 import { persist } from "../../live";
 
-beforeEach(() => (localStorage.clear(), void vi.spyOn(console, "error").mockImplementation(() => {})));
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  localStorage.clear();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => void vi.restoreAllMocks());
 const trip = () => store({ items: listOf({ name: "" }) });
 
 test("damaged data throws nothing, and what comes after it is saved", () => {
