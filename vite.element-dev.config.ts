@@ -59,6 +59,32 @@ export default defineConfig({
     target: "es2020",
   },
   plugins: [
+    {
+      // Published development entries share the production core, which has no
+      // serializability check. Source builds already run it in that core.
+      name: "jods-dev-serializable",
+      enforce: "pre" as const,
+      apply: "build" as const,
+      transform(code: string, id: string) {
+        const path = id.split("?")[0];
+        if (path === resolve(__dirname, "src/index.dev.ts")) {
+          const before = "  const made = store0(initial);";
+          if (!code.includes(before)) throw new Error("dev store() changed");
+          return {
+            code: "import { checkStoreStateSerializable } from \"./core/store/serializable\";\n" +
+              code.replace(before, "  untracked(() => checkStoreStateSerializable(initial));\n" + before),
+            map: null,
+          };
+        }
+        if (path === resolve(__dirname, "src/core/store/serializable.ts")) {
+          const next = code
+            .replace("import { debug } from \"../../utils/debug\";", "")
+            .replace("debug.warn(\n    \"store\",\n    `", "console.warn(`[jods:store] ");
+          if (next === code || next.includes("debug.warn(\n")) throw new Error("serializable warning changed");
+          return { code: next, map: null };
+        }
+      },
+    },
     stripDebugCalls(),
     {
       name: "jods-dev-share-core",

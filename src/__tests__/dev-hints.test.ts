@@ -580,3 +580,65 @@ describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("the built pack
     expect(run([])).toEqual([...Array(2).fill([expect.stringMatching(/^TypeError: (?!\[jods\])/), "2"]).flat(), ...works]);
   });
 });
+
+describe.skipIf(!existsSync(resolve(root, "dist/index.dev.js")))("serializability in the built package", () => {
+  const run = (entry: string, commonjs = false) =>
+    JSON.parse(
+      execFileSync(process.execPath, ["--input-type=module", "-e", `
+        import { createRequire } from "node:module";
+        import { pathToFileURL } from "node:url";
+        globalThis.HTMLElement ??= class {};
+        const require = createRequire(import.meta.url);
+        const path = ${JSON.stringify(resolve(root, "dist", entry))};
+        const { store } = ${commonjs ? "require(path)" : "await import(pathToFileURL(path).href)"};
+        const warnings = [];
+        console.warn = (...args) => warnings.push(args.join(" "));
+        store({ nested: { ok: [1, 2, 3] } });
+        const quiet = warnings.length;
+        store({ nested: { values: new Map() } });
+        console.log(JSON.stringify({ quiet, warnings }));
+      `], { cwd: root, encoding: "utf8" })
+    ) as { quiet: number; warnings: string[] };
+
+  it("warns once in dist/index.dev.js for a Map nested in initial state", () => {
+    expect(run("index.dev.js")).toEqual({
+      quiet: 0,
+      warnings: [expect.stringContaining('Non-serializable value at "nested.values": Map is not JSON-serializable')],
+    });
+  });
+
+  it.each([
+    ["index.dev.cjs", true],
+    ["web.dev.js", false],
+    ["web.dev.cjs", true],
+  ])("warns in dist/%s for a Map nested in initial state", (entry, commonjs) => {
+    expect(run(entry, commonjs)).toEqual({
+      quiet: 0,
+      warnings: [expect.stringContaining('Non-serializable value at "nested.values": Map is not JSON-serializable')],
+    });
+  });
+
+  it.each([
+    ["index.js", false],
+    ["index.cjs", true],
+  ])("does not warn in production dist/%s", (entry, commonjs) => {
+    expect(run(entry, commonjs)).toEqual({ quiet: 0, warnings: [] });
+  });
+
+  it("finds store in no other development entry", async () => {
+    const { readdirSync } = await import("node:fs");
+    const { createRequire } = await import("node:module");
+    const require = createRequire(resolve(root, "package.json"));
+    const entries = readdirSync(resolve(root, "dist")).filter((name) => name.endsWith(".dev.cjs"));
+    const original = globalThis.HTMLElement;
+    if (!original) (globalThis as any).HTMLElement = class {};
+    try {
+      expect(entries.filter((name) => "store" in require(resolve(root, "dist", name))).sort()).toEqual([
+        "index.dev.cjs",
+        "web.dev.cjs",
+      ]);
+    } finally {
+      if (!original) delete (globalThis as any).HTMLElement;
+    }
+  });
+});
