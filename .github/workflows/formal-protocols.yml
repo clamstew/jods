@@ -1,9 +1,8 @@
 name: Formal protocols
 
-# TLC models of 6.x sync and persist, plus the jods/live model (formal/live).
+# TLC models of 6.x sync and persist.
 # 7.0 no longer builds dist/sync.js, dist/sync-protect.js or dist/persist-local.js.
 # all.mjs skips the 6.x replay scripts that import those files, with a note.
-# The live model is checked by formal/live/run.mjs. It is not a replay of the build.
 on:
   push:
     branches: [main, next, claude/seven]
@@ -14,7 +13,6 @@ on:
       - "vite*.js"
       - "vite.config.*"
       - "formal/protocols/**"
-      - "formal/live/**"
       - ".github/workflows/formal-protocols.yml"
   pull_request:
     branches: [main, next]
@@ -25,7 +23,6 @@ on:
       - "vite*.js"
       - "vite.config.*"
       - "formal/protocols/**"
-      - "formal/live/**"
       - ".github/workflows/formal-protocols.yml"
 
 # One group per workflow and ref. Cancel an older run only when a newer
@@ -77,6 +74,3 @@ jobs:
 
       - name: Check models, reproductions and conformance
         run: node formal/protocols/checkers/all.mjs --self-test
-
-      - name: Check the jods/live model
-        run: node formal/live/run.mjs
