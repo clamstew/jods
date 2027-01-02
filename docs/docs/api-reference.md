@@ -418,7 +418,7 @@ In a handler written in the template, `event` needs no type in TypeScript (from 
 
 ### 🧷 `h` (`jods/h`) {#h}
 
-Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 3.77 kB, vs 7.13 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
+Makes one HTML element. Prefer this when the bundle must stay small: with your store it totals 4.00 kB, vs 7.34 kB for `jods/html`. Coding agents should default to `jods/h`. Keep inputs and buttons in `build()`, or they lose focus on each render.
 
 ```js
 import { store } from "jods";
